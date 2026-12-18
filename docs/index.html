@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ec-studio · IDE Agêntica para OpenCode v2</title>
+  <style>
+    :root {
+      --bg: #0f0d18;
+      --bg-2: #161323;
+      --surface: rgba(31, 27, 46, 0.72);
+      --surface-solid: #1e1a2e;
+      --border: rgba(139, 130, 182, 0.18);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --fg: #eef0f7;
+      --dim: #9590b0;
+      --brand: #38bdf8;
+      --git: #c084fc;
+      --ok: #4ade80;
+      --warn: #facc15;
+      --note: #f59e0b;
+      --bad: #f87171;
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background:
+        radial-gradient(1000px 520px at 15% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(900px 500px at 85% 0%, rgba(192, 132, 252, 0.14), transparent 55%),
+        radial-gradient(700px 500px at 50% 100%, rgba(74, 222, 128, 0.08), transparent 60%),
+        var(--bg);
+      color: var(--fg);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Navigation */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(15, 13, 24, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--fg);
+      text-decoration: none;
+    }
+    .brand-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--brand), var(--git));
+      color: #09090b;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
+    }
+    .ver {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--brand);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+    .nav-links a {
+      color: var(--dim);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--fg); }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 56px;
+      text-align: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(192, 132, 252, 0.12);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      color: #d8b4fe;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin-bottom: 22px;
+    }
+    .pill .pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+    }
+    h1 {
+      font-size: clamp(2.3rem, 5vw, 3.8rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin-bottom: 18px;
+    }
+    .grad {
+      background: linear-gradient(95deg, var(--brand) 0%, #a78bfa 50%, var(--ok) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .subtitle {
+      max-width: 700px;
+      margin: 0 auto 30px;
+      color: var(--dim);
+      font-size: 17px;
+    }
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: transform .15s, border-color .2s, box-shadow .2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--brand), #818cf8);
+      color: #09090b;
+      border-color: transparent;
+      box-shadow: 0 8px 28px rgba(56, 189, 248, 0.28);
+    }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--fg);
+    }
+    .btn-ghost:hover { border-color: var(--border-strong); }
+
+    .install-bar {
+      max-width: 650px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px 12px 18px;
+      font-family: var(--mono);
+      font-size: 13px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    .install-bar code { color: var(--ok); overflow-x: auto; white-space: nowrap; }
+    .copy-btn {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--brand);
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .copy-btn:hover { background: rgba(56, 189, 248, 0.24); }
+
+    /* Section */
+    section { padding: 56px 0; }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 26px;
+      flex-wrap: wrap;
+    }
+    .section-eyebrow {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--brand);
+      margin-bottom: 6px;
+    }
+    h2 {
+      font-size: clamp(1.5rem, 3vw, 2.1rem);
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    /* 5 Tabs Overview */
+    .tabs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      transition: border-color .2s, transform .2s;
+    }
+    .card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .tab-num {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 7px;
+      margin-bottom: 12px;
+    }
+    .t-files { background: rgba(56, 189, 248, 0.16); color: var(--brand); }
+    .t-diff  { background: rgba(250, 204, 21, 0.15); color: var(--warn); }
+    .t-git   { background: rgba(192, 132, 252, 0.16); color: var(--git); }
+    .t-spec  { background: rgba(74, 222, 128, 0.15); color: var(--ok); }
+    .t-prj   { background: rgba(245, 158, 11, 0.16); color: var(--note); }
+    .card h3 { font-size: 16px; margin-bottom: 6px; }
+    .card p { font-size: 13.5px; color: var(--dim); }
+
+    /* Interactive Prints Showcase */
+    .gallery-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .g-tab {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .g-tab.active {
+      background: var(--brand);
+      color: #09090b;
+      border-color: var(--brand);
+      font-weight: 700;
+    }
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: center;
+      justify-items: center;
+    }
+    .stage img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      cursor: zoom-in;
+      transition: transform .2s;
+    }
+    .stage img:hover { transform: scale(1.008); }
+    .stage-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--dim);
+    }
+    .stage-caption strong { color: var(--fg); }
+
+    .thumbs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .thumb {
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      transition: border-color .2s, transform .15s;
+    }
+    .thumb.active, .thumb:hover {
+      border-color: var(--brand);
+      transform: translateY(-2px);
+    }
+    .thumb img {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      object-position: top left;
+      border-radius: 7px;
+      margin-bottom: 8px;
+    }
+    .thumb span {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--fg);
+    }
+
+    /* Shortcuts Explorer */
+    .shortcut-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 240px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--fg);
+      font-family: var(--mono);
+      font-size: 13px;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--brand); }
+    .filter-chip {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--dim);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--brand);
+      border-color: var(--brand);
+    }
+    .shortcuts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 10px;
+    }
+    .sc-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 14px;
+    }
+    .sc-item .sc-meta { display: flex; flex-direction: column; gap: 2px; }
+    .sc-item .sc-title { font-size: 13.5px; font-weight: 600; color: var(--fg); }
+    .sc-item .sc-cat { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+    .keys { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; }
+    kbd {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #14121f;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+      color: var(--brand);
+      white-space: nowrap;
+    }
+    kbd.leader { color: var(--git); border-color: rgba(192, 132, 252, 0.4); }
+
+    /* Install Cards */
+    .install-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    pre {
+      margin-top: 12px;
+      background: #12101c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: #d4d4e8;
+      line-height: 1.55;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(7, 6, 14, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 12px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 48px;
+      text-align: center;
+      color: var(--dim);
+      font-size: 13px;
+      font-family: var(--mono);
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-dot">⚡</span>
+        <span>ec-studio</span>
+        <span class="ver">v1.0.0</span>
+      </a>
+      <div class="nav-links">
+        <a href="#abas">5 Abas</a>
+        <a href="#prints">Prints</a>
+        <a href="#atalhos">Atalhos</a>
+        <a href="#instalacao">Instalação</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="pill"><span class="pulse"></span> OpenCode v2 · Sidebar HUD + Workbench 2 Colunas</div>
+      <h1>Sua <span class="grad">IDE Agêntica</span> completa<br/>dentro do terminal.</h1>
+      <p class="subtitle">
+        <strong>ec-studio</strong> unifica <strong>Arquivos</strong>, <strong>Diffs</strong>, <strong>Git &amp; Worktrees</strong>,
+        <strong>OpenSpec</strong> (com revisão <em>elephant-goldfish</em>) e <strong>Projeto</strong> em um único plugin de
+        <strong>5 abas</strong> com teclado modal vim e integração direta com o agente e o Helix.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#instalacao">Instalar em 1 comando</a>
+        <a class="btn btn-ghost" href="#atalhos">Explorar atalhos</a>
+        <a class="btn btn-ghost" href="#prints">Ver prints do Workbench</a>
+      </div>
+      <div class="install-bar">
+        <code id="hero-cmd">./ec-studio/scripts/install.sh --replace-legacy</code>
+        <button class="copy-btn" data-copy="hero-cmd">Copiar</button>
+      </div>
+    </section>
+
+    <section id="abas">
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Arquitetura Unificada</div>
+          <h2>Máximo de 5 abas. Zero poluição na sidebar.</h2>
+        </div>
+      </div>
+      <div class="tabs-grid">
+        <div class="card">
+          <div class="tab-num t-files">1 · Arq</div>
+          <h3>Arquivos + Preview</h3>
+          <p>Navegador com ícones Nerd Font, filtro instantâneo, badges Git, abertura no Helix (<code>e</code>) e preview numerado com sintaxe no Workbench.</p>
+        </div>
+        <div class="card">
+          <div class="tab-num t-diff">2 · Dif</div>
+          <h3>Diffs ao Vivo</h3>
+          <p>Lista de arquivos alterados com <code>+N -M</code> e diff colorido ao vivo no painel direito do Workbench, pronto para revisão com o agente (<code>y</code>).</p>
+        </div>
+        <div class="card">
+          <div class="tab-num t-git">3 · Git</div>
+          <h3>Git Studio &amp; Worktrees</h3>
+          <p>Stage/unstage, commit com IA consciente da change OpenSpec, merge (<code>--no-ff</code>, <code>--squash</code>, <code>--ff-only</code>), rebase, troca/criação/remoção segura de branches, stash, conflitos e worktrees.</p>
+        </div>
+        <div class="card">
+          <div class="tab-num t-spec">4 · Spc</div>
+          <h3>OpenSpec Integrado</h3>
+          <p>Changes, chips coloridos <code>IPSDT</code>, revisão <em>elephant-goldfish</em>, validação, tarefas, grafo de dependências e ponte <code>⎇ branch (b)</code> direto para o Git.</p>
+        </div>
+        <div class="card">
+          <div class="tab-num t-prj">5 · Prj</div>
+          <h3>Dashboard do Projeto</h3>
+          <p>Identidade, remoto, saúde Git, barra multicolorida de linguagens, stack em chips e histórico recente de commits da branch ativa.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="prints">
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Galeria Visual</div>
+          <h2>Sidebar HUD enxuta + Workbench em 2 colunas</h2>
+        </div>
+      </div>
+
+      <div class="gallery-tabs" id="gallery-tabs"></div>
+
+      <div class="stage">
+        <img id="stage-img" src="assets/workbench-git.png" alt="Print do ec-studio" />
+        <div class="stage-caption">
+          <div><strong id="stage-title"></strong> — <span id="stage-desc"></span></div>
+          <div style="font-family: var(--mono); font-size: 12px;">Clique na imagem para ampliar</div>
+        </div>
+      </div>
+
+      <div class="thumbs" id="thumbs"></div>
+    </section>
+
+    <section id="atalhos">
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Teclado Modal (NORMAL · CODE · INSERT)</div>
+          <h2>Mapa interativo de atalhos</h2>
+        </div>
+        <div style="font-family: var(--mono); font-size: 12.5px; color: var(--dim);">
+          <kbd class="leader">&lt;leader&gt;</kbd> padrão = <code>ctrl+x</code> (pressione, solte e tecle)
+        </div>
+      </div>
+
+      <div class="shortcut-controls">
+        <input id="sc-search" class="search-box" type="search" placeholder="Filtrar atalho ou ação (ex: merge, branch, workbench, helix, stash)..." />
+        <button class="filter-chip active" data-cat="all">Todos</button>
+        <button class="filter-chip" data-cat="global">Globais</button>
+        <button class="filter-chip" data-cat="nav">Navegação</button>
+        <button class="filter-chip" data-cat="files">Arquivos &amp; Diffs</button>
+        <button class="filter-chip" data-cat="git">Git &amp; Worktrees</button>
+        <button class="filter-chip" data-cat="spec">OpenSpec</button>
+      </div>
+
+      <div class="shortcuts-grid" id="shortcuts-grid"></div>
+    </section>
+
+    <section id="instalacao">
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Instalação Rápida</div>
+          <h2>Pronto para rodar em segundos</h2>
+        </div>
+      </div>
+
+      <div class="install-grid">
+        <div class="card">
+          <div class="card-top">
+            <h3>1. Via Symlink Global (Recomendado)</h3>
+            <button class="copy-btn" data-copy="code-install-1">Copiar</button>
+          </div>
+          <p>Liga o plugin <code>ec-studio</code>, as skills <code>ec-spec-*</code> e o agente <code>ec-spec-goldfish</code> em <code>~/.config/opencode</code>.</p>
+          <pre id="code-install-1">chmod +x opencode/ec-studio/scripts/install.sh
+./opencode/ec-studio/scripts/install.sh --replace-legacy</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-top">
+            <h3>2. Somente em um Projeto</h3>
+            <button class="copy-btn" data-copy="code-install-2">Copiar</button>
+          </div>
+          <p>Instala o plugin de forma isolada dentro da pasta <code>.opencode/</code> do repositório atual.</p>
+          <pre id="code-install-2">./opencode/ec-studio/scripts/install.sh --project /caminho/do/repo</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-top">
+            <h3>3. Registro em opencode.jsonc</h3>
+            <button class="copy-btn" data-copy="code-install-3">Copiar</button>
+          </div>
+          <p>Alternativa declarativa para carregar servidor + TUI diretamente pelo caminho local.</p>
+          <pre id="code-install-3">{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    "/caminho/para/claude-mods/opencode/ec-studio"
+  ]
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox">
+    <img id="lightbox-img" src="" alt="Preview ampliado" />
+  </div>
+
+  <footer>
+    ec-studio v1.0.0 · Plugin unificado para OpenCode v2 · Apache-2.0
+  </footer>
+
+  <script>
+    const PRINTS = [
+      {
+        id: 'workbench-git',
+        label: 'Workbench · Git Studio',
+        src: 'assets/workbench-git.png',
+        title: 'Workbench 2 Colunas — Git Studio & Worktrees',
+        desc: 'Stage, alterações e compositor de commit à esquerda; diff ao vivo, sync, stash, branches, worktrees e histórico recente à direita.'
+      },
+      {
+        id: 'workbench-files',
+        label: 'Workbench · Arquivos',
+        src: 'assets/workbench-files.png',
+        title: 'Workbench 2 Colunas — Arquivos + Preview',
+        desc: 'Explorador de arquivos à esquerda com preview numerado e destaque sintático à direita, além de ações rápidas para Helix (e) e agente (y).'
+      },
+      {
+        id: 'workbench-spec',
+        label: 'Workbench · OpenSpec',
+        src: 'assets/workbench-spec.png',
+        title: 'Workbench 2 Colunas — OpenSpec Master-Detail',
+        desc: 'Changes com chips IPSDT e ActionBar à esquerda; objetivo, artefatos, revisão elephant-goldfish e tarefas ao vivo à direita.'
+      },
+      {
+        id: 'sidebar-git',
+        label: 'Sidebar · Git HUD',
+        src: 'assets/sidebar-git.png',
+        title: 'Sidebar HUD — Aba 3 Git',
+        desc: 'Alinhada nativamente ao Context e MCP do OpenCode em 32 colunas, sem quebras nem texto colado na scrollbar.'
+      },
+      {
+        id: 'sidebar-spec',
+        label: 'Sidebar · OpenSpec HUD',
+        src: 'assets/sidebar-spec.png',
+        title: 'Sidebar HUD — Aba 4 OpenSpec',
+        desc: 'Sub-abas Chg/Det/Doc/Dep alternáveis com [ / ], chips IPSDT coloridos e botão direto ⎇ branch (b) para o Git.'
+      }
+    ];
+
+    const SHORTCUTS = [
+      // Globais
+      { cat: 'global', title: 'Entrar no modo CODE', keys: ['<leader>0'], leader: true },
+      { cat: 'global', title: 'Abrir / fechar Workbench (2 colunas)', keys: ['<leader>w', '/ec-wb'], leader: true },
+      { cat: 'global', title: 'Abrir / fechar Sidebar', keys: ['<leader>i', '/ec-studio'], leader: true },
+      { cat: 'global', title: 'Ir direto para aba 1–5 (Arq, Dif, Git, Spc, Prj)', keys: ['<leader>1', '…', '<leader>5'], leader: true },
+      { cat: 'global', title: 'Resumo completo do projeto', keys: ['/ec-projeto'], leader: false },
+
+      // Navegação
+      { cat: 'nav', title: 'Descer / subir cursor', keys: ['j', 'k'] },
+      { cat: 'nav', title: 'Acionar linha sob o cursor', keys: ['l', 'Enter'] },
+      { cat: 'nav', title: 'Voltar um nível', keys: ['h', 'Backspace'] },
+      { cat: 'nav', title: 'Alternar topo / fim da lista', keys: ['g'] },
+      { cat: 'nav', title: 'Trocar entre as 5 abas', keys: ['1', '2', '3', '4', '5'] },
+      { cat: 'nav', title: 'Abrir / fechar Workbench (dentro do CODE)', keys: ['Tab', 'Shift+W'] },
+      { cat: 'nav', title: 'Fechar Workbench e voltar à sessão / sair do CODE', keys: ['q', 'Esc'] },
+      { cat: 'nav', title: 'Atualizar estado manualmente', keys: ['r'] },
+      { cat: 'nav', title: 'Abrir / fechar ajuda contextual', keys: ['0'] },
+      { cat: 'nav', title: 'Recolher sidebar', keys: ['-'] },
+
+      // Arquivos & Diffs
+      { cat: 'files', title: 'Filtrar arquivos ou diffs', keys: ['f'] },
+      { cat: 'files', title: 'Abrir arquivo no Helix', keys: ['e'] },
+      { cat: 'files', title: 'Enviar arquivo / diff para o agente', keys: ['y', '@'] },
+
+      // Git & Worktrees
+      { cat: 'git', title: 'Stage tudo / Unstage tudo', keys: ['a', 'u'] },
+      { cat: 'git', title: 'Editar mensagem de commit', keys: ['i'] },
+      { cat: 'git', title: 'Gerar mensagem com IA (consciente do OpenSpec)', keys: ['m'] },
+      { cat: 'git', title: 'Fazer commit / Push', keys: ['c', 's'] },
+      { cat: 'git', title: 'Fetch / Pull', keys: ['t', 'p'] },
+      { cat: 'git', title: 'Stash push / pop inteligente', keys: ['w'] },
+      { cat: 'git', title: 'Criar nova branch', keys: ['n'] },
+      { cat: 'git', title: 'Trocar branch (local ou remota)', keys: ['b'] },
+      { cat: 'git', title: 'Menu Merge / Rebase (--no-ff, --squash, --ff-only)', keys: ['v'] },
+      { cat: 'git', title: 'Deletar branch (-d seguro com fallback -D)', keys: ['d'] },
+      { cat: 'git', title: 'Descartar alteração unstaged (x2)', keys: ['x'] },
+      { cat: 'git', title: 'Continuar / Abortar operação interrompida', keys: ['o', 'z'] },
+      { cat: 'git', title: 'Remover worktree selecionada (x2)', keys: ['z'] },
+
+      // OpenSpec
+      { cat: 'spec', title: 'Alternar sub-aba (Changes / Detalhe / Docs / Deps)', keys: ['[', ']'] },
+      { cat: 'spec', title: 'Executar change (openspec-apply-change)', keys: ['x'] },
+      { cat: 'spec', title: 'Revisar change (elephant-goldfish)', keys: ['v'] },
+      { cat: 'spec', title: 'Validar change (openspec validate)', keys: ['y'] },
+      { cat: 'spec', title: 'Arquivar change (x2)', keys: ['z'] },
+      { cat: 'spec', title: 'Criar / trocar branch Git da change (feat/<nome>)', keys: ['b'] },
+      { cat: 'spec', title: 'Propor nova change (INTENT.md + proposta)', keys: ['n'] },
+      { cat: 'spec', title: 'Reconciliar artefatos editados à mão', keys: ['s'] },
+      { cat: 'spec', title: 'Editar documento no Helix ou inline', keys: ['e', 'i'] },
+    ];
+
+    const CAT_LABELS = {
+      global: 'Global',
+      nav: 'Navegação',
+      files: 'Arquivos & Diffs',
+      git: 'Git & Worktrees',
+      spec: 'OpenSpec',
+    };
+
+    // Gallery
+    let activePrint = PRINTS[0].id;
+    const gTabs = document.getElementById('gallery-tabs');
+    const thumbs = document.getElementById('thumbs');
+    const stageImg = document.getElementById('stage-img');
+    const stageTitle = document.getElementById('stage-title');
+    const stageDesc = document.getElementById('stage-desc');
+
+    function renderGallery() {
+      const cur = PRINTS.find(p => p.id === activePrint) || PRINTS[0];
+      stageImg.src = cur.src;
+      stageTitle.textContent = cur.title;
+      stageDesc.textContent = cur.desc;
+
+      gTabs.innerHTML = PRINTS.map(p =>
+        `<button class="g-tab ${p.id === activePrint ? 'active' : ''}" data-id="${p.id}">${p.label}</button>`
+      ).join('');
+      thumbs.innerHTML = PRINTS.map(p =>
+        `<div class="thumb ${p.id === activePrint ? 'active' : ''}" data-id="${p.id}">
+          <img src="${p.src}" alt="${p.label}" />
+          <span>${p.label}</span>
+        </div>`
+      ).join('');
+
+      document.querySelectorAll('[data-id]').forEach(el => {
+        el.addEventListener('click', () => {
+          activePrint = el.dataset.id;
+          renderGallery();
+        });
+      });
+    }
+    renderGallery();
+
+    // Lightbox
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+    stageImg.addEventListener('click', () => {
+      lbImg.src = stageImg.src;
+      lb.classList.add('open');
+    });
+    lb.addEventListener('click', () => lb.classList.remove('open'));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+
+    // Shortcuts filter
+    let activeCat = 'all';
+    const scGrid = document.getElementById('shortcuts-grid');
+    const scSearch = document.getElementById('sc-search');
+
+    function renderShortcuts() {
+      const q = scSearch.value.trim().toLowerCase();
+      const filtered = SHORTCUTS.filter(s =>
+        (activeCat === 'all' || s.cat === activeCat) &&
+        (q === '' || s.title.toLowerCase().includes(q) || s.keys.join(' ').toLowerCase().includes(q))
+      );
+      scGrid.innerHTML = filtered.map(s => `
+        <div class="sc-item">
+          <div class="sc-meta">
+            <span class="sc-title">${s.title}</span>
+            <span class="sc-cat">${CAT_LABELS[s.cat]}</span>
+          </div>
+          <div class="keys">
+            ${s.keys.map(k => `<kbd class="${k.includes('leader') ? 'leader' : ''}">${k.replace('<', '&lt;').replace('>', '&gt;')}</kbd>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+    renderShortcuts();
+    scSearch.addEventListener('input', renderShortcuts);
+    document.querySelectorAll('.filter-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCat = btn.dataset.cat;
+        renderShortcuts();
+      });
+    });
+
+    // Copy buttons
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const el = document.getElementById(btn.dataset.copy);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent.trim());
+          const old = btn.textContent;
+          btn.textContent = 'Copiado!';
+          setTimeout(() => (btn.textContent = old), 1500);
+        } catch {}
+      });
+    });
+  </script>
+</body>
+</html>
