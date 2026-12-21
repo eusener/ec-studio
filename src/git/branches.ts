@@ -205,7 +205,7 @@ export const createBranches = (parts: Parts) => {
   }
 
   const options = (branch: string, at: string, isRemote = false) => {
-    const items: MenuItem[] = [
+    const items = (): MenuItem[] => [
       { key: 'menu:merge', label: 'merge', hint: `em ${repo.branch}`, confirm: 'merge', run: () => merge(branch, 'default') },
       { key: 'menu:no-ff', label: '--no-ff', hint: 'sempre com commit de merge', confirm: '--no-ff', run: () => merge(branch, 'no-ff') },
       { key: 'menu:squash', label: '--squash', hint: 'deixa tudo em stage', confirm: '--squash', run: () => merge(branch, 'squash') },
@@ -221,25 +221,25 @@ export const createBranches = (parts: Parts) => {
           ? []
           : [{ key: 'menu:delete', label: 'deletar', tone: 'bad' as const, hint: 'só se já mesclado', confirm: 'deletar', run: () => erase(branch, false) }]),
     ]
-    ui.openMenu({ at, title: branch, items, note: () => foreseen(branch) })
+    ui.openMenu({ at, title: branch, get items() { return items() }, note: () => foreseen(branch) })
     void foresee(branch)
   }
 
-  /** Um menu com os outros branches. */
-  const pick = (heading: string, withRemote: boolean, item: (branch: string, isRemote: boolean) => Omit<MenuItem, 'key' | 'label' | 'hint'> | undefined) => {
-    const all = [...repo.branches.map(name => ({ name, isRemote: false })), ...(withRemote ? repo.remotes.map(name => ({ name, isRemote: true })) : [])]
-    const items = all.flatMap(({ name, isRemote }): MenuItem[] => {
+  /** Um menu com os outros branches. Ele acompanha o repositório: um HEAD que muda com ele aberto troca o título e a lista. */
+  const pick = (heading: () => string, withRemote: boolean, item: (branch: string, isRemote: boolean) => Omit<MenuItem, 'key' | 'label' | 'hint'> | undefined) => {
+    const all = () => [...repo.branches.map(name => ({ name, isRemote: false })), ...(withRemote ? repo.remotes.map(name => ({ name, isRemote: true })) : [])]
+    const items = () => all().flatMap(({ name, isRemote }): MenuItem[] => {
       const made = item(name, isRemote)
       const hint = isRemote ? 'remoto' : repo.gone.includes(name) ? '[gone]' : repo.mergedBranches.includes(name) ? 'mesclado' : undefined
 
       return made === undefined ? [] : [{ key: `menu:${isRemote ? 'rb' : 'br'}:${name}`, label: name, ...(hint === undefined ? {} : { hint }), ...made }]
     })
 
-    if (items.length === 0) refuse('não há outro branch para isso')
-    else ui.openMenu({ at: 'br-pick', title: heading, items })
+    if (items().length === 0) refuse('não há outro branch para isso')
+    else ui.openMenu({ at: 'br-pick', get title() { return heading() }, get items() { return items() } })
   }
   const pickSwitch = () =>
-    pick(`trocar de ${repo.branch} para`, true, (name, isRemote) => (!isRemote && isElsewhere(name) ? undefined : { run: () => switchTo(name, isRemote) }))
+    pick(() => `trocar de ${repo.branch} para`, true, (name, isRemote) => (!isRemote && isElsewhere(name) ? undefined : { run: () => switchTo(name, isRemote) }))
 
   return {
     isElsewhere,
@@ -265,7 +265,7 @@ export const createBranches = (parts: Parts) => {
 
       return local !== undefined || remote !== undefined
         ? options(local ?? remote ?? '', ui.cursor(), remote !== undefined)
-        : pick(`merge ou rebase com ${repo.branch}`, true, (name, isRemote) => ({ run: () => options(name, 'br-pick', isRemote) }))
+        : pick(() => `merge ou rebase com ${repo.branch}`, true, (name, isRemote) => ({ run: () => options(name, 'br-pick', isRemote) }))
     },
     removeHere: () => {
       const local = under('br:')
@@ -273,7 +273,7 @@ export const createBranches = (parts: Parts) => {
       if (local !== undefined) return remove(local)
       if (remote !== undefined) return ui.confirmed(`rdel:${remote}`) ? eraseRemote(remote) : undefined
 
-      return pick('deletar branch', false, name => (isElsewhere(name) ? undefined : { tone: 'bad', confirm: 'deletar', run: () => erase(name, false) }))
+      return pick(() => 'deletar branch', false, name => (isElsewhere(name) ? undefined : { tone: 'bad', confirm: 'deletar', run: () => erase(name, false) }))
     },
     removeLabel: () => {
       const local = under('br:')

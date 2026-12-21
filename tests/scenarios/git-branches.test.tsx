@@ -65,6 +65,19 @@ describe('git-workflow: branches', () => {
     await told(s, /outra agora é outra-2/)
     assert.equal(current(dir), 'outra-2')
   })
+  it('o menu aberto acompanha o branch que muda por fora', async () => {
+    const { s, dir } = await onGit({ prepare: one => git(one, 'branch', 'outra') })
+    await s.key('b')
+    await s.until(/trocar de main para/)
+    git(dir, 'switch', '-q', 'outra')
+    await s.until(/trocar de outra para\s+│ ❯ main/)
+    await s.key('h')
+    await s.goTo(/main\s.*mesclado/)
+    await s.key('v')
+    await s.until(/merge\s+em outra/)
+    git(dir, 'switch', '-qc', 'nova')
+    await s.until(/merge\s+em nova/)
+  })
   it('um branch do remoto vira local, e um em uso noutra worktree é recusado', async () => {
     const { s, dir } = await onGit({
       prepare: one => {

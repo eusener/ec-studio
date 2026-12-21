@@ -139,7 +139,13 @@ export const createStudio = (host: Host, screen: Screen) => {
     win.wide() && !ui.state.help ? safely(detailWidth(), () => area().detail?.({ width: detailWidth(), wide: true }) ?? []) : [],
   )
   const stops = createMemo(() => stopsOf(lines()))
-  const cursor = createMemo(() => cursorOf(stops(), ui.state.cursor))
+  const cursor = createMemo(() => {
+    const at = ui.state.cursor
+    const first = ui.menu()?.items[0]?.key
+
+    // A escolha do cursor sumiu de um menu aberto: ele fica no menu, não cai numa ação da aba.
+    return cursorOf(stops(), first === undefined || stops().some(stop => stop.key === at) ? at : first)
+  })
   ui.bindCursor(cursor)
   const total = createMemo(() => lines().reduce((sum, line) => sum + rowsOf(line), 0))
   const isReading = () => ui.state.help || area().reading?.() === true
