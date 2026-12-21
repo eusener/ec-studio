@@ -1,0 +1,17 @@
+{
+ "argv": [
+  "gh",
+  "workflow",
+  "run",
+  "deploy.yml",
+  "-R",
+  "pessoa/teste",
+  "--ref",
+  "main",
+  "-f",
+  "ambiente=qa"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "could not create workflow dispatch event: HTTP 422: Provided value 'qa' for input 'ambiente' not in the list of allowed values (https://api.github.com/repos/pessoa/teste/actions/workflows/105/dispatches)\n"
+}

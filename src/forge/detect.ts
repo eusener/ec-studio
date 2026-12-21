@@ -89,6 +89,9 @@ export type Found = {
   | { kind: 'unknown-host'; host: string; remote: string }
 )
 
+export type Detect = ReturnType<typeof createDetect>
+
+/** As Issues e o CI dividem um só: a escolha feita num vale no outro. */
 export const createDetect = (host: Host) => {
   const [saved, change] = host.store<{ projects: Record<string, Choice> }>('forge', { projects: {} })
   let logins: Promise<Logins> | undefined
@@ -108,14 +111,18 @@ export const createDetect = (host: Host) => {
 
     return real.replace(/\/\.git$/, '')
   }
-  const choose = (project: string, edit: (choice: Choice) => void) =>
-    change(draft => {
+  const listeners: (() => void)[] = []
+  const choose = async (project: string, edit: (choice: Choice) => void) => {
+    await change(draft => {
       const choice = draft.projects[project] ?? {}
       edit(choice)
       draft.projects[project] = choice
     })
+    for (const told of listeners) told()
+  }
 
   return {
+    onChange: (told: () => void) => void listeners.push(told),
     /** `r` pergunta de novo onde há login. */
     forget: () => {
       logins = undefined

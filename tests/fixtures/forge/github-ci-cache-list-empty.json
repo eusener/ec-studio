@@ -1,0 +1,16 @@
+{
+ "argv": [
+  "gh",
+  "cache",
+  "list",
+  "-R",
+  "pessoa/teste",
+  "--json",
+  "id,key,sizeInBytes,lastAccessedAt,ref",
+  "--limit",
+  "100"
+ ],
+ "exitCode": 0,
+ "stdout": "[]\n",
+ "stderr": ""
+}

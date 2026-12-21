@@ -114,6 +114,22 @@ export const TAB_KEYS: Readonly<Record<Tab, readonly KeyDef[]>> = {
   project: [],
 }
 
+/** As da sub-aba CI, da aba Git: valem no lugar das da aba. */
+export const CI_KEYS: readonly KeyDef[] = [
+  { id: 'log', keys: ['v'], label: 'log', help: 'mostra o log do job' },
+  { id: 'agent', keys: ['y', '@'], label: 'agente', help: 'põe no prompt o pedido de corrigir a falha, com o log à mostra' },
+  { id: 'rerun', keys: ['a'], label: 'rodar de novo', help: 'roda de novo o run inteiro; no GitLab, cria uma pipeline nova' },
+  { id: 'rerun-failed', keys: ['s'], label: 'só os que falharam', help: 'roda de novo só os jobs que falharam' },
+  { id: 'cancel', keys: ['x'], label: 'cancelar', help: 'cancela o run em andamento' },
+  { id: 'dispatch', keys: ['d'], label: 'disparar', help: 'escolhe e dispara um workflow na branch atual; no GitLab, uma pipeline' },
+  { id: 'history', keys: ['t'], label: 'histórico', help: 'os últimos runs de um workflow, de qualquer branch' },
+  { id: 'artifacts', keys: ['b'], label: 'artefatos', help: 'os artefatos do run aberto; l baixa' },
+  { id: 'workflows', keys: ['w'], label: 'workflows', help: 'liga e desliga workflows' },
+  { id: 'cache', keys: ['c'], label: 'cache', help: 'o cache do CI; l apaga' },
+  { id: 'browse', keys: ['o'], label: 'navegador', help: 'abre o run ou o job no navegador' },
+  { id: 'host-kind', keys: ['p'], label: 'tipo do host', help: 'diz se um host próprio é GitLab ou Gitea' },
+]
+
 const KEY_NAMES: Readonly<Record<string, string>> = {
   return: 'Enter', backspace: 'Backspace', escape: 'esc', down: '↓', up: '↑', right: '→', left: '←',
   pagedown: 'PgDn', pageup: 'PgUp',
@@ -126,10 +142,10 @@ export const ALL_KEYS: readonly string[] = [
   ...new Set([
     ...COMMON_KEYS.flatMap(def => def.keys),
     ...TABS.map((_, index) => String(index + 1)),
-    ...Object.values(TAB_KEYS).flatMap(defs => defs.flatMap(def => def.keys)),
+    ...[...Object.values(TAB_KEYS), CI_KEYS].flatMap(defs => defs.flatMap(def => def.keys)),
   ]),
 ]
 
 const hit = (defs: readonly KeyDef[], key: string): KeyDef | undefined => defs.find(def => def.keys.includes(key))
 export const commonKey = (key: string): KeyDef | undefined => hit(COMMON_KEYS, key)
-export const tabKey = (tab: Tab, key: string): KeyDef | undefined => hit(TAB_KEYS[tab], key)
+export const areaKey = (defs: readonly KeyDef[], key: string): KeyDef | undefined => hit(defs, key)

@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "repos/pessoa/teste/actions/jobs/12/logs"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"message\":\"job not started\",\"url\":\"http://forge.example.test/api/swagger\"}",
+ "stderr": "HTTP/1.1 404 Not Found\nContent-Type: application/json;charset=utf-8\nContent-Length: 71\n\n"
+}

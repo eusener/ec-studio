@@ -271,10 +271,11 @@ describe('git-workflow: teclas, sub-abas e detalhe', () => {
     const parked = await onGit({ prepare: conflicted() })
     await check(parked.s, [/helix \(e\)/, /continuar/])
   })
+  /** No lugar das sub-abas de verdade, estas. */
   const withSubs = (...labels: string[]) => {
-    const { length } = GIT_SUBS
-    GIT_SUBS.push(...labels.map((label): GitSub => ({ id: label, label, lines: () => [textLine(`conteúdo de ${label}`)], actions: {} })))
-    later(() => GIT_SUBS.splice(length))
+    const real = GIT_SUBS.splice(0)
+    GIT_SUBS.push(...labels.map(label => (): GitSub => ({ id: label, label, lines: () => [textLine(`conteúdo de ${label}`)], actions: {} })))
+    later(() => GIT_SUBS.splice(0, GIT_SUBS.length, ...real))
   }
   it('git-workflow · Trocar para CI', async () => {
     withSubs('CI')
@@ -304,6 +305,7 @@ describe('git-workflow: teclas, sub-abas e detalhe', () => {
     await s.until(/Em stage/)
   })
   it('git-workflow · Só Status', async () => {
+    withSubs()
     const { s } = await onGit()
     const before = await s.frame()
     assert.doesNotMatch(before, /\bStatus\b/)

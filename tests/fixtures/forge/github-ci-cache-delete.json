@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "gh",
+  "cache",
+  "delete",
+  "",
+  "-R",
+  "pessoa/teste"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "X Could not find a cache matching  in pessoa/teste\n"
+}

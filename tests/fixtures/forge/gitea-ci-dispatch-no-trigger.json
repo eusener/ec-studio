@@ -1,0 +1,17 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "-X",
+  "POST",
+  "repos/pessoa/teste/actions/workflows/test.yml/dispatches",
+  "-d",
+  "{\"ref\":\"main\"}"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": "HTTP/1.1 204 No Content\n\n"
+}

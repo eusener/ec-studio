@@ -19,13 +19,15 @@ const SKILLS = [
   ['ec-studio-review', ' revisa a change com agentes ec-studio-goldfish'],
 ] as const
 
-export const helpLines = (tab: Tab, chord: string, width: number): Line[] => {
-  const name = TABS.find(one => one.tab === tab)?.label ?? ''
+/** `sub`: a sub-aba à mostra, quando ela tem teclas próprias. */
+export const helpLines = (tab: Tab, chord: string, width: number, sub?: { label: string; keys: readonly KeyDef[] }): Line[] => {
+  const name = `${TABS.find(one => one.tab === tab)?.label ?? ''}${sub === undefined ? '' : ` › ${sub.label}`}`
+  const keys = sub?.keys ?? TAB_KEYS[tab]
 
   return [
     title(ICON.menu, 'Do prompt', 'link'),
     row(chord, 'abre o painel e entra nele'),
-    ...(TAB_KEYS[tab].length === 0 ? [] : [BLANK, title(ICON.menu, `Aba ${name}`, 'link'), ...rows(TAB_KEYS[tab], width)]),
+    ...(keys.length === 0 ? [] : [BLANK, title(ICON.menu, `Aba ${name}`, 'link'), ...rows(keys, width)]),
     ...(tab === 'spec' ? [BLANK, title(ICON.menu, 'Skills do fluxo', 'link'), ...SKILLS.map(([name, words]) => row(name, words))] : []),
     BLANK,
     title(ICON.menu, 'Em todas as abas', 'link'),

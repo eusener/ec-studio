@@ -1,0 +1,17 @@
+{
+ "argv": [
+  "gh",
+  "workflow",
+  "run",
+  "test.yml",
+  "-R",
+  "pessoa/teste",
+  "--ref",
+  "main",
+  "-f",
+  "x=1"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "could not create workflow dispatch event: HTTP 422: Unexpected inputs provided: [\"x\"] (https://api.github.com/repos/pessoa/teste/actions/workflows/106/dispatches)\n"
+}

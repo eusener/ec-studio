@@ -1,0 +1,10 @@
+{
+ "argv": [
+  "gh",
+  "api",
+  "repos/pessoa/teste/actions/runs/101/artifacts?per_page=100"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"total_count\":1,\"artifacts\":[{\"id\":102,\"node_id\":\"X\",\"name\":\"coverage\",\"size_in_bytes\":148,\"url\":\"https://api.github.com/repos/pessoa/teste/actions/artifacts/102\",\"archive_download_url\":\"https://api.github.com/repos/pessoa/teste/actions/artifacts/102/zip\",\"expired\":false,\"digest\":\"sha256:d8c131ccf3572cc821be944286a8d309fd69c56ad506daa7ced6fe84c3aa249f\",\"created_at\":\"2026-12-20T22:31:53Z\",\"updated_at\":\"2026-12-20T22:31:53Z\",\"expires_at\":\"2027-03-20T22:31:42Z\",\"workflow_run\":{\"id\":101,\"repository_id\":103,\"head_repository_id\":103,\"head_branch\":\"main\",\"head_sha\":\"647280068989ec2b8499870141d47c0808f4427f\"}}]}",
+ "stderr": ""
+}

@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "view",
+  "--job",
+  "109",
+  "-R",
+  "pessoa/teste",
+  "--log"
+ ],
+ "exitCode": 0,
+ "stdout": "unit\tSet up job\t﻿2026-12-20T22:35:47.1969308Z Current runner version: '2.338.2'\nunit\tSet up job\t2026-12-20T22:35:47.2076292Z ##[group]Runner Image Provisioner\nunit\tSet up job\t2026-12-20T22:35:47.2077811Z Hosted Compute Agent\nunit\tSet up job\t2026-12-20T22:35:47.2078888Z Version: 20261207.648\nunit\tSet up job\t2026-12-20T22:35:47.2080228Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5\nunit\tSet up job\t2026-12-20T22:35:47.2081711Z Build Date: 2026-12-07T12:11:09Z\nunit\tSet up job\t2026-12-20T22:35:47.2082990Z Worker ID: {f4aef5ac-207e-42bf-9989-ae25cff99b5d}\nunit\tSet up job\t2026-12-20T22:35:47.2084546Z Region: eastus2\nunit\tSet up job\t2026-12-20T22:35:47.2085556Z Cloud: Azure\nunit\tSet up job\t2026-12-20T22:35:47.2086478Z ##[endgroup]\nunit\tSet up job\t2026-12-20T22:35:47.2089370Z ##[group]Operating System\nunit\tSet up job\t2026-12-20T22:35:47.2111079Z Ubuntu\nunit\tSet up job\t2026-12-20T22:35:47.2112684Z 26.04.1\nunit\tSet up job\t2026-12-20T22:35:47.2113654Z LTS\nunit\tSet up job\t2026-12-20T22:35:47.2114597Z ##[endgroup]\nunit\tSet up job\t2026-12-20T22:35:47.2115877Z ##[group]Runner Image\nunit\tSet up job\t2026-12-20T22:35:47.2116975Z Image: ubuntu-26.04\nunit\tSet up job\t2026-12-20T22:35:47.2118137Z Version: 20261214.36.1\nunit\tSet up job\t2026-12-20T22:35:47.2120302Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md\nunit\tSet up job\t2026-12-20T22:35:47.2123438Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36\nunit\tSet up job\t2026-12-20T22:35:47.2125177Z ##[endgroup]\nunit\tSet up job\t2026-12-20T22:35:47.2127423Z ##[group]GITHUB_TOKEN Permissions\nunit\tSet up job\t2026-12-20T22:35:47.2150685Z Contents: read\nunit\tSet up job\t2026-12-20T22:35:47.2151690Z Metadata: read\nunit\tSet up job\t2026-12-20T22:35:47.2152735Z Packages: read\nunit\tSet up job\t2026-12-20T22:35:47.2153678Z ##[endgroup]\nunit\tSet up job\t2026-12-20T22:35:47.2156646Z Secret source: Actions\nunit\tSet up job\t2026-12-20T22:35:47.2158312Z Cache mode: write\nunit\tSet up job\t2026-12-20T22:35:47.2159951Z Prepare workflow directory\nunit\tSet up job\t2026-12-20T22:35:47.3174619Z Prepare all required actions\nunit\tSet up job\t2026-12-20T22:35:47.3423003Z Complete job name: unit\nunit\tRun echo \"unit ok\"\t﻿2026-12-20T22:35:47.4680681Z ##[group]Run echo \"unit ok\"\nunit\tRun echo \"unit ok\"\t2026-12-20T22:35:47.4681549Z ^[[36;1mecho \"unit ok\"^[[0m\nunit\tRun echo \"unit ok\"\t2026-12-20T22:35:47.5187011Z shell: /usr/bin/bash -e {0}\nunit\tRun echo \"unit ok\"\t2026-12-20T22:35:47.5188195Z ##[endgroup]\nunit\tRun echo \"unit ok\"\t2026-12-20T22:35:47.5390317Z unit ok\nunit\tComplete job\t﻿2026-12-20T22:35:47.5565414Z Cleaning up orphan processes\n",
+ "stderr": ""
+}

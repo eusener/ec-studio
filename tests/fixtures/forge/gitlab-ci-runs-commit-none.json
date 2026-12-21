@@ -1,0 +1,18 @@
+{
+ "argv": [
+  "glab",
+  "ci",
+  "list",
+  "-R",
+  "pessoa/teste",
+  "--sha",
+  "fbb6ee50edd98772dfb391f5427a5f6c7113b0ec",
+  "-F",
+  "json",
+  "-P",
+  "100"
+ ],
+ "exitCode": 0,
+ "stdout": "[]\n",
+ "stderr": ""
+}

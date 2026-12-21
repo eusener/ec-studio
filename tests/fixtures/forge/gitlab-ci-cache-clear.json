@@ -1,0 +1,12 @@
+{
+ "argv": [
+  "glab",
+  "api",
+  "graphql",
+  "-f",
+  "query=mutation { runnerCacheClear(input: {projectId: \"gid://gitlab/Project/100\"}) { errors } }"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"data\":{\"runnerCacheClear\":{\"errors\":[]}}}",
+ "stderr": ""
+}

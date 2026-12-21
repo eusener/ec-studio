@@ -8,7 +8,7 @@ import type { ShownDiff } from '../diff/state.ts'
 import type { OpenHelix } from '../helix.ts'
 import { ICON } from '../icons.ts'
 import { BLANK, bold, button, buttonRows, cell, paragraph, seg, textLine, title } from '../pane/lines.ts'
-import type { Cell, Line } from '../pane/lines.ts'
+import type { Cell, Line, Seg } from '../pane/lines.ts'
 import { TAB_KEYS, keyName } from '../tabs.ts'
 import type { Repo } from '../types.ts'
 import { branchLines, createBranches } from './branches.ts'
@@ -26,7 +26,12 @@ import { createTags, tagLines } from './tags.ts'
 import { createTrees, treeLines } from './trees.ts'
 
 /** Uma sub-aba da aba Git: só existe quando esta versão a registra. */
-export type GitSub = Area & { readonly id: string; readonly label: string }
+export type GitSub = Area & {
+  readonly id: string
+  readonly label: string
+  /** O resumo dela no cabeçalho da aba, à mostra em qualquer sub-aba. */
+  readonly mark?: () => Seg | undefined
+}
 
 export type GitTab = ReturnType<typeof createGitTab>
 
@@ -34,6 +39,12 @@ export const aheadBehind = (repo: Pick<Repo, 'hasUpstream' | 'ahead' | 'behind'>
   repo.hasUpstream
     ? cell(seg(`↑${repo.ahead}`, repo.ahead > 0 ? 'ok' : 'dim'), seg(` ↓${repo.behind}`, repo.behind > 0 ? 'warn' : 'dim'))
     : cell(seg('local', 'dim'))
+
+/** O branch, o resumo das outras sub-abas e o quanto falta enviar e trazer. */
+export const headLine = (repo: Repo, marks: readonly (Seg | undefined)[]): Line => ({
+  cells: [{ segs: [seg(`${ICON.branch} `, 'git'), bold(repo.branch === '' ? 'HEAD' : repo.branch)], flex: 'end' }],
+  right: [...marks.flatMap(mark => (mark === undefined ? [] : [cell({ ...mark, text: `${mark.text}  ` })])), aheadBehind(repo)],
+})
 
 type Look = { key: string; lines: (width: number) => Line[] }
 
@@ -119,7 +130,7 @@ export const createGitTab = (core: Core, repo: Repo, agent: Agent, helix: OpenHe
     }
 
     return [
-      { cells: [{ segs: [seg(`${ICON.branch} `, 'git'), bold(repo.branch === '' ? 'HEAD' : repo.branch)], flex: 'end' }], right: [aheadBehind(repo)] },
+      headLine(repo, others.map(sub => sub.mark?.())),
       BLANK,
       ...conflictLines(parts, conflicts, helix, on),
       ...statusLines(parts, status, message, on),
@@ -218,7 +229,8 @@ export const createGitTab = (core: Core, repo: Repo, agent: Agent, helix: OpenHe
   /** A última sub-aba de cada sessão. */
   const [last, setLast] = createSignal<Readonly<Record<string, string>>>({})
   const session = () => host.session.id() ?? ''
-  const current = (): GitSub => subs.find(sub => sub.id === last()[session()]) ?? main
+  /** Fora de um repositório só há Status, que oferece clonar um. */
+  const current = (): GitSub => (repo.isRepo ? subs.find(sub => sub.id === last()[session()]) : undefined) ?? main
   const setSub = (id: string) => {
     if (id === current().id) return
     ui.reset()
@@ -239,8 +251,9 @@ export const createGitTab = (core: Core, repo: Repo, agent: Agent, helix: OpenHe
       setLook(undefined)
     },
     current,
+    setSub,
     /** As sub-abas à mostra; nenhuma quando só há Status. */
     subs: () => (subs.length < 2 ? [] : subs.map(sub => ({ label: sub.label, isOn: sub === current(), press: () => setSub(sub.id) }))),
-    stepSub: (by: 1 | -1) => setSub(subs[(subs.indexOf(current()) + by + subs.length) % subs.length]?.id ?? main.id),
+    stepSub: (by: 1 | -1) => repo.isRepo && setSub(subs[(subs.indexOf(current()) + by + subs.length) % subs.length]?.id ?? main.id),
   }
 }

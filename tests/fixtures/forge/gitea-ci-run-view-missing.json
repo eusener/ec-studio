@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "repos/pessoa/teste/actions/runs/100"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"message\":\"run with id 100: resource does not exist\",\"url\":\"http://forge.example.test/api/swagger\"}",
+ "stderr": "HTTP/1.1 404 Not Found\nContent-Type: application/json;charset=utf-8\nContent-Length: 99\n\n"
+}

@@ -2,12 +2,14 @@
 import { createEffect, createMemo, createSignal, on } from 'solid-js'
 
 import { createAgent } from './agent.ts'
+import { createCi } from './ci/actions.ts'
 import { createCore } from './core.ts'
 import type { Action, Area, DrawContext } from './core.ts'
 import { createDiffs } from './diff/state.ts'
 import { diffLines, diffText } from './diff/view.ts'
 import { createFiles } from './files/state.ts'
 import { filesLines, previewLines } from './files/view.ts'
+import { createDetect } from './forge/detect.ts'
 import { commitLines } from './git/commits.ts'
 import { createRepo } from './git/parts.ts'
 import { createGitTab } from './git/tab.ts'
@@ -28,7 +30,7 @@ import { projectDetail, projectLines } from './project/view.ts'
 import { REFRESH_MS } from './repo.ts'
 import { createSpecs } from './spec/state.ts'
 import { specDetail, specLines } from './spec/view.ts'
-import { TABS, TAB_KEYS, TWO_COLUMNS, commonKey, keyName, tabKey } from './tabs.ts'
+import { TABS, TAB_KEYS, TWO_COLUMNS, areaKey, commonKey, keyName } from './tabs.ts'
 import type { KeyDef } from './tabs.ts'
 import type { Overview, Tab } from './types.ts'
 
@@ -45,8 +47,11 @@ export const createStudio = (host: Host, screen: Screen) => {
   const helix = createHelix(core)
   const { repo, load } = createRepo(core)
   const specs = createSpecs(core, repo, agent, helix, win.isOpen)
-  const issues = createIssues(core, specs, agent, win.isOpen)
-  const git = createGitTab(core, repo, agent, helix, specs.goals, GIT_SUBS)
+  const detect = createDetect(host)
+  const issues = createIssues(core, specs, agent, detect, win.isOpen)
+  const ci = createCi(core, repo, agent, detect, win.isOpen)
+  const git = createGitTab(core, repo, agent, helix, specs.goals, GIT_SUBS.map(make => make({ ci })))
+  ci.bindCurrent(() => git.current().id === 'ci')
   specs.bindBranches(git.branches)
   const files = createFiles(core, repo, agent, helix)
   const diffs = createDiffs(core, repo, agent, helix, git.file)
@@ -68,8 +73,8 @@ export const createStudio = (host: Host, screen: Screen) => {
     return fresh
   }
   const refreshAll = () => Promise.all([core.refresh(), readOverview()])
-  /** O `r`: tudo, e também as issues quando são elas que estão à mostra. */
-  const refreshHere = () => Promise.all([refreshAll(), issues.reload()])
+  /** O `r`: tudo, e também as issues ou o CI quando são eles que estão à mostra. */
+  const refreshHere = () => Promise.all([refreshAll(), issues.reload(), ci.reload()])
 
   const home = host.env('HOME')
   const specParts = () => ({ specs, ui, repo, issues })
@@ -95,6 +100,9 @@ export const createStudio = (host: Host, screen: Screen) => {
       get actions() {
         return git.current().actions
       },
+      get keys() {
+        return git.current().keys
+      },
       back: () => git.current().back?.(),
       locked: () => git.current().locked?.() ?? '',
     },
@@ -115,6 +123,13 @@ export const createStudio = (host: Host, screen: Screen) => {
     },
   }
   const area = () => AREAS[ui.state.tab]
+  const keys = () => area().keys ?? TAB_KEYS[ui.state.tab]
+  /** Leva a uma sub-aba da aba Git. */
+  const openGitSub = (id: string) =>
+    guarded(() => {
+      setTab('git')
+      git.setSub(id)
+    })
 
   // ── Linhas à mostra ──
   const isSplit = createMemo(() => win.wide() && size().width >= TWO_COLUMNS)
@@ -134,7 +149,8 @@ export const createStudio = (host: Host, screen: Screen) => {
   }
   const lines = createMemo(() => {
     const on: DrawContext = { width: listWidth(), wide: win.wide() }
-    if (ui.state.help) return helpLines(ui.state.tab, screen.chord(), on.width)
+    const { keys: own } = area()
+    if (ui.state.help) return helpLines(ui.state.tab, screen.chord(), on.width, own === undefined ? undefined : { label: git.current().label, keys: own })
     const room = Math.max(1, listHeight() - 3)
 
     return safely(on.width, () =>
@@ -179,8 +195,11 @@ export const createStudio = (host: Host, screen: Screen) => {
       else ui.setTop(top => Math.max(0, Math.min(top, all - height)))
     }),
   )
-  const scroll = (by: number) => ui.setTop(top => Math.max(0, Math.min(top + by, total() - listHeight())))
-  const scrollDetail = (by: number) => ui.setDetailTop(top => Math.max(0, Math.min(top + by, detail().length - detailHeight())))
+  // O texto que abre pelo fim pede um topo além dele: quem corta é a tela.
+  const lastTop = () => Math.max(0, total() - listHeight())
+  const lastDetailTop = () => Math.max(0, detail().length - detailHeight())
+  const scroll = (by: number) => ui.setTop(top => Math.max(0, Math.min(Math.min(top, lastTop()) + by, lastTop())))
+  const scrollDetail = (by: number) => ui.setDetailTop(top => Math.max(0, Math.min(Math.min(top, lastDetailTop()) + by, lastDetailTop())))
 
   // ── Navegação ──
   const guarded = (run: () => unknown) => {
@@ -234,7 +253,7 @@ export const createStudio = (host: Host, screen: Screen) => {
     up: () => move(-1),
     open: openHere,
     back: () => back()?.(),
-    ends: () => (isReading() ? ui.setTop(top => (top === 0 ? Math.max(0, total() - listHeight()) : 0)) : ui.moveTo(ends(stops(), cursor()))),
+    ends: () => (isReading() ? ui.setTop(top => (top === 0 ? lastTop() : 0)) : ui.moveTo(ends(stops(), cursor()))),
     'sub-prev': () => stepSub(-1),
     'sub-next': () => stepSub(1),
     'page-down': () => page(1),
@@ -257,7 +276,7 @@ export const createStudio = (host: Host, screen: Screen) => {
     const tab = TABS[Number(key) - 1]
     if (common !== undefined) return ui.press(common.keys[0] ?? key, COMMON[common.id] ?? (() => undefined))
     if (tab !== undefined) return ui.press(key, () => setTab(tab.tab))
-    const def = tabKey(ui.state.tab, key)
+    const def = areaKey(keys(), key)
     const action = actionOf(def)
 
     return action?.when() === true ? ui.press(def?.keys[0] ?? key, action.run) : ui.disarm()
@@ -273,7 +292,7 @@ export const createStudio = (host: Host, screen: Screen) => {
   const hints = createMemo((): Hint[] => {
     if (ui.state.help) return []
 
-    return TAB_KEYS[ui.state.tab].flatMap(def => {
+    return keys().flatMap(def => {
       const action = area().actions[def.id]
 
       return action?.when() === true ? [{ key: keyName(def.keys[0] ?? ''), label: action.label?.() ?? def.label, run: action.run }] : []
@@ -288,6 +307,7 @@ export const createStudio = (host: Host, screen: Screen) => {
       git.restart()
       specs.restart()
       issues.restart()
+      ci.restart()
       ui.reset()
       void refreshAll()
     }),
@@ -298,12 +318,15 @@ export const createStudio = (host: Host, screen: Screen) => {
   })
 
   return {
-    host, ui, win, screen, repo, specs, issues, lines, detail, cursor, hints, subs, setTab, press, click, back, scroll, scrollDetail,
+    host, ui, win, screen, repo, specs, issues, ci, lines, detail, cursor, hints, subs, setTab, openGitSub, press, click, back, scroll, scrollDetail,
     refreshAll, refreshHere, readOverview, setSize, isSplit, listWidth, detailWidth, listHeight, detailHeight, total,
+    top: () => Math.min(ui.top(), lastTop()),
+    detailTop: () => Math.min(ui.detailTop(), lastDetailTop()),
     stop: () => {
       timer.cancel()
       specs.stop()
       issues.stop()
+      ci.stop()
     },
   }
 }

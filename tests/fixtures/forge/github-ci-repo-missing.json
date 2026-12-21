@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "workflow",
+  "list",
+  "-R",
+  "pessoa/teste-ci-nao-existe",
+  "--all",
+  "--json",
+  "id,name,path,state"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "could not get workflows: HTTP 404: Not Found (https://api.github.com/repos/pessoa/teste-ci-nao-existe/actions/workflows?page=1&per_page=50)\n"
+}

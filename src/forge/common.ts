@@ -38,8 +38,8 @@ export const cleanText = (text: string): string =>
 /** O mesmo, numa linha só. */
 export const cleanLine = (text: string): string => cleanText(text).replace(/\s*\n\s*/g, ' ').trim()
 
-/** Só o painel abre e fecha o bloco de dados: as marcas dentro do texto perdem o `<`. */
-export const neutralize = (text: string): string => text.replace(/<(\s*\/?\s*issue-data)/gi, '‹$1')
+/** Só o painel abre e fecha um bloco de dados: as marcas dentro do texto perdem o `<`. */
+export const neutralize = (text: string, mark = 'issue-data'): string => text.replace(new RegExp(`<(\\s*/?\\s*${mark})`, 'gi'), '‹$1')
 
 /** O pedido de uma change nova para a issue. O texto de terceiros fica todo dentro do bloco. */
 export const issueAsk = (issue: Pick<Issue, 'number' | 'title' | 'url'>, body: string, provider: string): string => {
@@ -175,14 +175,14 @@ const INSTALL: Readonly<Record<string, string>> = {
 
 export type Trouble = { failure: Failure; error: string; forge: Forge | undefined }
 
-/** O que houve, numa linha. */
-export const troubleTitle = ({ failure, error, forge }: Trouble): string => {
+/** O que houve, numa linha; `what` é o que se queria ler. */
+export const troubleTitle = ({ failure, error, forge }: Trouble, what = 'as issues'): string => {
   const cli = CLI_OF[forge?.kind ?? 'github']
 
   switch (failure) {
     case 'no-cli': return `\`${cli}\` não encontrado`
     case 'no-login': return forge?.kind === 'github' ? 'gh sem login' : `${cli} sem login em ${forge?.host}`
-    case 'no-repo': return 'sem remoto para as issues'
+    case 'no-repo': return `sem remoto para ${what}`
     case 'unknown-host': return `qual é o tipo de ${error}?`
     case 'disabled': return `o repositório ${forge?.repo} não usa issues`
     case 'failed': return `${cli}: ${error}`

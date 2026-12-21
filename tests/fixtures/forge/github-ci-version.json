@@ -1,0 +1,9 @@
+{
+ "argv": [
+  "gh",
+  "--version"
+ ],
+ "exitCode": 0,
+ "stdout": "gh version 2.106.0 (2026-11-25)\nhttps://github.com/cli/cli/releases/tag/v2.106.0\n",
+ "stderr": ""
+}

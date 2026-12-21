@@ -4,6 +4,7 @@ import type { Host, Variant } from './host.ts'
 import { ICON } from './icons.ts'
 import type { Line } from './pane/lines.ts'
 import type { Ui } from './pane/ui.ts'
+import type { KeyDef } from './tabs.ts'
 import { errorLine } from './paths.ts'
 
 export type DrawContext = { width: number; wide: boolean }
@@ -24,6 +25,8 @@ export type Area = {
   /** Um texto para ler: `j` e `k` rolam em vez de mover o cursor. */
   reading?: () => boolean
   actions: Readonly<Record<string, Action>>
+  /** As teclas, quando não são as da aba em TAB_KEYS: as de uma sub-aba. */
+  keys?: readonly KeyDef[]
   /** O nível de cima; undefined quando já se está nele. */
   back?: () => (() => unknown) | undefined
   /** Por que não se pode sair da aba agora; vazio quando se pode. */

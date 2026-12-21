@@ -1,0 +1,17 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "forgejo-local",
+  "-i",
+  "-X",
+  "POST",
+  "repos/pessoa/teste/actions/workflows/deploy.yml/dispatches",
+  "-d",
+  "{\"ref\":\"main\",\"inputs\":{\"ambiente\":\"prod\",\"nota\":\"nota com espaço\",\"confirmar\":\"true\"},\"return_run_info\":true}"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"id\":7,\"run_number\":7,\"jobs\":[\"deploy\"]}\n",
+ "stderr": "HTTP/1.1 201 Created\nContent-Length: 42\nContent-Type: application/json;charset=utf-8\n\n"
+}

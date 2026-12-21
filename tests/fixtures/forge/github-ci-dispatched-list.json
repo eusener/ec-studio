@@ -1,0 +1,18 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "list",
+  "-R",
+  "pessoa/teste",
+  "-w",
+  "deploy",
+  "-L",
+  "5",
+  "--json",
+  "databaseId,status,event,createdAt,headBranch"
+ ],
+ "exitCode": 0,
+ "stdout": "[{\"createdAt\":\"2026-12-20T22:37:39Z\",\"databaseId\":104,\"event\":\"workflow_dispatch\",\"headBranch\":\"main\",\"status\":\"queued\"},{\"createdAt\":\"2026-12-20T22:35:38Z\",\"databaseId\":107,\"event\":\"workflow_dispatch\",\"headBranch\":\"main\",\"status\":\"completed\"}]\n",
+ "stderr": ""
+}

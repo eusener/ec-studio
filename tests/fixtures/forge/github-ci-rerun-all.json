@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "rerun",
+  "100",
+  "-R",
+  "pessoa/teste"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": ""
+}

@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "cancel",
+  "104",
+  "-R",
+  "pessoa/teste"
+ ],
+ "exitCode": 0,
+ "stdout": "✓ Request to cancel workflow 104 submitted.\n",
+ "stderr": ""
+}

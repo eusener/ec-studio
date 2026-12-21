@@ -1,0 +1,10 @@
+{
+ "argv": [
+  "glab",
+  "api",
+  "projects/pessoa%2Fteste/repository/files/.gitlab-ci.yml?ref=main"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"file_name\":\".gitlab-ci.yml\",\"file_path\":\".gitlab-ci.yml\",\"size\":643,\"encoding\":\"base64\",\"content_sha256\":\"009a0878e727e4c1be1fe6a03f18fb70568aef54f45efb50ea69a9fa772665f3\",\"ref\":\"main\",\"blob_id\":\"aa9bb2cddd1d77f8e7496fb2854bdf917ac4c82a\",\"commit_id\":\"2a31a2bdb36df1587c9bc54597fea500457c7c9f\",\"last_commit_id\":\"2a31a2bdb36df1587c9bc54597fea500457c7c9f\",\"execute_filemode\":false,\"content\":\"c3RhZ2VzOiBbdGVzdCwgYnVpbGQsIGRlcGxveV0KdW5pdDoKICBzdGFnZTogdGVzdAogIHNjcmlwdDogZWNobyAidW5pdCBvayIKZTJlOgogIHN0YWdlOiB0ZXN0CiAgc2NyaXB0OgogICAgLSBmb3IgaSBpbiAkKHNlcSAxIDMwMCk7IGRvIGVjaG8gImUyZSBsaW5oYSAkaSI7IGRvbmUKICAgIC0gInByaW50ZiAnXFwwMzNbMzFtRkFMSE9VOiBlc3BlcmFkbyAyLCB2ZWlvIDNcXDAzM1swbVxcbiciCiAgICAtIGV4aXQgMQpsaW50OgogIHN0YWdlOiB0ZXN0CiAgc2NyaXB0OiBlY2hvICJsaW50IG9rIgpidWlsZDoKICBzdGFnZTogYnVpbGQKICBuZWVkczogW10KICBjYWNoZToKICAgIGtleTogbm9kZS1tb2R1bGVzCiAgICBwYXRoczogW2NhY2hlLWRpci9dCiAgc2NyaXB0OgogICAgLSBta2RpciAtcCBjYWNoZS1kaXIgY292ZXJhZ2UgJiYgZWNobyAiY29iZXJ0dXJhIDg3JSIgPiBjb3ZlcmFnZS9pbmRleC50eHQgJiYgZGF0ZSA+IGNhY2hlLWRpci9zdGFtcAogIGFydGlmYWN0czoKICAgIG5hbWU6IGNvdmVyYWdlCiAgICBwYXRoczogW2NvdmVyYWdlL10KZGVwbG95OgogIHN0YWdlOiBkZXBsb3kKICBuZWVkczogW10KICB3aGVuOiBtYW51YWwKICBzY3JpcHQ6IGVjaG8gImRlcGxveSBlbSAkQU1CSUVOVEUiICYmIHNsZWVwIDkwCg==\"}",
+ "stderr": ""
+}

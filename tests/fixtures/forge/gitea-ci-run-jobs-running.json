@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "repos/pessoa/teste/actions/runs/5/jobs"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"jobs\":[{\"id\":12,\"url\":\"http://forge.example.test/api/v1/repos/pessoa/teste/actions/jobs/12\",\"html_url\":\"http://forge.example.test/pessoa/teste/actions/runs/5/jobs/12\",\"run_id\":5,\"run_url\":\"http://forge.example.test/api/v1/repos/pessoa/teste/actions/runs/5\",\"name\":\"deploy\",\"labels\":[\"ubuntu-latest\"],\"run_attempt\":1,\"head_sha\":\"3dc91dca23705a92800ff110e8deb0c6b8c41211\",\"head_branch\":\"main\",\"status\":\"queued\",\"runner_id\":0,\"steps\":[],\"created_at\":\"2026-12-20T22:58:06Z\",\"started_at\":\"1970-01-01T00:00:00Z\",\"completed_at\":\"1970-01-01T00:00:00Z\"}],\"total_count\":1}",
+ "stderr": "HTTP/1.1 200 OK\nContent-Length: 564\nAccess-Control-Expose-Headers: X-Total-Count\nContent-Type: application/json;charset=utf-8\nX-Total-Count: 1\n\n"
+}

@@ -116,7 +116,7 @@ export const StudioView = (props: { studio: Studio; width: number; height?: numb
   const list = () => (
     <Lines
       lines={studio.lines()}
-      top={ui.top()}
+      top={studio.top()}
       width={studio.listWidth()}
       height={studio.listHeight()}
       tone={props.tone}
@@ -129,7 +129,7 @@ export const StudioView = (props: { studio: Studio; width: number; height?: numb
   const detail = () => (
     <Lines
       lines={studio.detail()}
-      top={ui.detailTop()}
+      top={studio.detailTop()}
       width={studio.detailWidth()}
       height={studio.detailHeight()}
       tone={props.tone}

@@ -1,0 +1,14 @@
+{
+ "argv": [
+  "glab",
+  "api",
+  "-X",
+  "POST",
+  "projects/pessoa%2Fteste/pipeline",
+  "-f",
+  "ref=nao-existe"
+ ],
+ "exitCode": 1,
+ "stdout": "{\"message\":{\"base\":[\"Reference not found\"]}}",
+ "stderr": "glab: map[message:map[base:[Reference not found]]]\n"
+}

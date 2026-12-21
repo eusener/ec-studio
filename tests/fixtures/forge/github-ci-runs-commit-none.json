@@ -1,0 +1,10 @@
+{
+ "argv": [
+  "gh",
+  "api",
+  "repos/pessoa/teste/actions/runs?head_sha=114&per_page=100"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"total_count\":0,\"workflow_runs\":[]}",
+ "stderr": ""
+}

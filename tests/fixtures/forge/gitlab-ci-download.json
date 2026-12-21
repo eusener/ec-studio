@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "sh",
+  "-c",
+  "glab api \"$1\" > \"$2\"",
+  "sh",
+  "projects/pessoa%2Fteste/jobs/107/artifacts",
+  ".git/ec-ci/coverage.parcial/coverage.zip"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": ""
+}

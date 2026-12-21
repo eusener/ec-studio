@@ -1,0 +1,16 @@
+{
+ "argv": [
+  "glab",
+  "ci",
+  "get",
+  "-R",
+  "pessoa/teste",
+  "-p",
+  "1",
+  "-F",
+  "json"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "          \n   ERROR  \n          \n  No pipeline with the given ID: 1: 404 Not Found.                                                                    \n\n"
+}

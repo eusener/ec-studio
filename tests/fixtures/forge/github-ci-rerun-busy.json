@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "rerun",
+  "100",
+  "-R",
+  "pessoa/teste"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "run 100 cannot be rerun; This workflow is already running\n"
+}

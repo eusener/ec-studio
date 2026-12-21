@@ -9,8 +9,8 @@ import { filterAction } from '../files/state.ts'
 import {
   CLI_OF, MAX_ISSUE_BODY_CHARS, MAX_TITLE_CHARS, NAME_OF, isOwnHost, issueAsk, mentionsOf, splitIssueText, troubleTitle,
 } from '../forge/common.ts'
-import { HOST_KINDS, createDetect } from '../forge/detect.ts'
-import type { HostKind } from '../forge/detect.ts'
+import { askKind, askRemote } from '../forge/choose.ts'
+import type { Detect, HostKind } from '../forge/detect.ts'
 import { issuesOf } from '../forge/index.ts'
 import type { Failure, Forge, Issue, LinkedIssue } from '../forge/types.ts'
 import { ICON } from '../icons.ts'
@@ -75,9 +75,8 @@ type Todo = { number: number; before: number[] }
 
 export type Issues = ReturnType<typeof createIssues>
 
-export const createIssues = (core: Core, specs: Specs, agent: Agent, isOpen: () => boolean) => {
+export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Detect, isOpen: () => boolean) => {
   const { host, ui, busy, notify } = core
-  const detect = createDetect(host)
   const [state, setState] = createSignal<IssuesState>(EMPTY)
   const patch = (some: Partial<IssuesState>) => setState(was => ({ ...was, ...some }))
   const [closeErrors, setCloseErrors] = createSignal<Readonly<Record<number, string>>>({})
@@ -232,25 +231,10 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, isOpen: () 
     await readAfresh()
   }
   const setKind = (name: string, kind: HostKind) => settle(detect.setHost(state().project, name, kind))
-  const askKind = () => {
-    const name = state().forge?.host ?? ''
-
-    ui.openMenu({
-      at: ui.cursor(),
-      title: `Qual é o tipo de ${name}?`,
-      items: HOST_KINDS.map(({ kind, label }) => ({
-        key: `kind:${kind}`, label, ...(state().forge?.kind === kind ? { hint: 'atual' } : {}), run: () => setKind(name, kind),
-      })),
-    })
-  }
-  const askRemote = () =>
-    ui.openMenu({
-      at: ui.cursor(),
-      title: 'De qual remoto vêm as issues?',
-      items: state().remotes.map(name => ({
-        key: `remote:${name}`, label: name, ...(state().forge?.remote === name ? { hint: 'atual' } : {}), run: () => settle(detect.setRemote(state().project, name)),
-      })),
-    })
+  // A escolha feita no CI: a lista daqui volta a ser lida quando for aberta.
+  detect.onChange(() => {
+    if (!isSeen()) setState(EMPTY)
+  })
 
   // ── Ações da issue do cursor ──
   const toChange = (number: number) => {
@@ -564,8 +548,8 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, isOpen: () 
       comment: { when: onIssue, run: comment, label: asked('comment', 'comentar', 'publicar') },
       apply: { when: () => onIssue() && canClose(current()!), run: close, label: asked('close', 'fechar') },
       filter: { ...filterAction(core, () => 'filter-top', 'filtrar por título ou número'), when: () => isFree() && state().issues.length > 0 },
-      remote: { when: () => isFree() && state().remotes.length > 1, run: askRemote },
-      'host-kind': { when: () => isFree() && isOwnHost(state().forge), run: askKind },
+      remote: { when: () => isFree() && state().remotes.length > 1, run: () => askRemote(ui, 'vêm as issues', state().remotes, state().forge, name => settle(detect.setRemote(state().project, name))) },
+      'host-kind': { when: () => isFree() && isOwnHost(state().forge), run: () => askKind(ui, state().forge?.host ?? '', state().forge, kind => setKind(state().forge?.host ?? '', kind)) },
     } satisfies Record<string, Action>,
   }
 }

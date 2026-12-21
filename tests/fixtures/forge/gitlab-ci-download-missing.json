@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "sh",
+  "-c",
+  "glab api \"$1\" > \"$2\"",
+  "sh",
+  "projects/pessoa%2Fteste/jobs/106/artifacts",
+  ".git/ec-ci/unit.parcial.zip"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "glab: 404 Not Found (HTTP 404)\n"
+}

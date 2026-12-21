@@ -1,0 +1,20 @@
+{
+ "argv": [
+  "env",
+  "GITLAB_TOKEN=glpat-token-invalido",
+  "glab",
+  "ci",
+  "list",
+  "-R",
+  "pessoa/teste",
+  "--sha",
+  "2a31a2bdb36df1587c9bc54597fea500457c7c9f",
+  "-F",
+  "json",
+  "-P",
+  "100"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "          \n   ERROR  \n          \n  GET https://gitlab.com/api/v4/projects/pessoa%2Fteste/pipelines: 401 {message: 401 Unauthorized}.                  \n\n"
+}

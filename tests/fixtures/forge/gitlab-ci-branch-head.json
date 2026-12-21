@@ -1,0 +1,10 @@
+{
+ "argv": [
+  "glab",
+  "api",
+  "projects/pessoa%2Fteste/repository/branches/main"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"name\":\"main\",\"commit\":{\"id\":\"2a31a2bdb36df1587c9bc54597fea500457c7c9f\",\"short_id\":\"2a31a2bd\",\"created_at\":\"2026-12-20T19:32:41.000-03:00\",\"parent_ids\":[\"3a166edaed7e328b338946ed59a3dde9571a8bab\"],\"title\":\"ci de teste: corrige o yaml\",\"message\":\"ci de teste: corrige o yaml\\n\",\"author_name\":\"Pessoa de Teste\",\"author_email\":\"pessoa@example.test\",\"authored_date\":\"2026-12-20T19:32:41.000-03:00\",\"committer_name\":\"Pessoa de Teste\",\"committer_email\":\"pessoa@example.test\",\"committed_date\":\"2026-12-20T19:32:41.000-03:00\",\"trailers\":{},\"extended_trailers\":{},\"web_url\":\"https://gitlab.com/pessoa/teste/-/commit/2a31a2bdb36df1587c9bc54597fea500457c7c9f\"},\"merged\":false,\"protected\":true,\"developers_can_push\":false,\"developers_can_merge\":false,\"can_push\":true,\"default\":true,\"web_url\":\"https://gitlab.com/pessoa/teste/-/tree/main\"}",
+ "stderr": ""
+}

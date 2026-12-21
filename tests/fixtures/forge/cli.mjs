@@ -30,5 +30,6 @@ if (answer === undefined) {
   process.exit(97)
 }
 if (answer.wait) await new Promise(done => setTimeout(done, answer.wait))
+if (answer.file !== undefined) writeFileSync(answer.file, 'x')
 process.stderr.write(answer.stderr ?? '')
-process.stdout.write(answer.stdout ?? '', () => process.exit(answer.exitCode ?? 0))
+process.stdout.write((answer.stdout ?? '').repeat(answer.repeat ?? 1), () => process.exit(answer.exitCode ?? 0))

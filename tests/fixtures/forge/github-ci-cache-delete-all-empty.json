@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "gh",
+  "cache",
+  "delete",
+  "--all",
+  "-R",
+  "pessoa/teste"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "X No caches to delete\n"
+}

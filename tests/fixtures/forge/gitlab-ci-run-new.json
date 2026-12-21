@@ -1,0 +1,14 @@
+{
+ "argv": [
+  "glab",
+  "ci",
+  "run",
+  "-R",
+  "pessoa/teste",
+  "-b",
+  "main"
+ ],
+ "exitCode": 0,
+ "stdout": "Created pipeline (id: 102), status: created, ref: main, weburl: https://gitlab.com/pessoa/teste/-/pipelines/102\n",
+ "stderr": ""
+}

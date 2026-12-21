@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "repos/pessoa/teste/actions/runs?head_sha=101&limit=50"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"workflow_runs\":[],\"total_count\":0}",
+ "stderr": "HTTP/1.1 200 OK\nX-Total-Count: 0\nContent-Length: 36\nAccess-Control-Expose-Headers: X-Total-Count\nContent-Type: application/json;charset=utf-8\n\n"
+}

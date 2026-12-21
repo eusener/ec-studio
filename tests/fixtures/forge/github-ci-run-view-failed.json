@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "view",
+  "100",
+  "-R",
+  "pessoa/teste",
+  "--json",
+  "attempt,conclusion,createdAt,databaseId,event,headBranch,headSha,jobs,name,startedAt,status,updatedAt,url,workflowName"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"attempt\":3,\"conclusion\":\"failure\",\"createdAt\":\"2026-12-20T22:31:41Z\",\"databaseId\":100,\"event\":\"push\",\"headBranch\":\"main\",\"headSha\":\"647280068989ec2b8499870141d47c0808f4427f\",\"jobs\":[{\"completedAt\":\"2026-12-20T22:35:48Z\",\"conclusion\":\"success\",\"databaseId\":109,\"name\":\"unit\",\"startedAt\":\"2026-12-20T22:35:46Z\",\"status\":\"completed\",\"steps\":[{\"completedAt\":\"2026-12-20T22:35:47Z\",\"conclusion\":\"success\",\"name\":\"Set up job\",\"number\":1,\"startedAt\":\"2026-12-20T22:35:47Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:35:47Z\",\"conclusion\":\"success\",\"name\":\"Run echo \\\"unit ok\\\"\",\"number\":2,\"startedAt\":\"2026-12-20T22:35:47Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:35:47Z\",\"conclusion\":\"success\",\"name\":\"Complete job\",\"number\":3,\"startedAt\":\"2026-12-20T22:35:47Z\",\"status\":\"completed\"}],\"url\":\"https://github.com/pessoa/teste/actions/runs/100/job/109\"},{\"completedAt\":\"2026-12-20T22:35:49Z\",\"conclusion\":\"failure\",\"databaseId\":108,\"name\":\"e2e\",\"startedAt\":\"2026-12-20T22:35:46Z\",\"status\":\"completed\",\"steps\":[{\"completedAt\":\"2026-12-20T22:35:47Z\",\"conclusion\":\"success\",\"name\":\"Set up job\",\"number\":1,\"startedAt\":\"2026-12-20T22:35:47Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:35:47Z\",\"conclusion\":\"failure\",\"name\":\"e2e\",\"number\":2,\"startedAt\":\"2026-12-20T22:35:47Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:35:47Z\",\"conclusion\":\"success\",\"name\":\"Complete job\",\"number\":3,\"startedAt\":\"2026-12-20T22:35:47Z\",\"status\":\"completed\"}],\"url\":\"https://github.com/pessoa/teste/actions/runs/100/job/108\"}],\"name\":\"test\",\"startedAt\":\"2026-12-20T22:35:36Z\",\"status\":\"completed\",\"updatedAt\":\"2026-12-20T22:35:49Z\",\"url\":\"https://github.com/pessoa/teste/actions/runs/100\",\"workflowName\":\"test\"}\n",
+ "stderr": ""
+}

@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "workflow",
+  "list",
+  "-R",
+  "pessoa/teste",
+  "--all",
+  "--json",
+  "id,name,path,state"
+ ],
+ "exitCode": 0,
+ "stdout": "[{\"id\":120,\"name\":\"build\",\"path\":\".github/workflows/build.yml\",\"state\":\"active\"},{\"id\":105,\"name\":\"deploy\",\"path\":\".github/workflows/deploy.yml\",\"state\":\"active\"},{\"id\":118,\"name\":\"lint\",\"path\":\".github/workflows/lint.yml\",\"state\":\"active\"},{\"id\":123,\"name\":\"nightly\",\"path\":\".github/workflows/nightly.yml\",\"state\":\"disabled_manually\"},{\"id\":106,\"name\":\"test\",\"path\":\".github/workflows/test.yml\",\"state\":\"active\"}]\n",
+ "stderr": ""
+}

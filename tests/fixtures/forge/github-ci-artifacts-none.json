@@ -1,0 +1,10 @@
+{
+ "argv": [
+  "gh",
+  "api",
+  "repos/pessoa/teste/actions/runs/100/artifacts?per_page=100"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"total_count\":0,\"artifacts\":[]}",
+ "stderr": ""
+}

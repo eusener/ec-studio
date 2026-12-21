@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "nao-existe",
+  "-i",
+  "repos/pessoa/teste/actions/runs?head_sha=35bf8a45f970d81ce43f39c89dc3d7470269fd86&limit=50"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "Error: login name 'nao-existe' does not exist\n"
+}

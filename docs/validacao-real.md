@@ -17,4 +17,21 @@ Repositório `eusener/ec-studio`, com o `gh` e o login do usuário, a partir de 
 
 Não conferido no GitHub real: tempo esgotado na criação, mais de 1000 issues, falta de permissão, `n`, `o`, e os rótulos.
 
+## CI no GitHub (2026-12-21)
+
+Só leitura, no repositório público `cli/cli`, commit `c74e78b` da `trunk`, com o `gh` e o login do usuário. O painel rodou no OpenCode simulado dos testes, e um `gh` intermediário recusava qualquer comando de escrita.
+
+| Passo | Resultado |
+| --- | --- |
+| Aba Git, sem abrir a sub-aba CI | `CI ✓ 13` no cabeçalho |
+| Sub-aba CI | Um run por workflow, com `+43` no que rodou mais vezes no mesmo commit |
+| `t`, Issue Triage | O histórico, do mais novo ao mais antigo, com o run que falhou |
+| `l` no run que falhou | Os 7 jobs, com o que falhou no topo |
+| `v` no job que falhou | `últimas 200 de 2839 linhas`, aberto no fim |
+| `y` | O pedido no prompt, com 8 mil caracteres de log dentro de `<ci-log>`, sem enviar |
+| `b`, `w` e `c` | Os artefatos com o tamanho, os workflows ligados e desligados, e o cache |
+| Outro commit, com três runs que falharam sem nenhum job | `CI ✗ 3/4`, e `nenhum job neste run`, o mesmo que o `gh` diz |
+
+Não conferido no GitHub real: rodar de novo, cancelar, disparar, baixar, ligar e desligar workflows, e apagar cache.
+
 GitLab, Gitea e Forgejo não foram conferidos em servidor real.

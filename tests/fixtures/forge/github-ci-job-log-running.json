@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "view",
+  "--job",
+  "110",
+  "-R",
+  "pessoa/teste",
+  "--log"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "job 110 is still in progress; logs will be available when it is complete\n"
+}

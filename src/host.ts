@@ -22,6 +22,9 @@ export type System = {
     real: (path: string) => Promise<string>
     /** Quando mudou, em milissegundos. */
     modified: (path: string) => Promise<number>
+    /** Cria a pasta e as de cima que faltarem. */
+    makeDir: (path: string) => Promise<void>
+    rename: (from: string, to: string) => Promise<void>
     /** Apaga um arquivo, ou uma pasta com o que há nela. */
     remove: (path: string) => Promise<void>
     list: (path: string) => Promise<DirEntry[]>

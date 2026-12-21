@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "workflow",
+  "list",
+  "-R",
+  "pessoa/sem-ci",
+  "--all",
+  "--json",
+  "id,name,path,state"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": ""
+}

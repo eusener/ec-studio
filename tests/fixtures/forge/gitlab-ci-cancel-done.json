@@ -1,0 +1,14 @@
+{
+ "argv": [
+  "glab",
+  "ci",
+  "cancel",
+  "pipeline",
+  "101",
+  "-R",
+  "pessoa/teste"
+ ],
+ "exitCode": 0,
+ "stdout": "✓ Pipeline #101 is canceled successfully.\n\n",
+ "stderr": ""
+}

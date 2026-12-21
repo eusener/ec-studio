@@ -549,7 +549,7 @@
         <div class="card">
           <div class="tab-num t-git">3 · Git</div>
           <h3>Git Studio &amp; Worktrees</h3>
-          <p>Stage/unstage, commit com IA consciente da change OpenSpec, merge com previsão de conflitos, rebase, cherry-pick, reverter e emendar, branches locais e remotas, limpeza das mescladas, stash, conflitos com o agente, histórico e blame, tags, clone e worktrees.</p>
+          <p>Stage/unstage, commit com IA consciente da change OpenSpec, merge com previsão de conflitos, rebase, cherry-pick, reverter e emendar, branches locais e remotas, limpeza das mescladas, stash, conflitos com o agente, histórico e blame, tags, clone e worktrees. Na sub-aba CI, os runs do commit no GitHub, GitLab, Gitea ou Forgejo: log, rodar de novo, disparar e artefatos.</p>
         </div>
         <div class="card">
           <div class="tab-num t-spec">4 · Spc</div>
@@ -603,6 +603,7 @@
         <button class="filter-chip" data-cat="nav">Navegação</button>
         <button class="filter-chip" data-cat="files">Arquivos &amp; Diffs</button>
         <button class="filter-chip" data-cat="git">Git &amp; Worktrees</button>
+        <button class="filter-chip" data-cat="ci">CI</button>
         <button class="filter-chip" data-cat="spec">OpenSpec</button>
       </div>
 
@@ -684,8 +685,8 @@
       { cat: 'nav', title: "Aciona a linha", keys: ["l","→","Enter"] },
       { cat: 'nav', title: "Volta um nível: pasta, diff, documento, menu ou campo", keys: ["h","←","Backspace"] },
       { cat: 'nav', title: "Alterna entre a primeira e a última linha", keys: ["g"] },
-      { cat: 'nav', title: "Sub-aba anterior, na aba Specs", keys: ["["] },
-      { cat: 'nav', title: "Próxima sub-aba, na aba Specs", keys: ["]"] },
+      { cat: 'nav', title: "Sub-aba anterior, nas abas Git e Specs", keys: ["["] },
+      { cat: 'nav', title: "Próxima sub-aba, nas abas Git e Specs", keys: ["]"] },
       { cat: 'nav', title: "Rola o detalhe do Workbench, ou a lista no painel", keys: ["PgDn"] },
       { cat: 'nav', title: "Rola de volta", keys: ["PgUp"] },
       { cat: 'nav', title: "Abre e fecha o Workbench", keys: ["."] },
@@ -715,6 +716,18 @@
       { cat: 'git', title: "Deleta a branch do cursor; numa remota, apaga no remoto (dois toques)", keys: ["d"] },
       { cat: 'git', title: "Abre no Helix", keys: ["e"] },
       { cat: 'git', title: "Num arquivo, pede ao agente a revisão ou a resolução do conflito; fora deles, numa operação parada, resolver tudo ou revisar o merge", keys: ["y","@"] },
+      { cat: 'ci', title: "Mostra o log do job: as últimas 200 linhas, aberto no fim", keys: ["v"] },
+      { cat: 'ci', title: "Com o log à mostra, põe no prompt o pedido de corrigir a falha, sem enviar", keys: ["y","@"] },
+      { cat: 'ci', title: "Roda de novo o run inteiro (dois toques); no GitLab, cria uma pipeline nova", keys: ["a"] },
+      { cat: 'ci', title: "Roda de novo só os jobs que falharam (dois toques)", keys: ["s"] },
+      { cat: 'ci', title: "Cancela o run em andamento (dois toques)", keys: ["x"] },
+      { cat: 'ci', title: "Escolhe um workflow manual e preenche os inputs dele; o segundo d pede a confirmação, e o terceiro dispara na branch atual. No GitLab, cria uma pipeline", keys: ["d"] },
+      { cat: 'ci', title: "Histórico: os últimos 20 runs de um workflow, de qualquer branch; sem remoto escolhido, escolhe o remoto", keys: ["t"] },
+      { cat: 'ci', title: "Lista os artefatos do run aberto; l baixa", keys: ["b"] },
+      { cat: 'ci', title: "Liga e desliga workflows; l duas vezes sobre um deles", keys: ["w"] },
+      { cat: 'ci', title: "Lista o cache do CI; l duas vezes apaga", keys: ["c"] },
+      { cat: 'ci', title: "Abre o run ou o job no navegador", keys: ["o"] },
+      { cat: 'ci', title: "Diz se um host próprio é GitLab ou Gitea", keys: ["p"] },
       { cat: 'spec', title: "Edição rápida do documento", keys: ["i"] },
       { cat: 'spec', title: "Abre o documento no Helix", keys: ["e"] },
       { cat: 'spec', title: "Pede ao agente para reconciliar os artefatos com o que você editou", keys: ["s"] },
@@ -737,6 +750,7 @@
       nav: 'Navegação',
       files: 'Arquivos & Diffs',
       git: 'Git & Worktrees',
+      ci: 'Git › CI',
       spec: 'OpenSpec',
     };
 

@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "-X",
+  "PUT",
+  "repos/pessoa/teste/actions/workflows/nightly.yml/enable"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": "HTTP/1.1 204 No Content\n\n"
+}

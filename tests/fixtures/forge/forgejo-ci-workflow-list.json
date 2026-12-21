@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "forgejo-local",
+  "-i",
+  "repos/pessoa/teste/actions/workflows"
+ ],
+ "exitCode": 0,
+ "stdout": "404 page not found\n",
+ "stderr": "HTTP/1.1 404 Not Found\nContent-Length: 19\nContent-Type: text/plain; charset=utf-8\n\n"
+}

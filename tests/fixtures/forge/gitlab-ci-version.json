@@ -1,0 +1,9 @@
+{
+ "argv": [
+  "glab",
+  "--version"
+ ],
+ "exitCode": 0,
+ "stdout": "glab 1.140.0 (4f7fcdcd0)\n",
+ "stderr": ""
+}

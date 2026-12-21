@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "view",
+  "101",
+  "-R",
+  "pessoa/teste",
+  "--json",
+  "attempt,conclusion,createdAt,databaseId,event,headBranch,headSha,jobs,name,startedAt,status,updatedAt,url,workflowName"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"attempt\":1,\"conclusion\":\"success\",\"createdAt\":\"2026-12-20T22:31:41Z\",\"databaseId\":101,\"event\":\"push\",\"headBranch\":\"main\",\"headSha\":\"647280068989ec2b8499870141d47c0808f4427f\",\"jobs\":[{\"completedAt\":\"2026-12-20T22:31:56Z\",\"conclusion\":\"success\",\"databaseId\":113,\"name\":\"build\",\"startedAt\":\"2026-12-20T22:31:49Z\",\"status\":\"completed\",\"steps\":[{\"completedAt\":\"2026-12-20T22:31:51Z\",\"conclusion\":\"success\",\"name\":\"Set up job\",\"number\":1,\"startedAt\":\"2026-12-20T22:31:50Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:31:52Z\",\"conclusion\":\"success\",\"name\":\"Run actions/checkout@v4\",\"number\":2,\"startedAt\":\"2026-12-20T22:31:51Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:31:52Z\",\"conclusion\":\"success\",\"name\":\"Run actions/cache@v4\",\"number\":3,\"startedAt\":\"2026-12-20T22:31:52Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:31:52Z\",\"conclusion\":\"success\",\"name\":\"Run mkdir -p cache-dir coverage && echo \\\"cobertura 87%\\\" > coverage/index.txt && date > cache-dir/stamp\",\"number\":4,\"startedAt\":\"2026-12-20T22:31:52Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:31:53Z\",\"conclusion\":\"success\",\"name\":\"Run actions/upload-artifact@v4\",\"number\":5,\"startedAt\":\"2026-12-20T22:31:52Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:31:54Z\",\"conclusion\":\"success\",\"name\":\"Post Run actions/cache@v4\",\"number\":9,\"startedAt\":\"2026-12-20T22:31:53Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:31:54Z\",\"conclusion\":\"success\",\"name\":\"Post Run actions/checkout@v4\",\"number\":10,\"startedAt\":\"2026-12-20T22:31:54Z\",\"status\":\"completed\"},{\"completedAt\":\"2026-12-20T22:31:54Z\",\"conclusion\":\"success\",\"name\":\"Complete job\",\"number\":11,\"startedAt\":\"2026-12-20T22:31:54Z\",\"status\":\"completed\"}],\"url\":\"https://github.com/pessoa/teste/actions/runs/101/job/113\"}],\"name\":\"build\",\"startedAt\":\"2026-12-20T22:31:41Z\",\"status\":\"completed\",\"updatedAt\":\"2026-12-20T22:31:57Z\",\"url\":\"https://github.com/pessoa/teste/actions/runs/101\",\"workflowName\":\"build\"}\n",
+ "stderr": ""
+}

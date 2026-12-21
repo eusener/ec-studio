@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "repos/pessoa/teste/actions/runs/1/artifacts"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"artifacts\":[{\"id\":1,\"name\":\"coverage\",\"size_in_bytes\":148,\"url\":\"http://forge.example.test/api/v1/repos/pessoa/teste/actions/artifacts/1\",\"archive_download_url\":\"http://forge.example.test/api/v1/repos/pessoa/teste/actions/artifacts/1/zip\",\"expired\":false,\"workflow_run\":{\"id\":1,\"url\":\"\",\"previous_attempt_url\":null,\"html_url\":\"\",\"jobs_url\":\"\",\"logs_url\":\"\",\"artifacts_url\":\"\",\"cancel_url\":\"\",\"rerun_url\":\"\",\"display_title\":\"\",\"path\":\"\",\"event\":\"\",\"run_attempt\":0,\"run_number\":0,\"repository_id\":1,\"head_sha\":\"3dc91dca23705a92800ff110e8deb0c6b8c41211\",\"status\":\"\",\"pull_requests\":null,\"created_at\":\"0001-01-01T00:00:00Z\",\"updated_at\":\"0001-01-01T00:00:00Z\",\"started_at\":\"0001-01-01T00:00:00Z\",\"completed_at\":\"0001-01-01T00:00:00Z\"},\"created_at\":\"2026-12-20T22:41:40Z\",\"updated_at\":\"2026-12-20T22:41:40Z\",\"expires_at\":\"2027-03-20T22:41:40Z\"}],\"total_count\":1}",
+ "stderr": "HTTP/1.1 200 OK\nContent-Type: application/json;charset=utf-8\nContent-Length: 858\n\n"
+}

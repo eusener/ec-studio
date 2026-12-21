@@ -1,0 +1,9 @@
+{
+ "argv": [
+  "tea",
+  "--version"
+ ],
+ "exitCode": 0,
+ "stdout": "Version: \u001b[1m0.16.0\u001b[0m\tgolang: 1.26.6\tgo-sdk: v1.2.0\n",
+ "stderr": ""
+}

@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "-o",
+  ".git/ec-ci/coverage.parcial/coverage.zip",
+  "repos/pessoa/teste/actions/artifacts/1/zip"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": "HTTP/1.1 200 OK\nContent-Disposition: inline; filename=coverage.zip\nContent-Security-Policy: sandbox allow-scripts allow-modals allow-popups allow-downloads\nContent-Type: application/zip\nNo-Gzip-Compression: 1\nAccess-Control-Expose-Headers: Content-Disposition\nContent-Length: 148\nLast-Modified: Sun, 20 Dec 2026 22:41:40 GMT\n\n"
+}

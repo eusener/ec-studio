@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "gh",
+  "workflow",
+  "enable",
+  "nightly.yml",
+  "-R",
+  "pessoa/teste"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": ""
+}

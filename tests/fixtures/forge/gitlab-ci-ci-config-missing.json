@@ -1,0 +1,10 @@
+{
+ "argv": [
+  "glab",
+  "api",
+  "projects/pessoa%2Fteste/repository/files/nao-existe.yml?ref=main"
+ ],
+ "exitCode": 1,
+ "stdout": "{\"message\":\"404 File Not Found\"}",
+ "stderr": "glab: 404 File Not Found (HTTP 404)\n"
+}

@@ -1,0 +1,17 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "download",
+  "101",
+  "-R",
+  "pessoa/teste",
+  "-n",
+  "nao-existe",
+  "-D",
+  "baixado/nada.parcial"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "no artifact matches any of the names or patterns provided\n"
+}

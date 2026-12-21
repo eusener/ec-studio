@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "view",
+  "104",
+  "-R",
+  "pessoa/teste",
+  "--json",
+  "attempt,conclusion,createdAt,databaseId,event,headBranch,headSha,jobs,name,startedAt,status,updatedAt,url,workflowName"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"attempt\":1,\"conclusion\":\"\",\"createdAt\":\"2026-12-20T22:37:39Z\",\"databaseId\":104,\"event\":\"workflow_dispatch\",\"headBranch\":\"main\",\"headSha\":\"647280068989ec2b8499870141d47c0808f4427f\",\"jobs\":[{\"completedAt\":\"0001-01-01T00:00:00Z\",\"conclusion\":\"\",\"databaseId\":110,\"name\":\"deploy\",\"startedAt\":\"2026-12-20T22:37:41Z\",\"status\":\"queued\",\"steps\":[],\"url\":\"https://github.com/pessoa/teste/actions/runs/104/job/110\"}],\"name\":\"deploy\",\"startedAt\":\"2026-12-20T22:37:39Z\",\"status\":\"queued\",\"updatedAt\":\"2026-12-20T22:37:39Z\",\"url\":\"https://github.com/pessoa/teste/actions/runs/104\",\"workflowName\":\"deploy\"}\n",
+ "stderr": ""
+}

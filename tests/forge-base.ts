@@ -17,6 +17,10 @@ type Answer = Partial<Ran> & {
   wait?: number
   /** Responde uma vez só; depois vale a próxima resposta para o mesmo argv. */
   once?: boolean
+  /** Quantas vezes o `stdout` é escrito em seguida. */
+  repeat?: number
+  /** Um arquivo que ele grava, como faz quem baixa. */
+  file?: string
 }
 /** O comando, com `*` no lugar do que muda a cada vez, e a resposta. */
 export type Rule = readonly [argv: readonly string[] | string, answer?: Answer]

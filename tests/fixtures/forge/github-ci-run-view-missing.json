@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "view",
+  "1",
+  "-R",
+  "pessoa/teste",
+  "--json",
+  "attempt,conclusion,createdAt,databaseId,event,headBranch,headSha,jobs,name,startedAt,status,updatedAt,url,workflowName"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "failed to get run: HTTP 404: Not Found (https://api.github.com/repos/pessoa/teste/actions/runs/1?exclude_pull_requests=true)\n"
+}

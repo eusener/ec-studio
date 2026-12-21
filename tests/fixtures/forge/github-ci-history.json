@@ -1,0 +1,18 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "list",
+  "-R",
+  "pessoa/teste",
+  "-w",
+  "test",
+  "-L",
+  "20",
+  "--json",
+  "attempt,conclusion,createdAt,databaseId,event,headBranch,headSha,name,startedAt,status,updatedAt,url,workflowName"
+ ],
+ "exitCode": 0,
+ "stdout": "[{\"attempt\":3,\"conclusion\":\"failure\",\"createdAt\":\"2026-12-20T22:31:41Z\",\"databaseId\":100,\"event\":\"push\",\"headBranch\":\"main\",\"headSha\":\"647280068989ec2b8499870141d47c0808f4427f\",\"name\":\"test\",\"startedAt\":\"2026-12-20T22:35:36Z\",\"status\":\"completed\",\"updatedAt\":\"2026-12-20T22:35:49Z\",\"url\":\"https://github.com/pessoa/teste/actions/runs/100\",\"workflowName\":\"test\"}]\n",
+ "stderr": ""
+}

@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "cancel",
+  "104",
+  "-R",
+  "pessoa/teste"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "Cannot cancel a workflow run that is completed\n"
+}

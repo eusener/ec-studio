@@ -1,0 +1,21 @@
+{
+ "argv": [
+  "gh",
+  "workflow",
+  "run",
+  "deploy.yml",
+  "-R",
+  "pessoa/teste",
+  "--ref",
+  "main",
+  "-f",
+  "ambiente=prod",
+  "-f",
+  "nota=nota com espaço",
+  "-f",
+  "confirmar=true"
+ ],
+ "exitCode": 0,
+ "stdout": "https://github.com/pessoa/teste/actions/runs/104\n",
+ "stderr": ""
+}

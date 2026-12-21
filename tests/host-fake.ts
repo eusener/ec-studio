@@ -53,9 +53,17 @@ export const fakeHost = (opts: FakeOptions = {}) => {
         return [...names.values()]
       },
       size: async path => files.get(path)?.length ?? 0,
-      exists: async path => files.has(path),
+      exists: async path => files.has(path) || [...files.keys()].some(file => file.startsWith(`${path}/`)),
       real: async path => path,
       modified: async () => now,
+      makeDir: async path => void files.set(`${path}/.`, ''),
+      rename: async (from, to) => {
+        for (const [file, text] of [...files]) {
+          if (file !== from && !file.startsWith(`${from}/`)) continue
+          files.delete(file)
+          files.set(`${to}${file.slice(from.length)}`, text)
+        }
+      },
       remove: async path => {
         for (const file of [...files.keys()]) if (file === path || file.startsWith(`${path}/`)) files.delete(file)
       },

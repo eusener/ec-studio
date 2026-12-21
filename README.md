@@ -73,8 +73,8 @@ Tudo o que a tecla faz também se faz com um clique. No painel, `0` mostra esta 
 | `l` `→` `Enter` | Aciona a linha |
 | `h` `←` `Backspace` | Volta um nível: pasta, diff, documento, menu ou campo |
 | `g` | Alterna entre a primeira e a última linha |
-| `[` | Sub-aba anterior, na aba Specs |
-| `]` | Próxima sub-aba, na aba Specs |
+| `[` | Sub-aba anterior, nas abas Git e Specs |
+| `]` | Próxima sub-aba, nas abas Git e Specs |
 | `PgDn` | Rola o detalhe do Workbench, ou a lista no painel |
 | `PgUp` | Rola de volta |
 | `.` | Abre e fecha o Workbench |
@@ -125,7 +125,46 @@ Os números `1` a `5` trocam de aba.
 | `e` | Abre no Helix |
 | `y` `@` | Num arquivo, pede ao agente a revisão ou a resolução do conflito; fora deles, numa operação parada, resolver tudo ou revisar o merge |
 
-`l` ou Enter aciona a linha: põe e tira do stage, troca de branch, abre o menu de um commit (reverter, emendar) e os botões de stash, tags, upstream, limpar mescladas e clonar. Clonar por `dono/repo` precisa do `gh`. `[` e `]` trocam de sub-aba quando a versão tem mais de uma.
+`l` ou Enter aciona a linha: põe e tira do stage, troca de branch, abre o menu de um commit (reverter, emendar) e os botões de stash, tags, upstream, limpar mescladas e clonar. Clonar por `dono/repo` precisa do `gh`. `[` e `]` trocam entre as sub-abas Status e CI.
+
+#### CI
+
+As teclas da sub-aba CI, da aba Git, valem no lugar das da aba enquanto ela está à mostra.
+
+| Tecla | Ação |
+| --- | --- |
+| `v` | Mostra o log do job: as últimas 200 linhas, aberto no fim |
+| `y` `@` | Com o log à mostra, põe no prompt o pedido de corrigir a falha, sem enviar |
+| `a` | Roda de novo o run inteiro (dois toques); no GitLab, cria uma pipeline nova |
+| `s` | Roda de novo só os jobs que falharam (dois toques) |
+| `x` | Cancela o run em andamento (dois toques) |
+| `d` | Escolhe um workflow manual e preenche os inputs dele; o segundo `d` pede a confirmação, e o terceiro dispara na branch atual. No GitLab, cria uma pipeline |
+| `t` | Histórico: os últimos 20 runs de um workflow, de qualquer branch; sem remoto escolhido, escolhe o remoto |
+| `b` | Lista os artefatos do run aberto; `l` baixa |
+| `w` | Liga e desliga workflows; `l` duas vezes sobre um deles |
+| `c` | Lista o cache do CI; `l` duas vezes apaga |
+| `o` | Abre o run ou o job no navegador |
+| `p` | Diz se um host próprio é GitLab ou Gitea |
+
+A sub-aba mostra o CI do último commit da branch que já está no remoto, com um run por workflow. O cabeçalho da aba Git e a sidebar resumem: `CI ✗ 1/3`, `CI ⟳`, `CI ✓ 3` ou `CI –`, este quando só há cancelados e pulados.
+
+A lista se relê a cada 30 segundos se algo roda, e a cada 2 minutos se não, só com a sub-aba à mostra. Um run que apareceu nela em andamento, ou que você disparou ou pediu de novo, é acompanhado até terminar, mesmo com o painel fechado, e o resultado chega num aviso. São no máximo 5 runs, por até 6 horas.
+
+Os artefatos vão para `~/Downloads/ci-artifacts/<host>/<repositório>/<run>/<artefato>/`. Uma pasta que já existe não é sobrescrita. O log vai ao agente marcado como texto de terceiros. O painel não lê nem muda secrets ou variables; as variáveis digitadas num disparo do GitLab valem só para aquela pipeline.
+
+O provedor e o login são os mesmos das Issues. O que cada um não tem aparece como indisponível, com o motivo:
+
+| Operação | GitHub | GitLab | Gitea | Forgejo |
+| --- | --- | --- | --- | --- |
+| Runs, jobs e histórico | sim | sim | sim | sim |
+| Disparar | sim | sim | sim | sim |
+| Log | sim | sim | sim | não |
+| Rodar de novo | sim | sim, em pipeline nova | sim | não |
+| Rodar de novo só os que falharam | sim | sim | sim | não |
+| Cancelar | sim | sim | sim | não |
+| Artefatos | sim | sim | sim | não |
+| Ligar e desligar workflows | sim | não | sim | não |
+| Cache | sim | só apagar tudo | não | não |
 
 #### Specs
 

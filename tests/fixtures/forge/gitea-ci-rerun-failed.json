@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "-X",
+  "POST",
+  "repos/pessoa/teste/actions/runs/3/rerun-failed-jobs"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": "HTTP/1.1 201 Created\nContent-Length: 0\n\n"
+}

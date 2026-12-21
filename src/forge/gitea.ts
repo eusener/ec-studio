@@ -12,7 +12,7 @@ export const GITEA_PAGE = 50
 export const NO_API = 'o tea instalado não tem `tea api`, e sem ela o painel não lista issues nem confere duplicatas: atualize o tea (0.16 ou mais novo)'
 
 /** Um tea antigo, sem o subcomando. */
-const isMissingCommand = (ran: Ran): boolean => /no help topic for|unknown command|not yet implemented/i.test(`${ran.stderr}\n${ran.stdout}`)
+export const isMissingCommand = (ran: Ran): boolean => /no help topic for|unknown command|not yet implemented/i.test(`${ran.stderr}\n${ran.stdout}`)
 
 type Answer = { json: unknown; total: number } | { error: string; status: number; ran: Ran }
 type Got = { number?: number; title?: string; body?: string; labels?: { name?: string }[] | null; updated_at?: string; created_at?: string; html_url?: string; state?: string }

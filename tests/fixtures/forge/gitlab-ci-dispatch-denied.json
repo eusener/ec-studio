@@ -1,0 +1,16 @@
+{
+ "argv": [
+  "glab",
+  "api",
+  "-X",
+  "POST",
+  "projects/pessoa%2Fteste/pipeline",
+  "-f",
+  "ref=main",
+  "-F",
+  "variables=[{\"key\":\"AMBIENTE\",\"value\":\"prod\"},{\"key\":\"NOTA\",\"value\":\"nota com espaço, e vírgula: e dois-pontos\"}]"
+ ],
+ "exitCode": 1,
+ "stdout": "{\"message\":{\"base\":[\"Insufficient permissions to set pipeline variables\"]}}",
+ "stderr": "glab: map[message:map[base:[Insufficient permissions to set pipeline variables]]]\n"
+}

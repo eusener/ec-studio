@@ -1,0 +1,17 @@
+{
+ "argv": [
+  "gh",
+  "run",
+  "download",
+  "101",
+  "-R",
+  "pessoa/teste",
+  "-n",
+  "coverage",
+  "-D",
+  "baixado/coverage.parcial"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": ""
+}
