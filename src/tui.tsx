@@ -2016,7 +2016,9 @@ export default Plugin.define({
     })
 
     // ── Global Keymap Layer (<leader> chords + slash + palette) ──
-    const disposeGlobalKeys = context.keymap.layer(() => ({
+    // keymap.layer não devolve disposer no OpenCode v2.5: a camada é removida
+    // automaticamente quando o plugin é descarregado.
+    context.keymap.layer(() => ({
       mode: 'global',
       priority: 10,
       commands: [
@@ -2344,13 +2346,13 @@ export default Plugin.define({
         })),
       )
 
-    const disposeCodeKeys = context.keymap.layer(() => ({
+    context.keymap.layer(() => ({
       mode: CODE_MODE,
       priority: 100,
       commands: expandCommands('', () => mode() !== 'insert'),
     }))
 
-    const disposeActiveGlobalKeys = context.keymap.layer(() => ({
+    context.keymap.layer(() => ({
       mode: 'global',
       priority: 100,
       commands: expandCommands('.active', () => isCodeActive()),
@@ -2369,9 +2371,6 @@ export default Plugin.define({
       clearInterval(overviewTimer)
       stopExec()
       popMode?.()
-      disposeActiveGlobalKeys()
-      disposeCodeKeys()
-      disposeGlobalKeys()
       disposeRoute()
       disposeFooterStatus()
       disposeCollapsedBar()

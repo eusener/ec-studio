@@ -58,22 +58,42 @@ declare module '@opencode/plugin' {
     remove(id: string): void
   }
 
-  export interface CommandInfo {
-    id?: string
-    name?: string
-    description?: string
-    template?: string
-    agent?: string
-    model?: string
-    [key: string]: unknown
+  export type PromptDelivery = 'queue' | 'steer'
+
+  /** What OpenCode v2 passes to a plugin command's `execute`. */
+  export interface CommandInvocation {
+    sessionID: string
+    prompt: {
+      text: string
+      files?: unknown[]
+      agents?: string[]
+      skills?: string[]
+    }
+    delivery: PromptDelivery
   }
 
+  export interface CommandDefinition {
+    name: string
+    description?: string
+    /** The return value is ignored; act on the session yourself (e.g. `ctx.session.prompt`). */
+    execute(invocation: CommandInvocation): unknown | Promise<unknown>
+  }
+
+  /** OpenCode v2.5 command editor: registration only, no get/list/update/remove. */
   export interface CommandEditor {
-    list(): CommandInfo[]
-    get(id: string): CommandInfo | undefined
-    set?(id: string, value: CommandInfo): void
-    update(id: string, fn: (command: CommandInfo) => void): void
-    remove(id: string): void
+    add(command: CommandDefinition): void
+  }
+
+  export interface SessionPromptInput {
+    sessionID: string
+    text: string
+    id?: string
+    files?: unknown[]
+    agents?: string[]
+    skills?: string[]
+    metadata?: Record<string, unknown>
+    delivery?: PromptDelivery
+    resume?: boolean
   }
 
   export interface ToolExecuteBeforeEvent {
@@ -143,6 +163,7 @@ declare module '@opencode/plugin' {
         name: 'prompt',
         cb: (event: SessionPromptHookEvent) => void | Promise<void>,
       ): Promise<unknown>
+      prompt?(input: SessionPromptInput): Promise<unknown>
     }
   }
 
@@ -286,7 +307,8 @@ declare module '@opencode/plugin/tui' {
       ): [T, (updater: (draft: T) => void) => Promise<void>]
     }
     keymap: {
-      layer(factory: () => KeymapLayerConfig): () => void
+      /** Returns nothing: the layer is removed automatically when the plugin unloads. */
+      layer(factory: () => KeymapLayerConfig): void
       dispatch?(id: string): void
       commands?(): KeymapCommand[]
       mode: {

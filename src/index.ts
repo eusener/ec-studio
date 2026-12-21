@@ -33,26 +33,40 @@ export default Plugin.define({
   id: PLUGIN_ID,
   async setup(ctx) {
     // 1. Comando `/ec-projeto`
-    if (ctx.command?.transform !== undefined) {
+    const projectPrompt = async (): Promise<string> => {
+      const dir = ctx.location?.directory ?? process.cwd()
+      const overview = await collectOverview(dir)
+
+      return `Apresente exatamente o resumo do projeto abaixo sem inventar dados:\n\n\`\`\`\n${summary(overview)}\n\`\`\``
+    }
+
+    // O editor de comandos do OpenCode v2 só expõe `add`; o comando executa código próprio
+    // e envia o resumo à sessão (o retorno de `execute` é ignorado pelo servidor).
+    const sessionApi = ctx.session
+    if (ctx.command?.transform !== undefined && sessionApi?.prompt !== undefined) {
+      const prompt = sessionApi.prompt
       await ctx.command.transform(editor => {
-        if (editor.get('ec-projeto') === undefined) {
-          editor.update('ec-projeto', cmd => {
-            cmd.description = 'Atualiza e resume os detalhes do projeto atual (git, linguagens, stack)'
-            cmd.template =
-              'Resuma os detalhes do projeto atual (identidade, git, último commit, linguagens e stack) a partir dos dados abaixo:\n$ARGUMENTS'
-          })
-        }
+        editor.add({
+          name: 'ec-projeto',
+          description: 'Atualiza e resume os detalhes do projeto atual (git, linguagens, stack)',
+          execute: async invocation => {
+            await prompt({
+              sessionID: invocation.sessionID,
+              text: await projectPrompt(),
+              delivery: invocation.delivery,
+            })
+          },
+        })
       })
     }
 
-    if (ctx.session?.hook !== undefined) {
-      await ctx.session.hook('prompt', async event => {
+    // Fallback: `/ec-projeto` digitado como texto comum do prompt.
+    if (sessionApi?.hook !== undefined) {
+      await sessionApi.hook('prompt', async event => {
         const text = event.prompt.text.trim()
 
         if (text === '/ec-projeto' || text.startsWith('/ec-projeto ')) {
-          const dir = ctx.location?.directory ?? process.cwd()
-          const overview = await collectOverview(dir)
-          event.prompt.text = `Apresente exatamente o resumo do projeto abaixo sem inventar dados:\n\n\`\`\`\n${summary(overview)}\n\`\`\``
+          event.prompt.text = await projectPrompt()
         }
       })
     }
