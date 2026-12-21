@@ -84,8 +84,8 @@ export const blockersOf = (change: SpecChange, state: SpecProject): string[] =>
     return told === 'pending' || told === 'missing'
   })
 
-// Uma change arquivada não muda mais: as issues dela são lidas uma vez por pasta.
-const archivedIssues = new Map<string, number[]>()
+// Uma change arquivada não muda mais: o que ela liga é lido uma vez por pasta.
+const archivedLinks = new Map<string, Pick<ArchivedChange, 'issues' | 'alerts'>>()
 
 /** As changes arquivadas, das pastas `<data>-<nome>` do arquivo. */
 export const readArchived = async (system: System, root: string): Promise<ArchivedChange[]> => {
@@ -96,15 +96,15 @@ export const readArchived = async (system: System, root: string): Promise<Archiv
     folders.map(async ({ name: folder }) => {
       const [, date = '', name = folder] = /^(\d{4}-\d{2}-\d{2})-(.+)$/.exec(folder) ?? []
       const path = `${top}/${folder}`
-      let issues = archivedIssues.get(path)
+      let links = archivedLinks.get(path)
 
-      if (issues === undefined) {
+      if (links === undefined) {
         const intent = await readPlanning(system, path, 'INTENT.md')
-        issues = parseIssues(intent ?? '').issues
-        if (intent !== undefined) archivedIssues.set(path, issues)
+        links = { issues: parseIssues(intent ?? '').issues, alerts: parseAlerts(intent ?? '').alerts }
+        if (intent !== undefined) archivedLinks.set(path, links)
       }
 
-      return { name, date, issues }
+      return { name, date, ...links }
     }),
   )
 }

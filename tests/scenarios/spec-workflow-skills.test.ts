@@ -48,8 +48,9 @@ describe('spec-workflow-skills', () => {
   it('as skills publicadas têm os nomes novos, e não citam os antigos nem ferramentas de outro agente', () => {
     const skills = readdirSync('skills', { withFileTypes: true }).filter(one => one.isDirectory()).map(one => one.name).sort()
     assert.deepEqual(skills, ['ec-studio-intent', 'ec-studio-manual-tecnico', 'ec-studio-qualidade', 'ec-studio-review'])
-    assert.deepEqual(readdirSync('agents'), ['ec-studio-goldfish.md'])
-    for (const text of [...skills.map(skill), readFileSync('agents/ec-studio-goldfish.md', 'utf8')]) {
+    const agents = readdirSync('agents').sort()
+    assert.deepEqual(agents, ['ec-studio-goldfish.md', 'ec-studio-security.md'])
+    for (const text of [...skills.map(skill), ...agents.map(name => readFileSync(join('agents', name), 'utf8'))]) {
       assert.doesNotMatch(text, /ec-spec|ec-studio:|AskUserQuestion|subagent_type/)
     }
     for (const name of skills) assert.match(skill(name), new RegExp(`^---\\nname: ${name}\\n`))

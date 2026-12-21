@@ -130,8 +130,8 @@ export type SpecChange = {
   files: string[]
 }
 
-/** Uma change arquivada: o nome sem a data, a data da pasta e as issues que o INTENT.md dela ligava. */
-export type ArchivedChange = { name: string; date: string; issues: number[] }
+/** Uma change arquivada: o nome sem a data, a data da pasta e as issues e os alertas que o INTENT.md dela ligava. */
+export type ArchivedChange = { name: string; date: string; issues: number[]; alerts: string[] }
 
 export type SpecProject = {
   isProject: boolean

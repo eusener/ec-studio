@@ -252,7 +252,7 @@ const lines = (ci: Ci, on: DrawContext): Line[] => {
   const run = ci.run()
   const log = ci.log()
   const head = [
-    headLine(ci.repo, [ci.summary() === undefined ? undefined : bold(ci.summary()?.text ?? '', ci.summary()?.tone)]),
+    headLine(ci.repo, [markOf(ci)]),
     {
       cells: [{
         segs: [bold(forge === undefined ? 'CI' : `${NAME_OF[forge.kind]} · ${forge.repo}${isOwnHost(forge) ? ` em ${forge.host}` : ''}`, 'link'), ...(isLoading ? [seg(` ${ICON.spin}`, 'warn')] : [])],
@@ -298,14 +298,17 @@ const detail = (ci: Ci, on: DrawContext): Line[] => {
   return []
 }
 
+/** O resumo do CI no cabeçalho da aba Git. */
+export const markOf = (ci: Ci): Seg | undefined => {
+  const summary = ci.summary()
+
+  return summary === undefined ? undefined : bold(summary.text, summary.tone)
+}
+
 export const ciSub = (ci: Ci): GitSub => ({
   id: 'ci',
   label: 'CI',
-  mark: () => {
-    const summary = ci.summary()
-
-    return summary === undefined ? undefined : bold(summary.text, summary.tone)
-  },
+  mark: () => markOf(ci),
   lines: on => lines(ci, on),
   detail: on => detail(ci, on),
   reading: ci.reading,

@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "api",
+  "--paginate",
+  "-H",
+  "Accept: application/vnd.github+json",
+  "repos/pessoa/teste/code-scanning/alerts?state=open&per_page=100",
+  "--jq",
+  ".[] | {number, html_url, rule: .rule.id, rule_name: .rule.name, rule_description: .rule.description, security_severity: .rule.security_severity_level, tool: .tool.name, path: .most_recent_instance.location.path, line: .most_recent_instance.location.start_line, message: .most_recent_instance.message.text}"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"number\":5,\"html_url\":\"https://github.com/pessoa/teste/security/code-scanning/5\",\"rule\":\"js/sql-injection\",\"rule_name\":\"js/sql-injection\",\"rule_description\":\"Database query built from user-controlled sources\",\"security_severity\":\"high\",\"tool\":\"CodeQL\",\"path\":\"src/db/users.ts\",\"line\":42,\"message\":\"This query string depends on a user-provided value.\"}\n{\"number\":6,\"html_url\":\"https://github.com/pessoa/teste/security/code-scanning/6\",\"rule\":\"js/sql-injection\",\"rule_name\":\"js/sql-injection\",\"rule_description\":\"Database query built from user-controlled sources\",\"security_severity\":\"high\",\"tool\":\"CodeQL\",\"path\":\"src/db/orders.ts\",\"line\":17,\"message\":\"This query string depends on a user-provided value.\"}\n{\"number\":7,\"html_url\":\"https://github.com/pessoa/teste/security/code-scanning/7\",\"rule\":\"js/sql-injection\",\"rule_name\":\"js/sql-injection\",\"rule_description\":\"Database query built from user-controlled sources\",\"security_severity\":\"high\",\"tool\":\"CodeQL\",\"path\":\"src/api/search.ts\",\"line\":88,\"message\":\"This query string depends on a user-provided value.\"}\n{\"number\":8,\"html_url\":\"https://github.com/pessoa/teste/security/code-scanning/8\",\"rule\":\"js/unused-local-variable\",\"rule_name\":\"js/unused-local-variable\",\"rule_description\":\"Unused variable, import, function or class\",\"security_severity\":null,\"tool\":\"CodeQL\",\"path\":\"src/util.ts\",\"line\":3,\"message\":\"Unused variable x.\"}\n",
+ "stderr": ""
+}

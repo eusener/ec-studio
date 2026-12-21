@@ -2,10 +2,12 @@
 import { mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { securityArgv } from '../src/forge/github-security.ts'
+import { KINDS } from '../src/security/group.ts'
 import { docked, later, workbench } from './base.ts'
 import type { Given } from './base.ts'
 import { answerOf, clis, json, recorded } from './forge-base.ts'
-import type { Rule } from './forge-base.ts'
+import type { Clis, Rule } from './forge-base.ts'
 import { git, put } from './harness.tsx'
 import { sandbox } from './git-repo.ts'
 
@@ -53,6 +55,9 @@ export const historyRule = (id: string, sha: string, count: number): Rule => [
     attempt: 1, conclusion: index === 0 ? 'failure' : 'success', createdAt: at(59 - index), databaseId: 900 - index, event: 'push', headBranch: `b${index}`, headSha: sha, name: 'test', workflowName: 'test', startedAt: at(20), status: 'completed', updatedAt: at(21), url: '',
   }))),
 ]
+/** Os alertas de segurança, que a aba Git lê ao abrir: aqui, nenhum. */
+const NO_ALERTS: readonly Rule[] = KINDS.map(kind => [securityArgv('acme/app', kind), {}])
+const isAlerts = (argv: readonly string[]): boolean => argv.some(word => word.includes('/alerts?'))
 const SET_DEFAULT: Rule = ['gh repo set-default --view', { stderr: 'X No default remote repository has been set.\n' }]
 
 const WORKFLOWS = {
@@ -91,9 +96,12 @@ type Opened = Omit<Partial<Given>, 'prepare'> & {
 /** Abre a aba Git, e nela a sub-aba CI quando há `ready`. */
 export const onCi = async (given: Opened = {}) => {
   const { rules = () => [], url, missing, workflows = WORKFLOWS, before, after, isWide = false, hasUpstream = true, ready = 'ready' in given ? given.ready : /commit [0-9a-f]{7}/, ...more } = given
-  const cli = clis([], missing)
+  const all = clis([], missing)
+  /** As chamadas do CI: as dos alertas ficam de fora. */
+  const calls = () => all.calls().filter(({ argv }) => !isAlerts(argv))
+  const cli: Clis = { answer: all.answer, calls, count: start => calls().filter(({ argv }) => argv.join(' ').startsWith(start)).length }
   let sha = ''
-  const answer = (now: readonly Rule[]) => cli.answer([SET_DEFAULT, ...now])
+  const answer = (now: readonly Rule[]) => all.answer([SET_DEFAULT, ...NO_ALERTS, ...now])
   const { s, dir } = await (isWide ? workbench : docked)({
     height: 60,
     ...more,

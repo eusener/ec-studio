@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "api",
+  "--paginate",
+  "-H",
+  "Accept: application/vnd.github+json",
+  "repos/pessoa/teste/dependabot/alerts?state=open&per_page=100",
+  "--jq",
+  ".[] | {number, html_url, severity: .security_advisory.severity, ecosystem: .dependency.package.ecosystem, package: .dependency.package.name, manifest: .dependency.manifest_path, scope: .dependency.scope, ghsa: .security_advisory.ghsa_id, cve: .security_advisory.cve_id, cvss: .security_advisory.cvss.score, range: .security_vulnerability.vulnerable_version_range, patched: .security_vulnerability.first_patched_version.identifier, summary: .security_advisory.summary, description: .security_advisory.description}"
+ ],
+ "exitCode": 1,
+ "stdout": "{\"message\": \"Resource not accessible by personal access token\", \"documentation_url\": \"https://docs.github.com/rest\", \"status\": \"403\"}",
+ "stderr": "gh: Resource not accessible by personal access token (HTTP 403)\n"
+}

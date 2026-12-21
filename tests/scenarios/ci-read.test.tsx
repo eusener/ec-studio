@@ -46,7 +46,8 @@ describe('ci-runs: a lista', () => {
     assert.match(frame, /não há CI para mostrar/)
     await s.key('r')
     await s.pause(200)
-    assert.deepEqual(cli.calls(), [])
+    // O repositório padrão do gh é perguntado pela sub-aba Segurança.
+    assert.deepEqual(cli.calls().filter(({ argv }) => !argv.includes('set-default')), [])
   })
   it('com o HEAD solto, vale o próprio HEAD, e não há o que disparar', async () => {
     const { s } = await onCi({ rules: FAILED, after: dir => void git(dir, 'checkout', '-q', '--detach'), ready: /✗ test/ })
@@ -124,7 +125,8 @@ describe('ci-runs: o resumo', () => {
     const { s } = await onCi({ rules: FAILED, ready: undefined })
     await s.until(/CI ✗ 1\/2/)
     await s.key('-')
-    await s.until(/\[\+\]/)
+    // Os alertas também chegam sozinhos: o clique espera a sidebar parar de mudar.
+    await s.until(/Segurança ✓\s*\n.*\[\+\]/)
     await s.click('CI ✗ 1/2')
     await s.until(/✗ test +falhou/)
   })

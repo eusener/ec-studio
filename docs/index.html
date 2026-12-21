@@ -550,7 +550,7 @@
         <div class="card">
           <div class="tab-num t-git">3 · Git</div>
           <h3>Git Studio &amp; Worktrees</h3>
-          <p>Stage/unstage, commit com IA consciente da change OpenSpec, merge com previsão de conflitos, rebase, cherry-pick, reverter e emendar, branches locais e remotas, limpeza das mescladas, stash, conflitos com o agente, histórico e blame, tags, clone e worktrees. Na sub-aba CI, os runs do commit no GitHub, GitLab, Gitea ou Forgejo: log, rodar de novo, disparar e artefatos.</p>
+          <p>Stage/unstage, commit com IA consciente da change OpenSpec, merge com previsão de conflitos, rebase, cherry-pick, reverter e emendar, branches locais e remotas, limpeza das mescladas, stash, conflitos com o agente, histórico e blame, tags, clone e worktrees. Na sub-aba CI, os runs do commit no GitHub, GitLab, Gitea ou Forgejo: log, rodar de novo, disparar e artefatos. Na sub-aba Segurança, os alertas do GitHub e o pedido da correção.</p>
         </div>
         <div class="card">
           <div class="tab-num t-spec">4 · Spc</div>
@@ -610,6 +610,7 @@
         <button class="filter-chip" data-cat="files">Arquivos &amp; Diffs</button>
         <button class="filter-chip" data-cat="git">Git &amp; Worktrees</button>
         <button class="filter-chip" data-cat="ci">CI</button>
+        <button class="filter-chip" data-cat="security">Segurança</button>
         <button class="filter-chip" data-cat="spec">OpenSpec</button>
         <button class="filter-chip" data-cat="problems">Problemas do manual</button>
         <button class="filter-chip" data-cat="project">Projeto › Manual</button>
@@ -633,7 +634,7 @@
             <h3>1. Via Symlink Global (Recomendado)</h3>
             <button class="copy-btn" data-copy="code-install-1">Copiar</button>
           </div>
-          <p>Liga o plugin <code>ec-studio</code>, as skills <code>ec-studio-*</code> e o agente <code>ec-studio-goldfish</code> em <code>~/.config/opencode</code>.</p>
+          <p>Liga o plugin <code>ec-studio</code>, as skills <code>ec-studio-*</code> e os agentes <code>ec-studio-goldfish</code> e <code>ec-studio-security</code> em <code>~/.config/opencode</code>.</p>
           <pre id="code-install-1">git clone https://github.com/eusener/ec-studio.git
 ./ec-studio/scripts/install.sh</pre>
         </div>
@@ -738,6 +739,9 @@
       { cat: 'ci', title: "Lista o cache do CI; l duas vezes apaga", keys: ["c"] },
       { cat: 'ci', title: "Abre o run ou o job no navegador", keys: ["o"] },
       { cat: 'ci', title: "Diz se um host próprio é GitLab ou Gitea", keys: ["p"] },
+      { cat: 'security', title: "Põe no prompt, sem enviar, o pedido de corrigir o grupo de alertas do cursor", keys: ["n"] },
+      { cat: 'security', title: "Abre no navegador o alerta, ou os alertas do grupo", keys: ["o"] },
+      { cat: 'security', title: "Mostra todos, só Dependabot, só code scanning ou só secret scanning", keys: ["t"] },
       { cat: 'spec', title: "Edição rápida do documento", keys: ["i"] },
       { cat: 'spec', title: "Abre o documento no Helix", keys: ["e"] },
       { cat: 'spec', title: "Pede ao agente para reconciliar os artefatos com o que você editou", keys: ["s"] },
@@ -780,6 +784,7 @@
       files: 'Arquivos & Diffs',
       git: 'Git & Worktrees',
       ci: 'Git › CI',
+      security: 'Git › Segurança',
       spec: 'OpenSpec',
       problems: 'Issues › Problemas do manual',
       project: 'Projeto › Manual',

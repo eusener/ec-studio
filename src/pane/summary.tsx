@@ -21,7 +21,8 @@ export const readyWords = (numbers: readonly number[]): string =>
 
 /** No máximo uma linha por área, e só das que têm o que dizer. */
 export const summaryOf = (studio: Studio): { tab: Tab; segs: Seg[]; open?: () => unknown }[] => {
-  const { repo, specs, issues, ci } = studio
+  const { repo, specs, issues, ci, security } = studio
+  const alerts = security.summary()
   const conflicts = repo.changes.filter(isConflict).length
   const change = specs.running() ?? specs.all().find(one => one.completedTasks > 0 && one.completedTasks < one.totalTasks)
   const open = specs.all().reduce((sum, one) => sum + one.review.open, 0)
@@ -30,6 +31,7 @@ export const summaryOf = (studio: Studio): { tab: Tab; segs: Seg[]; open?: () =>
   return [
     ...(repo.isRepo ? [{ tab: 'git' as const, segs: [seg(`${ICON.branch} `, 'git'), bold(`${repo.branch}${sync}`)] }] : []),
     ...(ci.summary() === undefined ? [] : [{ tab: 'git' as const, segs: [bold(ci.summary()?.text ?? '', ci.summary()?.tone)], open: () => studio.openGitSub('ci') }]),
+    ...(alerts === undefined ? [] : [{ tab: 'git' as const, segs: [bold(`Segurança ${alerts.text}`, alerts.tone)], open: () => studio.openGitSub('security') }]),
     ...(repo.changes.length > 0 ? [{ tab: 'diff' as const, segs: [seg(`${ICON.dot} ${repo.changes.length} ${repo.changes.length === 1 ? 'alterado' : 'alterados'}`, 'warn')] }] : []),
     ...(conflicts > 0 ? [{ tab: 'git' as const, segs: [bold(`${ICON.warn} ${conflicts} em conflito`, 'bad')] }] : []),
     ...(change === undefined ? [] : [{ tab: 'spec' as const, segs: [seg(`${ICON.spec} ${change.name} ${change.completedTasks}/${change.totalTasks}`, 'ok')] }]),

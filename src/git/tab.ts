@@ -31,6 +31,8 @@ export type GitSub = Area & {
   readonly label: string
   /** O resumo dela no cabeçalho da aba, à mostra em qualquer sub-aba. */
   readonly mark?: () => Seg | undefined
+  /** O resumo ao lado do rótulo dela, à mostra em qualquer sub-aba. */
+  readonly badge?: () => Seg | undefined
 }
 
 export type GitTab = ReturnType<typeof createGitTab>
@@ -253,7 +255,7 @@ export const createGitTab = (core: Core, repo: Repo, agent: Agent, helix: OpenHe
     current,
     setSub,
     /** As sub-abas à mostra; nenhuma quando só há Status. */
-    subs: () => (subs.length < 2 ? [] : subs.map(sub => ({ label: sub.label, isOn: sub === current(), press: () => setSub(sub.id) }))),
+    subs: () => (subs.length < 2 ? [] : subs.map(sub => ({ label: sub.label, badge: sub.badge?.(), isOn: sub === current(), press: () => setSub(sub.id) }))),
     stepSub: (by: 1 | -1) => repo.isRepo && setSub(subs[(subs.indexOf(current()) + by + subs.length) % subs.length]?.id ?? main.id),
   }
 }

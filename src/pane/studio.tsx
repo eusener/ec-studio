@@ -9,7 +9,7 @@ import { LONG_LABELS, TABS, TAB_DIGITS } from '../tabs.ts'
 import type { ToneMap } from '../ui-kit.ts'
 import { textWidth } from '../ui-kit.ts'
 import { Lines, Row, Text } from './draw.tsx'
-import { bold, cell, seg } from './lines.ts'
+import { bold, cell, cellWidth, seg } from './lines.ts'
 import type { Cell, Line, Seg } from './lines.ts'
 
 export const TITLE = 'ec-studio'
@@ -67,10 +67,15 @@ export const StudioView = (props: { studio: Studio; width: number; height?: numb
       right: where,
     }
   })
-  const subs = createMemo((): Line => ({
-    cells: joined(studio.subs().map(({ label, isOn, press }) => click(press, isOn ? tag(label) : seg(label, 'dim')))),
-    right: [cell(seg('[ ]', 'dim'))],
-  }))
+  const subs = createMemo((): Line => {
+    const cells = joined(studio.subs().map(({ label, badge, isOn, press }): Cell => ({
+      ...click(press, isOn ? tag(label) : seg(label, 'dim'), ...(badge === undefined ? [] : [seg(' '), badge])), ...(badge === undefined ? {} : { flex: 'end' }),
+    })))
+    const hint = '[ ]'
+
+    // O resumo de uma sub-aba vale mais que a lembrança das teclas.
+    return { cells, right: cells.reduce((sum, one) => sum + cellWidth(one), 0) + hint.length < width() ? [cell(seg(hint, 'dim'))] : [] }
+  })
 
   const footer = createMemo((): Line => {
     const hint = (key: string, label: string, run: () => unknown): Cell => click(run, bold(key, 'brand'), seg(` ${label}  `, 'dim'))

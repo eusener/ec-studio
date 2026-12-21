@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "gh",
+    "api",
+    "-H",
+    "Accept: application/vnd.github+json",
+    "repos/pessoa/teste/secret-scanning/alerts/1/locations?per_page=20",
+    "--jq",
+    ".[] | {type, path: .details.path, line: .details.start_line, commit: .details.commit_sha}"
+  ],
+  "exitCode": 0,
+  "stdout": "{\"type\":\"commit\",\"path\":\"config/deploy.env\",\"line\":3,\"commit\":\"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\"}\n{\"type\":\"commit\",\"path\":\"config/deploy.env\",\"line\":3,\"commit\":\"ffeeddccbbaa99887766554433221100ffeeddcc\"}\n",
+  "stderr": ""
+}

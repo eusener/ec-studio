@@ -125,7 +125,7 @@ Os números `1` a `6` trocam de aba.
 | `e` | Abre no Helix |
 | `y` `@` | Num arquivo, pede ao agente a revisão ou a resolução do conflito; fora deles, numa operação parada, resolver tudo ou revisar o merge |
 
-`l` ou Enter aciona a linha: põe e tira do stage, troca de branch, abre o menu de um commit (reverter, emendar) e os botões de stash, tags, upstream, limpar mescladas e clonar. Clonar por `dono/repo` precisa do `gh`. `[` e `]` trocam entre as sub-abas Status e CI.
+`l` ou Enter aciona a linha: põe e tira do stage, troca de branch, abre o menu de um commit (reverter, emendar) e os botões de stash, tags, upstream, limpar mescladas e clonar. Clonar por `dono/repo` precisa do `gh`. `[` e `]` trocam entre as sub-abas Status, CI e Segurança.
 
 #### CI
 
@@ -165,6 +165,24 @@ O provedor e o login são os mesmos das Issues. O que cada um não tem aparece c
 | Artefatos | sim | sim | sim | não |
 | Ligar e desligar workflows | sim | não | sim | não |
 | Cache | sim | só apagar tudo | não | não |
+
+#### Segurança
+
+As teclas da sub-aba Segurança, da aba Git, que mostra os alertas de segurança abertos do repositório no GitHub: Dependabot, code scanning e secret scanning.
+
+| Tecla | Ação |
+| --- | --- |
+| `n` | Põe no prompt, sem enviar, o pedido de corrigir o grupo do cursor; com um rascunho, ou com uma change que já cita um alerta dele, pede dois toques |
+| `o` | Abre no navegador o alerta, ou a página do GitHub com os alertas do grupo |
+| `t` | Mostra todos, só Dependabot, só code scanning ou só secret scanning; sem remoto escolhido, escolhe o remoto |
+
+Os alertas vêm em grupos fechados, um por pacote, por regra ou por tipo de segredo, dos mais graves para os menos. `l` abre e fecha um grupo, e num alerta mostra o detalhe; `h` volta. Ao lado do rótulo, em toda a aba Git, e na sidebar, o resumo: `⚠ 2 crít · 3 alta`, `✓` sem nenhum alerta, e `?` quando algum tipo não pôde ser lido.
+
+A leitura é feita ao abrir a aba Git, ao abrir a sub-aba depois de 5 minutos e com `r`, até 1000 alertas por tipo. Um tipo que falha diz a causa e o que fazer, e os outros continuam. Ler alertas pede escrita no repositório e, em alguns logins, `gh auth refresh -s security_events`.
+
+O pedido do `n` chama o agente `ec-studio-security`, que só lê o repositório, e depois a skill `openspec-propose`, que grava os alertas em `alerts` no `INTENT.md`. A lista mostra a change que cita cada alerta (`⇐ fix-vitest 1/2`).
+
+O painel nunca recebe o valor de um segredo: o `gh` só devolve o tipo, a validade, o arquivo, a linha e o commit. Nenhuma tecla dispensa, reabre ou muda um alerta. No GitLab, no Gitea e no Forgejo a sub-aba só diz que não os lê.
 
 #### Specs
 

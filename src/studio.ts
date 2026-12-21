@@ -19,7 +19,7 @@ import { ICON } from './icons.ts'
 import { createIssues } from './issues/state.ts'
 import { helpLines } from './pane/help.ts'
 import { cursorOf, ends, follow, rowsOf, step, stopsOf, warning } from './pane/lines.ts'
-import type { Line } from './pane/lines.ts'
+import type { Line, Seg } from './pane/lines.ts'
 import { createUi, withOpen } from './pane/ui.ts'
 import { createWindow } from './pane/window.ts'
 import type { Screen } from './pane/window.ts'
@@ -27,6 +27,7 @@ import { createPrefs } from './prefs.ts'
 import { createProject } from './project/state.ts'
 import { projectDetail, projectLines } from './project/view.ts'
 import { REFRESH_MS } from './repo.ts'
+import { createSecurity } from './security/state.ts'
 import { createSpecs } from './spec/state.ts'
 import { specDetail, specLines } from './spec/view.ts'
 import { MANUAL_KEYS, TABS, TAB_KEYS, TWO_COLUMNS, areaKey, commonKey, keyName } from './tabs.ts'
@@ -52,9 +53,11 @@ export const createStudio = (host: Host, screen: Screen) => {
   const project = createProject(core, agent, win.isOpen)
   const issues = createIssues(core, repo, specs, project, agent, detect, win.isOpen)
   const ci = createCi(core, repo, agent, detect, win.isOpen)
-  const git = createGitTab(core, repo, agent, helix, specs.goals, GIT_SUBS.map(make => make({ ci })))
+  const security = createSecurity(core, repo, specs, agent, detect, win.isOpen)
+  const git = createGitTab(core, repo, agent, helix, specs.goals, GIT_SUBS.map(make => make({ ci, security, repo })))
   const tests = createTests(core, repo, agent, helix, win.isOpen)
   ci.bindCurrent(() => git.current().id === 'ci')
+  security.bindCurrent(() => git.current().id === 'security')
   specs.bindBranches(git.branches)
   const files = createFiles(core, repo, agent, helix)
   const diffs = createDiffs(core, repo, agent, helix, git.file)
@@ -66,8 +69,8 @@ export const createStudio = (host: Host, screen: Screen) => {
   core.onRefresh(diffs.reload)
   core.onRefresh(git.reload)
   const refreshAll = () => Promise.all([core.refresh(), project.readOverview()])
-  /** O `r`: tudo, e também as issues ou o CI quando são eles que estão à mostra. */
-  const refreshHere = () => Promise.all([tests.clear(), refreshAll(), issues.reload(), ci.reload(), project.reloadManual()])
+  /** O `r`: tudo, e também as issues, o CI ou os alertas quando são eles que estão à mostra. */
+  const refreshHere = () => Promise.all([tests.clear(), refreshAll(), issues.reload(), ci.reload(), security.reload(), project.reloadManual()])
   /** O fim de um turno do agente, que pode ter mexido em tudo, também no manual. */
   const turnEnded = () => Promise.all([refreshAll(), project.reloadManual()])
 
@@ -255,7 +258,7 @@ export const createStudio = (host: Host, screen: Screen) => {
   const stepSub = (by: 1 | -1) =>
     ui.state.tab === 'spec' ? void specs.stepSub(by) : ui.state.tab === 'git' ? guarded(() => git.stepSub(by)) : ui.state.tab === 'tests' ? tests.stepSub(by) : ui.state.tab === 'project' ? project.stepSub() : undefined
   /** As sub-abas da aba à mostra. */
-  const subs = () =>
+  const subs = (): { label: string; isOn: boolean; press: () => unknown; badge?: Seg | undefined }[] =>
     ui.state.help ? []
     : ui.state.tab === 'spec'
       ? specs.subs().map(({ sub, label }) => ({ label, isOn: ui.state.specSub === sub, press: () => specs.setSub(sub) }))
@@ -324,6 +327,7 @@ export const createStudio = (host: Host, screen: Screen) => {
       specs.restart()
       issues.restart()
       ci.restart()
+      security.restart()
       tests.restart()
       project.restart()
       ui.reset()
@@ -336,7 +340,7 @@ export const createStudio = (host: Host, screen: Screen) => {
   })
 
   return {
-    host, ui, win, screen, repo, specs, issues, ci, project, lines, detail, cursor, hints, subs, setTab, openGitSub, press, click, back, scroll, scrollDetail,
+    host, ui, win, screen, repo, specs, issues, ci, security, project, lines, detail, cursor, hints, subs, setTab, openGitSub, press, click, back, scroll, scrollDetail,
     refreshAll, refreshHere, turnEnded, setSize, isSplit, listWidth, detailWidth, listHeight, detailHeight, total,
     top: () => Math.min(ui.top(), lastTop()),
     detailTop: () => Math.min(ui.detailTop(), lastDetailTop()),

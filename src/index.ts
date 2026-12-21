@@ -1,11 +1,12 @@
-// index.ts: a parte servidor do plugin: o comando /ec-projeto, o subagente goldfish, a extensão das
-// skills openspec-* e o registro da change em que o agente está mexendo.
+// index.ts: a parte servidor do plugin: o comando /ec-projeto, os subagentes goldfish e security, a
+// extensão das skills openspec-* e o registro da change em que o agente está mexendo.
 import { Plugin } from '@opencode/plugin'
 
 import { activityFilePath, cleanSessions } from './activity.ts'
 import { nodeSystem } from './exec.ts'
 import { GOLDFISH_DESCRIPTION, GOLDFISH_SYSTEM, extendSkill } from './extensions.ts'
 import { collectOverview, projectAsk } from './project/collect.ts'
+import { SECURITY_DESCRIPTION, SECURITY_SYSTEM, SECURITY_TOOLS } from './security/agent.ts'
 import { changeOfCall } from './spec/parse.ts'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -30,6 +31,13 @@ export default Plugin.define({
         agent.system = GOLDFISH_SYSTEM
         // Só lê: o valor dele é não saber nada além dos arquivos que recebe.
         agent.permissions.push({ action: '*', resource: '*', effect: 'deny' }, { action: 'read', resource: '*', effect: 'allow' })
+      })
+      editor.update('ec-studio-security', agent => {
+        agent.description = SECURITY_DESCRIPTION
+        agent.mode = 'subagent'
+        agent.system = SECURITY_SYSTEM
+        // O texto dos alertas é de terceiros: mesmo que ele desse ordens, daqui nada muda.
+        agent.permissions.push({ action: '*', resource: '*', effect: 'deny' }, ...SECURITY_TOOLS.map(action => ({ action, resource: '*', effect: 'allow' as const })))
       })
     })
 

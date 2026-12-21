@@ -54,3 +54,17 @@ OpenCode 2.5.1 isolado, com configuração e servidor próprios, em dois projeto
 Os dois problemas do Vitest vinham do script da referência e foram corrigidos na cópia daqui ([ORIGEM.md](../skills/ORIGEM.md)). Conferido depois, com o script direto, no Vitest 5.1.2 e no 4.1.12: `x` roda só o que falhou, e `c` grava `80%` mesmo com a falha.
 
 Pest, PHPUnit, Jest, `go test` e `claude plugin test` não foram rodados de verdade aqui: os testes usam saídas gravadas deles.
+
+## Sub-aba Segurança no GitHub real (2026-12-21)
+
+Repositório `eusener/ec-studio`, público, indicado pelo dono, só com leituras (`gh api` GET). OpenCode 2.5.1 isolado, no Workbench.
+
+| Tipo | Resposta do GitHub | Na sub-aba |
+| --- | --- | --- |
+| Dependabot | Nenhum alerta, aberto ou corrigido | Nada, e nenhuma falha |
+| Code scanning | 404, sem análise | `o code scanning não está configurado: nenhuma análise (HTTP 404)` |
+| Secret scanning | 404, desligado | `secret scanning: desligado neste repositório (HTTP 404)` |
+
+O resumo no rótulo foi `?`, e não `✓`, porque dois tipos não puderam ser lidos. As três leituras levaram cerca de meio segundo cada uma.
+
+**Não conferido no GitHub real:** a lista, os grupos e o detalhe com alertas de verdade, e qualquer alerta de segredo com os locais dele. O repositório não tem nenhum. A garantia de que o valor de um segredo não chega ao painel fica nos testes, com respostas gravadas e escritas à mão.

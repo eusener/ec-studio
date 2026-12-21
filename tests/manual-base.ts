@@ -98,13 +98,15 @@ export type Given = {
   python?: (argv: readonly string[]) => Answer
   hub?: Hub
   files?: Record<string, string>
+  /** As changes ativas, para o OpenSpec listar; o INTENT.md delas vem em `files`. */
+  changes?: readonly string[]
   draft?: string
   size?: { width: number; height: number }
   /** No painel ao lado da conversa, e não no Workbench. */
   isDocked?: boolean
 }
 
-export const open = async ({ panel, python, hub = fakeHub(), files = {}, draft, isDocked = false, size = { width: isDocked ? 60 : 120, height: 200 } }: Given = {}) => {
+export const open = async ({ panel, python, hub = fakeHub(), files = {}, changes, draft, isDocked = false, size = { width: isDocked ? 60 : 120, height: 200 } }: Given = {}) => {
   const state = { panel, python, isRoute: !isDocked, isFocused: true }
   const calls: string[][] = []
   const opened: string[] = []
@@ -132,6 +134,10 @@ export const open = async ({ panel, python, hub = fakeHub(), files = {}, draft, 
       hub.calls.push(call)
 
       return (await hub.on?.(call, argv.join(' '))) ?? (hub.kind === 'github' ? answerGitHub : answerGitLab)(hub, call)
+    }
+
+    if (name === 'openspec' && changes !== undefined) {
+      return argv[1] === 'list' ? json({ root: { path: '/app' }, changes: changes.map(one => ({ name: one, completedTasks: 0, totalTasks: 1, status: 'in-progress' })) }) : json({ changes: [] })
     }
 
     return name === 'openspec' ? { exitCode: 1, stderr: 'sem openspec' } : {}

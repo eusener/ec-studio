@@ -151,6 +151,13 @@ export const MANUAL_KEYS: readonly KeyDef[] = [
   { id: 'browse', keys: ['o'], label: 'abrir', help: 'abre no navegador a página do cursor, ou o índice' },
 ]
 
+/** As da sub-aba Segurança, da aba Git. */
+export const SECURITY_KEYS: readonly KeyDef[] = [
+  { id: 'new-change', keys: ['n'], label: 'nova change', help: 'põe no prompt o pedido de corrigir o grupo do cursor: análise de segurança e change' },
+  { id: 'browse', keys: ['o'], label: 'navegador', help: 'abre no navegador o alerta, ou os do grupo' },
+  { id: 'filter', keys: ['t'], label: 'filtro', help: 'mostra todos, só Dependabot, só code scanning ou só secret scanning' },
+]
+
 /** As da lista de problemas do manual, dentro das Issues. */
 export const PROBLEM_KEYS: readonly KeyDef[] = [
   { id: 'new-issue', keys: ['a'], label: 'nova issue', help: 'abre a issue do problema; o segundo a, depois do Enter, publica' },
@@ -172,7 +179,7 @@ export const ALL_KEYS: readonly string[] = [
   ...new Set([
     ...COMMON_KEYS.flatMap(def => def.keys),
     ...TABS.map((_, index) => String(index + 1)),
-    ...[...Object.values(TAB_KEYS), CI_KEYS, MANUAL_KEYS, PROBLEM_KEYS].flatMap(defs => defs.flatMap(def => def.keys)),
+    ...[...Object.values(TAB_KEYS), CI_KEYS, SECURITY_KEYS, MANUAL_KEYS, PROBLEM_KEYS].flatMap(defs => defs.flatMap(def => def.keys)),
   ]),
 ]
 

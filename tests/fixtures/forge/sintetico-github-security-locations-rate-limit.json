@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "gh",
+    "api",
+    "-H",
+    "Accept: application/vnd.github+json",
+    "repos/pessoa/teste/secret-scanning/alerts/1/locations?per_page=20",
+    "--jq",
+    ".[] | {type, path: .details.path, line: .details.start_line, commit: .details.commit_sha}"
+  ],
+  "exitCode": 1,
+  "stdout": "{\"message\":\"API rate limit exceeded\"}",
+  "stderr": "gh: API rate limit exceeded for user ID 1. (HTTP 403)\n"
+}

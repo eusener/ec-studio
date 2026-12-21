@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "gh",
+  "api",
+  "--paginate",
+  "-H",
+  "Accept: application/vnd.github+json",
+  "repos/pessoa/teste/code-scanning/alerts?state=open&per_page=100",
+  "--jq",
+  ".[] | {number, html_url, rule: .rule.id, rule_name: .rule.name, rule_description: .rule.description, security_severity: .rule.security_severity_level, tool: .tool.name, path: .most_recent_instance.location.path, line: .most_recent_instance.location.start_line, message: .most_recent_instance.message.text}"
+ ],
+ "exitCode": 1,
+ "stdout": "{\"message\": \"Advanced Security must be enabled for this repository to use code scanning.\", \"documentation_url\": \"https://docs.github.com/rest\", \"status\": \"403\"}",
+ "stderr": "gh: Advanced Security must be enabled for this repository to use code scanning. (HTTP 403)\n"
+}
