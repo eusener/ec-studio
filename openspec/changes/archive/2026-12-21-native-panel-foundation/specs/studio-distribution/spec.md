@@ -52,7 +52,7 @@ O plugin SHALL funcionar no OpenCode 2.5.1 ou mais novo. Quando um recurso do Op
 
 #### Scenario: Primeira abertura da versão nova
 - **WHEN** a pessoa abre o ec-studio pela primeira vez depois da troca de atalhos
-- **THEN** um aviso, uma única vez, diz que o Workbench passou para `<leader>7`
+- **THEN** um aviso, uma única vez, diz que o ec-studio agora se abre com `<leader>j` e que o Workbench é `.` dentro dele
 
 ### Requirement: Dados guardados
 As preferências do painel (aba, recolhido por sessão) SHALL ficar só no armazenamento do próprio plugin e na pasta `opencode-ec-studio` do `$XDG_RUNTIME_DIR`. O plugin MUST NOT ler nem gravar estado do ec-studio do Claude Code.

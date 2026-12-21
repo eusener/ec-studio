@@ -10,7 +10,7 @@ Mostra, na aba Projeto do ec-studio e no comando `/ec-projeto`, o essencial do p
 A aba Projeto SHALL mostrar os dados do projeto com só o ec-studio instalado. O ec-studio MUST NOT ler `project.json` nem depender de outro plugin para essa aba.
 
 #### Scenario: Só o ec-studio instalado
-- **WHEN** nenhum outro mod está instalado e a pessoa abre a aba Projeto (`5` em CODE ou `<leader>5`)
+- **WHEN** nenhum outro mod está instalado e a pessoa abre a aba Projeto (`5` em CODE)
 - **THEN** a aba mostra o nome do projeto, o git, as linguagens e a stack
 
 #### Scenario: Arquivo antigo na pasta da sessão

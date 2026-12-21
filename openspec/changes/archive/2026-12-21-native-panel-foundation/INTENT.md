@@ -18,7 +18,7 @@ Respostas da entrevista (2026-12-21):
 - Divisão: várias changes em ordem, uma por área, ligadas por `depends_on`.
 - Pedidos ao agente: postos no prompt sem enviar, como no Claude; as ações da change enviam direto.
 - Nomes: skills e agentes `ec-studio-*`, sem manter os `ec-spec-*`.
-- Atalhos: o mesmo mapa do Claude (`<leader>0` a `<leader>7` e `.`), liberando `<leader>w` e `<leader>i`.
+- Atalhos: no prompt, só `<leader>j`, que entra no painel; dentro dele, as mesmas teclas do Claude (`0` a `6`, `.`). Os acordes `<leader><dígito>`, `<leader>w` e `<leader>i` ficam com o OpenCode (decisão de 2026-12-21, depois do protótipo).
 - Extras: scripts de publicação, manual técnico do projeto e tema do Omarchy. O vídeo de lançamento ficou de fora.
 - GitLab e Gitea/Forgejo: testes com respostas gravadas; só o GitHub é testado de verdade.
 
@@ -40,8 +40,8 @@ O ec-studio abre no painel nativo ao lado da conversa, com teclado, Workbench e 
 
 ## Critérios de sucesso
 
-- Num terminal de 160 colunas, o painel abre ao lado da conversa, e a sidebar mostra só o resumo.
-- `<leader>0` a `<leader>5` e `<leader>7` funcionam, e `<leader>w` e `<leader>i` voltam a ser do OpenCode.
+- Num terminal de 160 colunas, o painel abre ao lado da conversa; recolhido, a sidebar mostra só o resumo.
+- `<leader>j` entra no painel, `1` a `5` e `.` funcionam dentro dele, e todos os outros acordes `<leader>` voltam a ser do OpenCode.
 - Nenhum recurso atual das 5 abas se perde na mudança de lugar. Trocas listadas na proposal (atalhos e diálogos que viram campos) não contam como perda.
 - `y` num diff põe o pedido no prompt sem enviar. A janela de cópia é só reserva: se for o único caminho, o critério não foi cumprido.
 - O instalador conserta os links quebrados, e o plugin carrega.

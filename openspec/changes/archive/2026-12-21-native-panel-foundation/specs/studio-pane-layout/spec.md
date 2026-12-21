@@ -7,14 +7,14 @@ Define onde o ec-studio aparece no OpenCode e como distribui a informação: pai
 ## ADDED Requirements
 
 ### Requirement: Painel nativo ao lado da conversa
-O ec-studio SHALL abrir as suas abas no painel lateral nativo do OpenCode, ao lado da conversa, com a largura que a pessoa der a ele. Nas specs do ec-studio, "doca" é esse painel. Fora de uma sessão, onde o OpenCode não tem painel lateral, abrir o ec-studio SHALL mostrar o Workbench.
+O ec-studio SHALL abrir as suas abas no painel lateral nativo do OpenCode, ao lado da conversa, com a largura que a pessoa der a ele. Abaixo de 108 colunas, o OpenCode mostra qualquer painel em tela cheia, e o ec-studio se comporta como no Workbench. Nas specs do ec-studio, "doca" é esse painel. Fora de uma sessão, onde o OpenCode não tem painel lateral, abrir o ec-studio SHALL mostrar o Workbench.
 
 #### Scenario: Abrir numa sessão
 - **WHEN** a pessoa roda `/ec-studio` numa sessão com o painel fechado
 - **THEN** o painel abre ao lado da conversa, na última aba usada, e a conversa continua visível
 
 #### Scenario: Abrir na tela inicial
-- **WHEN** a pessoa tecla `<leader>0` na tela inicial, sem sessão
+- **WHEN** a pessoa tecla `<leader>j` na tela inicial, sem sessão
 - **THEN** o Workbench abre em tela cheia, e fechá-lo volta à tela inicial
 
 #### Scenario: Redimensionar
@@ -25,15 +25,15 @@ O ec-studio SHALL abrir as suas abas no painel lateral nativo do OpenCode, ao la
 O OpenCode mostra um painel lateral por vez. O ec-studio MUST NOT tomar o lugar de outro painel aberto (diff, terminal) sem um pedido da pessoa. Quando outro painel toma o lugar do ec-studio, a aba, o cursor e os textos digitados SHALL continuar guardados.
 
 #### Scenario: Diff do OpenCode aberto
-- **WHEN** o visualizador de diff do OpenCode está aberto e a pessoa troca de sessão num terminal de 160 colunas
+- **WHEN** a pessoa entra numa sessão num terminal de 160 colunas e o visualizador de diff do OpenCode está à mostra nela
 - **THEN** o ec-studio não abre sozinho
 
 #### Scenario: Voltar depois do diff
-- **WHEN** a pessoa abre o diff do OpenCode por cima do ec-studio e depois tecla `<leader>0`
+- **WHEN** a pessoa abre o diff do OpenCode por cima do ec-studio e depois tecla `<leader>j`
 - **THEN** o ec-studio reabre na mesma aba e no mesmo cursor
 
 ### Requirement: Resumo na sidebar
-A sidebar SHALL mostrar um resumo do ec-studio em no máximo 8 linhas de 32 colunas: branch com à frente/atrás, contagem de mudanças e conflitos, change em execução com o progresso, perguntas de revisão abertas e, quando essas áreas existirem, CI e alertas de segurança. O resumo MUST NOT repetir listas do painel. Uma linha sem dado não aparece, e o clique numa linha abre a aba correspondente.
+O OpenCode troca a sidebar pelo painel enquanto ele está aberto. Com o painel recolhido, a sidebar SHALL mostrar um resumo do ec-studio em no máximo 8 linhas de 32 colunas: branch com à frente/atrás, contagem de mudanças e conflitos, change em execução com o progresso, perguntas de revisão abertas e, quando essas áreas existirem, CI e alertas de segurança. O resumo MUST NOT repetir listas do painel. Uma linha sem dado não aparece, e o clique numa linha abre a aba correspondente.
 
 #### Scenario: Repositório com mudanças
 - **WHEN** a branch `main` está 2 commits à frente com 3 arquivos alterados, e a change `add-export` está em 4 de 9 tarefas
@@ -90,7 +90,7 @@ Quando a lista é mais alta que o painel, a rolagem SHALL manter a linha do curs
 - **THEN** a lista rola, e a linha do cursor aparece inteira
 
 ### Requirement: Recolher o painel
-O `[-]`, a tecla `-` em CODE e o `/ec-studio` com o painel aberto SHALL fechar o painel, e a conversa ganha a largura toda. Enquanto recolhido, uma linha acima do prompt mostra `── ec-studio [+] <atalho> abre`. O clique nela ou `<leader>0` reabre na mesma aba e cursor.
+O `[-]`, a tecla `-` em CODE e o `/ec-studio` com o painel aberto SHALL fechar o painel, e a conversa ganha a largura toda. Enquanto recolhido, uma linha acima do prompt mostra `── ec-studio [+] <atalho> abre`. O clique nela ou `<leader>j` reabre na mesma aba e cursor.
 
 #### Scenario: Reabrir pela linha
 - **WHEN** o painel foi recolhido na aba Git com o cursor no terceiro arquivo e a pessoa clica no `[+]`
@@ -119,7 +119,7 @@ Quando um comando de que uma aba depende falha, a aba SHALL dizer o que falhou, 
 - **THEN** o erro aparece no lugar dela, e o cabeçalho, as outras abas e o rodapé continuam funcionando
 
 ### Requirement: Workbench em duas colunas
-O Workbench SHALL abrir o ec-studio na janela inteira: à esquerda a lista da aba atual, à direita o detalhe do item do cursor. Ele abre por `/ec-workbench` (`/ec-wb`), por `.` em CODE e por `<leader>7`, e usa as mesmas abas, cursor, teclas e estado do painel. Com menos de 100 colunas, a lista fica em cima e o detalhe embaixo.
+O Workbench SHALL abrir o ec-studio na janela inteira: à esquerda a lista da aba atual, à direita o detalhe do item do cursor. Ele abre por `/ec-workbench` (`/ec-wb`) e por `.` em CODE, e usa as mesmas abas, cursor, teclas e estado do painel. Com menos de 100 colunas, a lista fica em cima e o detalhe embaixo.
 
 #### Scenario: Abrir na aba Diffs
 - **WHEN** a pessoa está em CODE na aba Diffs com o cursor em `src/a.ts` e tecla `.`

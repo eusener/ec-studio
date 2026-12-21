@@ -8,7 +8,7 @@ Fatos conferidos no binário do OpenCode 2.5.1 (`/usr/lib/opencode/opencode`):
 - O conteúdo é desenhado no slot `session.panel`, que recebe `name`, `sessionID`, `width`, `presentation`, `focused`, `focus()`, `close()` e `toggleFullscreen()`. Todo plugin recebe o slot: é preciso conferir o `name`. O visualizador de diff do OpenCode usa exatamente esse caminho, com uma rota de plugin quando não há sessão.
 - O cliente tem `generate.text({ prompt, model? })`, que gera texto sem criar sessão.
 - O prompt escuta o evento `tui.prompt.append`, mas **não foi encontrada** uma chamada pública para um plugin emiti-lo. O `renderer` é exposto ao plugin.
-- `<leader>w` fecha a aba da sessão e `<leader>i` abre imagens. Nenhum padrão com `<leader><dígito>` foi encontrado.
+- `<leader>w` fecha a aba da sessão e `<leader>i` abre imagens. `<leader>0` a `<leader>9` trocam a aba e a sessão rápida. `<leader>j` está livre. O protótipo (tarefa 1.2) está em `docs/opencode-api.md`.
 - `keymap.layer` não devolve função de remoção.
 
 O código da referência acessa o Claude Code por um objeto `$` (processos, arquivos, relógio, toast, armazenamento). A lógica de domínio dele quase não depende de mais nada.
@@ -44,6 +44,8 @@ O mesmo componente `Studio` é desenhado no slot `session.panel` e na rota `ec-s
 
 `src/host.ts` define a interface com o formato do que a referência usa: `process.run/spawn`, `fs`, `clock`, `store`, `session.cwd`, `toast`, `prompt.read/fill/submit`, `generateText` e `openUrl`. `src/host-opencode.ts` a implementa, e `tests/host-fake.ts` a simula. Os módulos portados recebem um `Host` no lugar de `$`.
 
+Os tipos são os oficiais, dos pacotes `@opencode/plugin`, `client` e `theme` 2.5.1, como dependências de desenvolvimento, no lugar do `types/opencode.d.ts` escrito à mão, que divergia da API.
+
 ### D5. Escrita no prompt
 
 `prompt.fill` tenta, nesta ordem: (1) uma API do OpenCode que emita `tui.prompt.append`, se o protótipo achar uma; (2) achar o campo do prompt pela árvore do `renderer` e usar `insertText`. `prompt.read` lê o mesmo campo. Se nenhuma funcionar, vale o requisito "Prompt fora de alcance". Quando não dá para ler o prompt, as ações que perguntam antes de substituir sempre pedem o segundo toque.
@@ -74,7 +76,7 @@ Ficam no `storage` do plugin: última aba, sessões recolhidas (as 200 mais rece
 
 ### D12. Conflito de atalho
 
-`<leader>0` a `<leader>7` são registrados com `bind`, que a pessoa pode trocar na configuração do OpenCode. Se a tarefa 1.2 achar um conflito com o padrão, ela para e pergunta. `<leader>0` entra no painel e, sem sessão, no Workbench; `<leader>7` alterna o Workbench em qualquer lugar.
+O protótipo achou o conflito de `<leader><dígito>` com o OpenCode, e o usuário escolheu um acorde só, `<leader>j`. O atalho é o `bind` do comando `ec-studio.enter`, que a pessoa troca pela opção `enterKey` do plugin (o `keybinds` do OpenCode 2.5.1 descarta os ids que não são dele); `keymap.shortcuts("ec-studio.enter")` dá a tecla real para os textos.
 
 ### D13. O que é automático e o que é manual
 

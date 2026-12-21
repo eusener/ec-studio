@@ -18,7 +18,7 @@ Respostas da entrevista (2026-12-21):
 - Divisão: várias changes em ordem, uma por área, ligadas por `depends_on`.
 - Pedidos ao agente: postos no prompt sem enviar, como no Claude; as ações da change enviam direto.
 - Nomes: skills e agentes `ec-studio-*`, sem manter os `ec-spec-*`.
-- Atalhos: o mesmo mapa do Claude (`<leader>0` a `<leader>7` e `.`), liberando `<leader>w` e `<leader>i`.
+- Atalhos: no prompt, só `<leader>j`, que entra no painel; dentro dele, as mesmas teclas do Claude (`0` a `6`, `.`). Os acordes `<leader><dígito>`, `<leader>w` e `<leader>i` ficam com o OpenCode (decisão de 2026-12-21, depois do protótipo).
 - Extras: scripts de publicação, manual técnico do projeto e tema do Omarchy. O vídeo de lançamento ficou de fora.
 - GitLab e Gitea/Forgejo: testes com respostas gravadas; só o GitHub é testado de verdade.
 

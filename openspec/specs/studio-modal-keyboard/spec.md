@@ -1,10 +1,10 @@
-# Spec Delta
+# studio-modal-keyboard Specification
 
 ## Purpose
 
-Define como a pessoa usa o ec-studio só pelo teclado, num modelo modal no estilo vim: NORMAL no prompt, CODE no painel e INSERT num campo. Também define os atalhos do prompt e o mapa de teclas de cada aba.
+Define como a pessoa usa o ec-studio só pelo teclado, num modelo modal no estilo vim: NORMAL no prompt, CODE no painel e INSERT num campo. Também define o atalho do prompt e o mapa de teclas de cada aba.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Modos NORMAL, CODE e INSERT
 O painel SHALL ter três modos:
@@ -18,33 +18,24 @@ O modo vale igual na doca e no Workbench.
 - **WHEN** a pessoa tecla `esc` em CODE
 - **THEN** o foco volta ao prompt, e a etiqueta `CODE` some da régua e da linha de status
 
-### Requirement: Atalhos do prompt
-Do prompt, os atalhos SHALL ser acordes `<leader><dígito>`:
-- `<leader>0` abre o painel (se fechado ou recolhido) e entra no CODE;
-- `<leader>1` a `<leader>6` vão às abas Arquivos, Diffs, Git, Specs, Projeto e Testes (Testes só quando a aba existe);
-- `<leader>7` abre ou fecha o Workbench.
+### Requirement: Atalho do prompt
+Do prompt, o único atalho do ec-studio SHALL ser `<leader>j`: abre o painel, se fechado ou recolhido, e entra no CODE, na última aba usada. Fora de uma sessão, abre o Workbench. Em CODE, os dígitos `1` a `6` trocam de aba e `.` abre o Workbench. O ec-studio MUST NOT registrar outro acorde `<leader>`, `ctrl+<dígito>` nem `alt+<dígito>`: `<leader>0` a `<leader>9`, `<leader>w` e `<leader>i` são do OpenCode. A pessoa pode trocar o atalho pela opção `enterKey` do plugin, e os textos do painel mostram o que estiver valendo.
 
-O atalho de uma aba escondida troca a aba e continua em NORMAL. O de uma aba já à mostra entra no CODE. Com o painel fechado ou recolhido, `<leader>1` a `<leader>6` o abrem naquela aba, em NORMAL. `<leader>` é a tecla leader configurada no OpenCode, e os textos do painel mostram a tecla real. O ec-studio MUST NOT registrar `<leader>w` nem `<leader>i`, que são do OpenCode, nem `alt+<dígito>`.
+#### Scenario: Entrar no painel
+- **WHEN** o painel está recolhido na aba Git e a pessoa tecla `<leader>j` no prompt
+- **THEN** o painel abre na aba Git, em CODE
 
-#### Scenario: Aba escondida
-- **WHEN** o painel mostra a aba Arquivos e a pessoa tecla `<leader>3` no prompt
-- **THEN** o painel passa à aba Git e o foco continua no prompt
-
-#### Scenario: Aba à mostra
-- **WHEN** o painel mostra a aba Git e a pessoa tecla `<leader>3`
-- **THEN** o painel entra em CODE na aba Git
+#### Scenario: Ir a uma aba
+- **WHEN** a pessoa tecla `<leader>j` e depois `4`
+- **THEN** o painel mostra a aba Specs, em CODE
 
 #### Scenario: Atalhos do OpenCode preservados
-- **WHEN** a pessoa tecla `<leader>w` com o ec-studio instalado
-- **THEN** o OpenCode fecha a aba da sessão, e o ec-studio não reage
+- **WHEN** a pessoa tecla `<leader>w` ou `<leader>1` com o ec-studio instalado
+- **THEN** o OpenCode faz o que faria sem ele, e o ec-studio não reage
 
-#### Scenario: Workbench pelo prompt
-- **WHEN** o Workbench está fechado e a pessoa tecla `<leader>7` no prompt
-- **THEN** o Workbench abre
-
-#### Scenario: Atalho de aba com o painel recolhido
-- **WHEN** o painel está recolhido e a pessoa tecla `<leader>3` no prompt
-- **THEN** o painel abre na aba Git, e o foco continua no prompt
+#### Scenario: Atalho trocado
+- **WHEN** a opção `enterKey` do plugin é outra tecla
+- **THEN** essa tecla entra no painel, e o rodapé e a ajuda a mostram
 
 ### Requirement: Teclas comuns em CODE
 Em CODE, em todas as abas, SHALL valer:
@@ -61,6 +52,7 @@ Em CODE, em todas as abas, SHALL valer:
 | `-` | recolhe |
 | `r` | atualiza |
 | `.` | Workbench |
+| PgDn / PgUp | rola o texto do detalhe, ou a lista na doca |
 
 #### Scenario: Volta nas pontas
 - **WHEN** o cursor está na última linha e a pessoa tecla `j`
@@ -117,7 +109,7 @@ A tecla `0` em CODE SHALL abrir, no lugar da aba, a lista agrupada de todas as t
 
 #### Scenario: Ajuda na aba Git
 - **WHEN** a pessoa tecla `0` na aba Git
-- **THEN** a ajuda lista as teclas comuns, as da aba Git e os atalhos `<leader>`
+- **THEN** a ajuda lista as teclas comuns, as da aba Git e o atalho do prompt
 
 ### Requirement: Modo visível
 A régua SHALL mostrar `CODE` ou `INSERT` conforme o modo, e nada em NORMAL. A linha de status SHALL mostrar `CODE · ec-studio` ou `INSERT · ec-studio`, e nada em NORMAL. O modo também é gravado em `$XDG_RUNTIME_DIR/opencode-ec-studio/<sessão>/ec-studio.mode` (em `/tmp` sem essa variável), para outros plugins lerem.

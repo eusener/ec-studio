@@ -26,7 +26,7 @@ A aba Specs SHALL ter uma sub-aba Docs que lista, para a change selecionada, os 
 - **THEN** nenhum dos dois aparece na lista
 
 ### Requirement: Alcançar a sub-aba Docs
-A sub-aba Docs SHALL ser alcançável pelo rótulo na linha das sub-abas da aba Specs, por `[` / `]` em CODE e pelas linhas de artefato do Detalhe. Ela não tem atalho `<leader>` próprio: `<leader>4` leva à aba Specs na última sub-aba usada.
+A sub-aba Docs SHALL ser alcançável pelo rótulo na linha das sub-abas da aba Specs, por `[` / `]` em CODE e pelas linhas de artefato do Detalhe. Ela não tem atalho próprio: `4` em CODE leva à aba Specs na última sub-aba usada.
 
 #### Scenario: Tocar no rótulo
 - **WHEN** a pessoa toca em `Docs` na linha das sub-abas
@@ -104,10 +104,10 @@ Com um arquivo aberto, o painel SHALL oferecer uma edição rápida: um campo mu
 - **THEN** o arquivo gravado continua com CRLF e com a quebra de linha final
 
 ### Requirement: Edição em curso protege a navegação
-Enquanto a edição rápida estiver aberta, trocar de change, de arquivo ou de aba SHALL ser recusado com um aviso para gravar ou cancelar antes, venha o pedido de uma tecla do CODE (`j`, `k`, `1`–`5`, `[`, `]`), de um atalho `<leader>` do prompt ou de um clique, e as teclas de letra do painel MUST NOT capturar o que a pessoa digita no campo. `esc` no campo devolve o teclado ao prompt sem fechar a edição: o texto fica e a navegação continua bloqueada até gravar ou cancelar.
+Enquanto a edição rápida estiver aberta, trocar de change, de arquivo ou de aba SHALL ser recusado com um aviso para gravar ou cancelar antes, venha o pedido de uma tecla do CODE (`j`, `k`, `1`–`5`, `[`, `]`), do atalho do prompt ou de um clique, e as teclas de letra do painel MUST NOT capturar o que a pessoa digita no campo. `esc` no campo devolve o teclado ao prompt sem fechar a edição: o texto fica e a navegação continua bloqueada até gravar ou cancelar.
 
 #### Scenario: Atalho de aba do prompt durante a edição
-- **WHEN** a pessoa está na edição rápida e tecla `<leader>1` no prompt
+- **WHEN** a pessoa está na edição rápida e clica na aba Arquivos
 - **THEN** a aba não muda, o painel avisa para gravar ou cancelar, e o campo continua com o texto digitado
 
 #### Scenario: j durante a edição
