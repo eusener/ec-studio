@@ -1,6 +1,7 @@
 // exec.ts: o `System` do Node: processos, arquivos e relógio, sem dependências.
 import { execFile, spawn } from 'node:child_process'
-import { access, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { access, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 import type { System } from './host.ts'
@@ -31,11 +32,15 @@ const run: System['process']['run'] = (argv, cwd, timeoutMs = 20_000) =>
   })
 
 const spawnWait: System['process']['spawn'] = (argv, cwd) =>
-  new Promise((resolve, reject) => {
+  new Promise(resolve => {
     const [cmd = '', ...args] = argv
-    const child = spawn(cmd, args, { cwd: cwd || undefined, stdio: 'ignore' })
-    child.on('error', reject)
-    child.on('close', code => resolve(code ?? 0))
+    const child = spawn(cmd, args, { cwd: cwd || undefined, stdio: ['ignore', 'ignore', 'pipe'] })
+    let stderr = ''
+    child.stderr.setEncoding('utf8').on('data', (text: string) => {
+      if (stderr.length < 2000) stderr += text
+    })
+    child.on('error', error => resolve({ exitCode: -1, stdout: '', stderr: error.message }))
+    child.on('exit', code => resolve({ exitCode: code ?? 0, stdout: '', stderr }))
   })
 
 export const nodeSystem: System = {
@@ -44,8 +49,19 @@ export const nodeSystem: System = {
     read: path => readFile(path, 'utf8'),
     write: async (path, text) => {
       await mkdir(dirname(path), { recursive: true })
-      await writeFile(path, text, 'utf8')
+      const mode = await lstat(path).then(one => (one.isFile() ? one.mode & 0o777 : undefined), () => undefined)
+      const draft = `${path}.${randomUUID()}.tmp`
+      try {
+        await writeFile(draft, text, { encoding: 'utf8', flag: 'wx', ...(mode === undefined ? {} : { mode }) })
+        await rename(draft, path)
+      } catch (error) {
+        await rm(draft, { force: true })
+        throw error
+      }
     },
+    real: path => realpath(path),
+    modified: async path => (await stat(path)).mtimeMs,
+    remove: path => rm(path, { recursive: true, force: true }),
     list: async path =>
       (await readdir(path, { withFileTypes: true })).map(entry => ({
         name: entry.name,

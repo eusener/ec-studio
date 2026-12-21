@@ -140,6 +140,35 @@ Os números `1` a `5` trocam de aba.
 | `n` | Propõe uma nova change |
 | `f` | Filtra as changes |
 
+As changes, o detalhe e os documentos se releem sozinhos: a cada 8 segundos com a aba à vista, e até 2 segundos depois de o agente mexer numa change. A edição rápida nunca grava por cima do que mudou no disco sem perguntar, e um documento com mais de 90 000 caracteres só se edita no Helix.
+
+## Fluxo do OpenSpec
+
+Com o OpenSpec no projeto, o ec-studio acrescenta duas etapas às skills `openspec-*`, também quando você as pede pelo chat:
+
+1. **Propor** (`n`): antes da proposta, a skill `ec-studio-intent` grava o `INTENT.md`, com o seu pedido literal, o objetivo, o que fica de fora, `depends_on`, `issues` e `alerts`.
+2. **Revisar** (`v`, ou no fim da proposta): a skill `ec-studio-review` solta agentes `ec-studio-goldfish`, que só leem os artefatos e perguntam o que não está escrito. As respostas corrigem os artefatos e ficam no `REVIEW.md`.
+3. **Executar** (`x`): a implementação relê o `INTENT.md` e as perguntas ainda abertas.
+4. **Reconciliar** (`s`): depois de editar um documento à mão, os outros são postos de acordo com ele.
+5. **Arquivar** (`z`): o resumo cita as issues ligadas, que continuam abertas no GitHub.
+
+```markdown
+---
+change: add-export
+depends_on: [fix-login]
+issues: [12, 15]
+alerts: [dependabot#1]
+---
+```
+
+As skills e o agente mudaram de nome, sem alias. Rode `./scripts/install.sh` de novo para trocar os links:
+
+| Antes | Agora |
+| --- | --- |
+| `ec-spec-intent` | `ec-studio-intent` |
+| `ec-spec-review` | `ec-studio-review` |
+| `ec-spec-goldfish` | `ec-studio-goldfish` |
+
 ## Pedidos ao agente
 
 `y` e `@` só **põem o pedido no prompt**: você revisa e envia. As ações de uma change (executar, revisar, reconciliar, arquivar e nova change) **enviam direto** à sessão.

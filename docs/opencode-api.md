@@ -45,3 +45,11 @@ Os do plugin venceram com `priority: 10`. Mas o OpenCode já usa esses acordes p
 - `<leader>1` a `<leader>9` e `<leader>0`: `session.tab.select.N`, a aba de sessão N, também em `ctrl+N`.
 
 Por isso o ec-studio usa um só acorde, `<leader>j` (comando `ec-studio.enter`), que está livre no padrão. O resto são teclas soltas, que só valem com o painel em foco.
+
+## Skills e ferramentas
+
+Medido no OpenCode 2.6.4:
+
+- As transformações de skill rodam na ordem de registro, e as skills do disco entram **depois** do `setup` dos plugins. Uma transformação registrada só no `setup` não as vê; o ec-studio registra a dele de novo no evento `plugin.updated`.
+- A ferramenta `skill` recebe `{ id }`, e `event.result.content` chega em `execute.after` como lista de blocos `{ type: 'text', text }`. Trocar `event.result` muda o que o modelo lê.
+- O subagente se chama pela ferramenta `subagent`, com `agent`; leitura e edição usam `path`.

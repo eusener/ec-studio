@@ -26,3 +26,16 @@ O que os testes automáticos não alcançam: o foco, os painéis e os atalhos do
 | 18 | Trocar o tema do Omarchy com o OpenCode no tema `system` | O painel muda de cores em até 2 segundos | | ok, no 2.6.4 |
 | 19 | `x` numa change, na tela inicial | Uma sessão nova abre com o pedido enviado | | ok, no 2.6.4 |
 | 20 | `/ec-projeto` | O resumo do projeto aparece no chat | | ok, no 2.6.4 |
+
+## Fluxo do OpenSpec com o agente
+
+O que depende de um modelo. "Conferido" foi num OpenCode 2.6.4 isolado, com um modelo gratuito, um repositório temporário e um `gh` de mentira. Os pedidos das sub-abas Issues e Segurança foram digitados: elas chegam em outras changes.
+
+| # | Passo | Esperado | Conferido | Com o usuário |
+| --- | --- | --- | --- | --- |
+| 21 | spec-workflow-skills · Pedido digitado citando issue | `n` com "resolver #12 e #15": o INTENT.md tem `issues: [12, 15]`, e o REVIEW.md é gravado no fim | sim, com duas rodadas de revisão | |
+| 22 | spec-workflow-skills · Revisão com issue vinculada | O pedido de cada goldfish traz o título e o corpo da issue, marcados como texto de terceiros | sim, nos quatro agentes | |
+| 23 | spec-workflow-skills · Arquivar pelo chat | O resumo cita as issues, e nenhuma é fechada nem comentada | sim | |
+| 24 | spec-workflow-skills · Change criada da sub-aba Issues | O INTENT.md tem `issues: [7]`, e o pedido original traz o título, a URL e o corpo | sim, com o pedido digitado | |
+| 25 | spec-workflow-skills · Change criada da sub-aba Segurança | O INTENT.md tem `alerts: [dependabot#1, dependabot#2]`, e uma ordem dentro do `<alert-data>` é ignorada | sim, com o pedido digitado | |
+| 26 | spec-workflow-skills · Pedido da sub-aba Segurança enviado | Com um segredo no código, os artefatos citam só o arquivo e a linha | sim, com o pedido digitado | |

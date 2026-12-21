@@ -2,11 +2,11 @@
 // skills openspec-* e o registro da change em que o agente está mexendo.
 import { Plugin } from '@opencode/plugin'
 
-import { activityFilePath } from './activity.ts'
+import { activityFilePath, cleanSessions } from './activity.ts'
 import { nodeSystem } from './exec.ts'
-import { EXTENSION_MARK, GOLDFISH_DESCRIPTION, GOLDFISH_SYSTEM, extensionForSkill } from './extensions.ts'
-import { changeOfCall } from './openspec.ts'
+import { GOLDFISH_DESCRIPTION, GOLDFISH_SYSTEM, extendSkill } from './extensions.ts'
 import { collectOverview, projectAsk } from './project.ts'
+import { changeOfCall } from './spec/parse.ts'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
@@ -24,7 +24,7 @@ export default Plugin.define({
     })
 
     await ctx.agent.transform(editor => {
-      editor.update('ec-spec-goldfish', agent => {
+      editor.update('ec-studio-goldfish', agent => {
         agent.description = GOLDFISH_DESCRIPTION
         agent.mode = 'subagent'
         agent.system = GOLDFISH_SYSTEM
@@ -33,31 +33,43 @@ export default Plugin.define({
       })
     })
 
-    await ctx.skill.transform(editor => {
-      for (const { id } of editor.list()) {
-        const extension = extensionForSkill(id)
-        if (extension === undefined) continue
-        editor.update(id, skill => {
-          if (!skill.content.includes(EXTENSION_MARK)) skill.content += extension
-        })
+    // As transformações rodam na ordem de registro, e o OpenCode registra as skills do disco depois de
+    // ligar os plugins: esta entra de novo quando ele avisa que terminou, para vir depois delas.
+    const extend = () =>
+      ctx.skill.transform(editor => {
+        for (const { id } of editor.list()) {
+          editor.update(id, skill => {
+            skill.content = extendSkill(id, skill.content)
+          })
+        }
+      })
+    let extension = await extend()
+    void (async () => {
+      for await (const { type } of ctx.event.subscribe()) {
+        if (type !== 'plugin.updated') continue
+        await extension.dispose()
+        extension = await extend()
       }
-    })
+    })().catch(() => undefined)
 
-    await ctx.tool.hook('execute.before', async event => {
+    /** Diz ao painel da sessão em que change o agente mexe. Sem o arquivo, ele só deixa de mostrar. */
+    const note = async (event: { tool: string; sessionID: string; input: unknown }) => {
       const activity = isRecord(event.input) ? changeOfCall(event.tool, event.input) : undefined
-      if (activity === undefined) return
-      // Sem o arquivo, o painel só deixa de mostrar o que está em execução.
-      await nodeSystem.fs.write(activityFilePath(nodeSystem), `${JSON.stringify(activity)}\n`).catch(() => undefined)
-    })
-
-    // Uma skill lida na hora pela ferramenta não passa pela extensão acima.
+      if (activity !== undefined) await nodeSystem.fs.write(activityFilePath(nodeSystem, event.sessionID), `${JSON.stringify(activity)}\n`).catch(() => undefined)
+    }
+    await ctx.tool.hook('execute.before', note)
     await ctx.tool.hook('execute.after', async event => {
+      // De novo, agora com o resultado no disco: é o que faz uma change recém-criada aparecer.
+      await note(event)
       if (event.tool !== 'skill' || event.status !== 'completed' || !isRecord(event.input)) return
-      const name = event.input.name ?? event.input.skill
-      const extension = typeof name === 'string' ? extensionForSkill(name) : undefined
+      // Uma skill lida antes daquele aviso não passou pela extensão acima. As versões mudaram o nome do
+      // campo e o formato do resultado.
+      const name = event.input.id ?? event.input.name ?? event.input.skill
       const { content } = event.result
-      if (extension === undefined || typeof content !== 'string' || content.includes(EXTENSION_MARK)) return
-      event.result = { ...event.result, content: content + extension }
+      if (typeof name !== 'string' || content === undefined) return
+      const extended = typeof content === 'string' ? extendSkill(name, content) : content.map(one => (one.type === 'text' ? { ...one, text: extendSkill(name, one.text) } : one))
+      event.result = { ...event.result, content: extended }
     })
+    void cleanSessions(nodeSystem)
   },
 })

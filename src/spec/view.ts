@@ -1,31 +1,42 @@
 // spec/view.ts: o que a aba Specs mostra em cada sub-aba.
 import type { DrawContext } from '../core.ts'
 import { ICON } from '../icons.ts'
-import {
-  MAX_DOC_CHARS, artifactMark, artifactTone, bar, blockersOf, buildOrder, depState, fileLabel, forField, isRunning,
-} from '../openspec.ts'
-import type { DepState } from '../openspec.ts'
 import { BLANK, bold, button, buttonRows, cell, filterLine, paragraph, seg, textLine, title, warning } from '../pane/lines.ts'
 import type { Cell, Line, Seg } from '../pane/lines.ts'
 import { fieldLines } from '../pane/ui.ts'
 import type { Ui } from '../pane/ui.ts'
-import type { SpecChange, SpecTask } from '../types.ts'
+import type { Repo, SpecChange, SpecTask } from '../types.ts'
 import type { ToneName } from '../ui-kit.ts'
-import { filesOfArtifact } from './state.ts'
+import { markdownLines } from './markdown.ts'
+import { buildOrder, fileLabel, forField } from './parse.ts'
+import { blockersOf, depState } from './read.ts'
+import type { DepState } from './read.ts'
+import { MAX_DOC_CHARS, filesOfArtifact } from './state.ts'
 import type { Doc, Specs } from './state.ts'
+
+const BAR = 10
+export const bar = (done: number, total: number): string => {
+  const filled = total === 0 ? 0 : Math.round((done / total) * BAR)
+
+  return `${'█'.repeat(filled)}${'░'.repeat(BAR - filled)}`
+}
+const artifactTone = (status: string): ToneName =>
+  status === 'done' ? 'ok' : status === 'ready' ? 'warn' : status === 'skipped' ? 'dim' : 'bad'
+const artifactMark = (status: string): string =>
+  status === 'done' ? ICON.check : status === 'ready' ? ICON.open : status === 'skipped' ? '–' : ICON.lock
 
 const DEP_LOOK: Readonly<Record<DepState, readonly [string, ToneName, string]>> = {
   archived: [ICON.check, 'ok', 'arquivada'],
-  done: [ICON.check, 'link', 'pronta'],
-  pending: [ICON.lock, 'warn', 'ativa'],
-  missing: [ICON.cross, 'bad', 'ausente'],
+  done: [ICON.check, 'link', 'tarefas prontas'],
+  pending: [ICON.lock, 'warn', 'em andamento'],
+  missing: [ICON.cross, 'bad', 'não encontrada'],
 }
 
-export type SpecParts = { specs: Specs; ui: Ui; isRepo: boolean; now: () => number }
+export type SpecParts = { specs: Specs; ui: Ui; repo: Repo }
 
 const isDone = (change: SpecChange) => change.totalTasks > 0 && change.completedTasks === change.totalTasks
 
-const actionRows = ({ specs, ui, isRepo }: SpecParts, change: SpecChange, width: number): Line[] => {
+const actionRows = ({ specs, ui, repo }: SpecParts, change: SpecChange, width: number): Line[] => {
   const { actions } = specs
   const asking = (kind: string, label: string, tone: ToneName, press: () => unknown): Cell => {
     const key = `${kind}:${change.name}`
@@ -39,20 +50,22 @@ const actionRows = ({ specs, ui, isRepo }: SpecParts, change: SpecChange, width:
       button('review', 'revisar (v)', 'note', actions.review.run),
       button('validate', 'validar (y)', 'link', actions.validate.run),
       asking('archive', 'arquivar (z)', 'dim', actions.archive.run),
-      ...(isRepo ? [button('branch', 'branch (b)', 'git', actions.branch.run)] : []),
+      ...(repo.isRepo ? [button('branch', 'branch (b)', 'git', actions.branch.run)] : []),
       ...(specs.pending().length > 0 ? [button('reconcile', `reconciliar (${specs.pending().length}) (s)`, 'note', actions.reconcile.run)] : []),
     ],
     width,
   )
 }
 
-const changeRows = ({ specs, now }: SpecParts, change: SpecChange): Line[] => {
-  const running = isRunning(change.name, specs.activity(), now())
+const issuesOf = (change: SpecChange): string => change.issues.map(number => `#${number}`).join(' ')
+
+const changeRows = ({ specs }: SpecParts, change: SpecChange): Line[] => {
+  const running = specs.isRunning(change.name)
   const blocked = blockersOf(change, specs.project).length > 0
   const { review } = change
   const reviewSeg: Seg = !review.exists
-    ? seg('revisão –', 'dim')
-    : review.open > 0 ? seg(`revisão ${review.open} aberta(s)`, 'note') : seg(`revisão ${ICON.check}`, 'ok')
+    ? seg(`${ICON.review}–`, 'dim')
+    : review.open > 0 ? bold(`${ICON.review}${review.open}`, 'note') : seg(`${ICON.review}${ICON.check}`, 'ok')
 
   return [
     {
@@ -66,13 +79,13 @@ const changeRows = ({ specs, now }: SpecParts, change: SpecChange): Line[] => {
             ...(change.totalTasks === 0
               ? [seg('  sem tarefas ', 'dim')]
               : [seg(`  ${bar(change.completedTasks, change.totalTasks)}`, isDone(change) ? 'ok' : 'warn'), seg(` ${change.completedTasks}/${change.totalTasks} `, 'dim')]),
-            bold(change.hasIntent ? 'I' : 'i', change.hasIntent ? 'ok' : 'bad'),
-            ...change.artifacts.map(one => bold(one.status === 'done' ? (one.id[0] ?? '?').toUpperCase() : (one.id[0] ?? '?'), artifactTone(one.status))),
-            seg('  '),
+            bold('I', change.hasIntent ? 'ok' : 'bad'),
+            ...change.artifacts.map(one => bold((one.id[0] ?? '?').toUpperCase(), artifactTone(one.status))),
+            seg(' '),
             reviewSeg,
           ],
-          flex: 'end',
         },
+        ...(change.issues.length === 0 ? [] : [{ segs: [seg(` ${ICON.issue} ${issuesOf(change)}`, 'link')], flex: 'end' as const }]),
       ],
     },
     ...(running && specs.activity().what !== '' ? [textLine(`  ${ICON.bolt} ${specs.activity().what}`, 'ok')] : []),
@@ -118,12 +131,17 @@ const taskLines = (tasks: readonly SpecTask[], width: number): Line[] => {
 }
 
 const detailLines = (parts: SpecParts, on: DrawContext, isPreview = false): Line[] => {
-  const { specs } = parts
+  const { specs, repo } = parts
   const change = specs.current()
   if (change === undefined) return [textLine('nenhuma change ativa; n propõe uma', 'dim'), newChange(specs)]
-  const running = isRunning(change.name, specs.activity(), parts.now())
+  const running = specs.isRunning(change.name)
   const blocked = blockersOf(change, specs.project).length > 0
   const { review } = change
+  const branch = `feat/${change.name}`
+  const hidden = review.open - review.openQuestions.length
+  /** O que o INTENT.md traz fora do formato. */
+  const ignored = (key: string, values: readonly string[], form: string): Line[] =>
+    values.length === 0 ? [] : paragraph(`${ICON.warn} ignorado em ${key}: ${values.join(', ')} (${form})`, on.width, 'warn')
   /** A linha de um artefato; com arquivo, ela o abre. */
   const artifact = (id: string, ...segs: Seg[]): Line => ({
     cells: [
@@ -138,10 +156,18 @@ const detailLines = (parts: SpecParts, on: DrawContext, isPreview = false): Line
     textLine([change.schema, change.status, running ? specs.activity().what : ''].filter(Boolean).join(' · '), 'dim'),
     ...(change.hasIntent
       ? paragraph(`${ICON.intent} ${change.intent || 'INTENT.md sem objetivo'}`, on.width)
-      : paragraph(`${ICON.intent} sem INTENT.md: a skill ec-spec-intent o escreve`, on.width, 'bad')),
+      : paragraph(`${ICON.intent} sem INTENT.md: a skill ec-studio-intent o escreve`, on.width, 'bad')),
     ...(change.dependsOn.length === 0
       ? []
       : paragraph(`${blocked ? ICON.lock : ICON.link} depende de ${change.dependsOn.join(', ')}`, on.width, blocked ? 'bad' : 'link')),
+    ...(change.issues.length === 0 ? [] : paragraph(`${ICON.issue} issues ${issuesOf(change)}`, on.width, 'link')),
+    ...ignored('issues', change.badIssues, 'só números de issue'),
+    ...(change.alerts.length === 0 ? [] : paragraph(`${ICON.alert} alertas ${change.alerts.join(', ')}`, on.width, 'note')),
+    ...ignored('alerts', change.badAlerts, 'só dependabot#n, code-scanning#n ou secret-scanning#n'),
+    ...(repo.branches.includes(branch) ? [textLine(`${ICON.branch} ${branch}${repo.branch === branch ? ' · atual' : ''}`, 'git')] : []),
+    change.totalTasks === 0
+      ? textLine('sem tarefas', 'dim')
+      : { cells: [cell(seg(bar(change.completedTasks, change.totalTasks), isDone(change) ? 'ok' : 'warn'), seg(` ${change.completedTasks}/${change.totalTasks}`, 'dim'))] },
     ...(isPreview ? [] : actionRows(parts, change, on.width)),
     BLANK,
     title(ICON.file, 'Artefatos', 'note'),
@@ -156,57 +182,58 @@ const detailLines = (parts: SpecParts, on: DrawContext, isPreview = false): Line
         : seg(`${ICON.open} review pendente`, 'dim'),
     ),
     ...review.openQuestions.flatMap(question => paragraph(`? ${question}`, on.width, 'note', '    ')),
+    ...(hidden > 0 ? [textLine(`    … mais ${hidden}`, 'dim')] : []),
     BLANK,
     title(ICON.changes, 'Tarefas', 'note', `${change.completedTasks}/${change.totalTasks}`, isDone(change) ? 'ok' : 'dim'),
     ...(change.tasks.length === 0 ? [textLine('  tasks.md ainda não existe', 'dim')] : taskLines(change.tasks, on.width)),
   ]
 }
 
-const toneOf = (line: string): ToneName =>
-  line.startsWith('#')
-    ? 'brand'
-    : line.startsWith('>')
-      ? 'note'
-      : /^\s*- \[x\]/i.test(line) ? 'ok' : /^\s*- \[ \]/.test(line) ? 'warn' : /^(```|---)/.test(line) ? 'dim' : 'fg'
-
 const docText = (doc: Doc | undefined, width: number): Line[] => {
   if (doc === undefined) return []
-  if (doc.text === undefined) return warning(`${doc.file} não existe mais`, '', 'h volta à lista', width)
+  if (doc.text === undefined) return warning(`${doc.file} não existe mais`, '', '', width)
+  const isCut = doc.text.length > MAX_DOC_CHARS
 
   return [
-    { cells: [{ segs: [bold(fileLabel(doc.file), 'brand')], flex: 'end' }] },
-    ...forField(doc.text.slice(0, MAX_DOC_CHARS)).split('\n').flatMap(line => paragraph(line, width, toneOf(line))),
-    ...(doc.text.length > MAX_DOC_CHARS ? [textLine('… o resto fica no Helix (e)', 'dim')] : []),
+    { cells: [{ segs: [bold(`${ICON.file} ${fileLabel(doc.file)}`, 'brand')], flex: 'end' }] },
+    ...(isCut ? paragraph(`${ICON.warn} arquivo incompleto: só os primeiros ${MAX_DOC_CHARS} caracteres; abra no Helix (e) para ver e editar tudo`, width, 'warn') : []),
+    ...markdownLines(forField(doc.text.slice(0, MAX_DOC_CHARS)), width),
   ]
 }
 
-const docsLines = ({ specs, ui }: SpecParts, on: DrawContext): Line[] => {
-  const change = specs.current()
-  if (change === undefined) return [textLine('nenhuma change ativa; n propõe uma', 'dim'), newChange(specs)]
+const editLines = ({ specs, ui }: SpecParts, edit: { file: string; clash: boolean }, width: number): Line[] => {
   const field = ui.field()
-  const { edit } = specs.actions
 
-  if (specs.edit()?.clash !== undefined && !ui.state.editing) {
-    return [
-      ...paragraph(`${ICON.warn} ${fileLabel(specs.file())} mudou no disco enquanto você editava`, on.width, 'warn'),
-      ...buttonRows(
-        [
-          button('overwrite', 'sobrescrever', 'bad', specs.overwrite),
-          button('reload', 'recarregar', 'fg', specs.reload),
-          button('edit', 'voltar à edição (i)', 'brand', edit.run),
-          button('edit-cancel', 'cancelar', 'dim', specs.leaveEdit),
-        ],
-        on.width,
-      ),
-    ]
-  }
-  if (field?.id === 'edit-file') return [textLine(fileLabel(specs.file()), 'dim'), ...fieldLines(ui, { ...field, rows: 14 }), { cells: [button('edit-cancel', 'cancelar', 'dim', specs.leaveEdit)] }]
+  return [
+    textLine(fileLabel(edit.file), 'dim'),
+    ...(edit.clash ? paragraph(`${ICON.warn} o arquivo mudou no disco enquanto você editava`, width, 'warn') : []),
+    ...(field === undefined ? [] : fieldLines(ui, field)),
+    ...buttonRows(
+      [
+        ...(edit.clash ? [button('overwrite', 'sobrescrever', 'bad', specs.overwrite), button('reload', 'recarregar', 'fg', specs.reload)] : []),
+        button('edit-cancel', 'cancelar', 'dim', specs.leaveEdit),
+      ],
+      width,
+    ),
+  ]
+}
+
+const docsLines = (parts: SpecParts, on: DrawContext): Line[] => {
+  const { specs } = parts
+  const { edit, helix, reconcile } = specs.actions
+  const change = specs.current()
+  const editing = specs.edit()
+  const pending: Line[] = specs.pending().length === 0 ? [] : [{ cells: [button('reconcile', `reconciliar (${specs.pending().length}) (s)`, 'note', reconcile.run)] }]
+
+  if (editing !== undefined) return editLines(parts, editing, on.width)
+  if (change === undefined) return [textLine('nenhuma change ativa', 'dim')]
   if (specs.reading()) {
     return [
       {
         cells: [button('doc-back', `${ICON.back} voltar (h)`, 'dim', () => specs.back()?.())],
-        right: [button('doc-helix', 'helix (e)', 'brand', specs.actions.helix.run), button('edit', ' editar (i)', 'fg', edit.run)],
+        right: [button('doc-helix', 'helix (e)', 'brand', helix.run), ...(specs.canEdit() ? [button('edit', ' editar aqui (i)', 'fg', edit.run)] : [])],
       },
+      ...pending,
       ...docText(specs.doc(), on.width),
     ]
   }
@@ -215,9 +242,9 @@ const docsLines = ({ specs, ui }: SpecParts, on: DrawContext): Line[] => {
     textLine(change.name, 'dim'),
     ...(change.files.length === 0 ? [textLine('  esta change ainda não tem documentos', 'dim')] : []),
     ...change.files.map((file): Line => ({
-      cells: [{ key: `doc:${file}`, press: on.wide ? specs.actions.helix.run : () => specs.openFile(file), segs: [seg(`${ICON.file} `, file === 'INTENT.md' ? 'note' : 'brand'), seg(fileLabel(file))], flex: 'end' }],
+      cells: [{ key: `doc:${file}`, press: on.wide ? helix.run : () => specs.openFile(file), segs: [seg(`${ICON.file} `, file === 'INTENT.md' ? 'note' : 'brand'), seg(fileLabel(file))], flex: 'end' }],
     })),
-    ...(specs.pending().length > 0 ? [{ cells: [button('reconcile', `reconciliar (${specs.pending().length}) (s)`, 'note', specs.actions.reconcile.run)] }] : []),
+    ...pending,
   ]
 }
 
@@ -276,7 +303,7 @@ export const specLines = (parts: SpecParts, on: DrawContext): Line[] => {
   const { project } = parts.specs
 
   if (project.errorKind === 'missing') return warning('openspec não encontrado', 'o comando openspec não está no PATH', 'instale com npm i -g @fission-ai/openspec e atualize com r', on.width)
-  if (project.errorKind === 'failed') return warning('openspec list falhou', project.error, 'corrija e atualize com r', on.width)
+  if (project.errorKind === 'failed') return warning('openspec list falhou', project.error, 'rode openspec doctor para ver o problema, corrija e atualize com r', on.width)
   if (!project.isProject) return warning('esta pasta não usa OpenSpec', '', 'rode openspec init para começar', on.width)
   switch (parts.ui.state.specSub) {
     case 'changes': return changesLines(parts, on)

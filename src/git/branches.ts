@@ -37,29 +37,25 @@ export const createBranches = (core: Core, repo: Repo, work: Work) => {
     })
   }
 
-  const create = (at = 'br-new', suggested = '') =>
+  const make = (name: string) =>
+    busy(`criando ${name}…`, async () => {
+      const made = await ops.createBranch(git(), name)
+
+      if (made.kind === 'invalid') refuse(`${name} não é um nome de branch válido`)
+      else if (made.kind === 'exists') refuse(`a branch ${name} já existe`)
+      else if (made.kind === 'failed') fail('nova branch', made.ran)
+      else say(ICON.branch, `branch ${name} criada e ativa`)
+    })
+  const create = (at = 'br-new') =>
     ui.openField(
       {
         id: 'branch-new',
         at,
         label: 'nova branch',
         placeholder: 'feat/minha-branch',
-        submit: text => {
-          const name = text.trim()
-
-          return name === ''
-            ? undefined
-            : busy(`criando ${name}…`, async () => {
-                const made = await ops.createBranch(git(), name)
-
-                if (made.kind === 'invalid') refuse(`${name} não é um nome de branch válido`)
-                else if (made.kind === 'exists') refuse(`a branch ${name} já existe`)
-                else if (made.kind === 'failed') fail('nova branch', made.ran)
-                else say(ICON.branch, `branch ${name} criada e ativa`)
-              })
-        },
+        submit: text => (text.trim() === '' ? undefined : make(text.trim())),
       },
-      suggested,
+      '',
     )
   const rename = (branch: string, at: string) =>
     ui.openField(
@@ -212,6 +208,7 @@ export const createBranches = (core: Core, repo: Repo, work: Work) => {
     merge: (branch: string) => (ui.confirmed(`merge:${branch}`) ? merge(branch) : undefined),
     switchTo,
     create,
+    make,
     rename,
     remove,
     options,

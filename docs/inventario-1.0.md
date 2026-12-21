@@ -104,7 +104,7 @@ Tecla `—` quer dizer que o recurso só tinha linha ou botão.
 | S5 | Revisar | `v` | Igual |
 | S6 | Validar | `y` | Igual |
 | S7 | Arquivar, com dois toques | `z` | Igual |
-| S8 | Criar ou trocar para a branch da change | `b` | `b`; ao criar, um campo no painel já traz `feat/<change>` |
+| S8 | Criar ou trocar para a branch da change | `b` | `b`; cria `feat/<change>` direto, sem perguntar o nome |
 | S9 | Nova change | `n`, e `i` na lista | `n`, num campo do painel. `i` ficou só para editar documentos |
 | S10 | Detalhe: esquema, estado, intenção, dependências, artefatos, perguntas abertas e tarefas | — | Igual |
 | S11 | Abrir o arquivo de um artefato | `l` | Igual |

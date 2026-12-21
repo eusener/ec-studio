@@ -122,11 +122,12 @@ export const createUi = (host: Host, start: { tab: Tab }) => {
     ask: (key: string, label: string, action = label): string =>
       state.armed === key ? `${action}? ${state.armedBy} de novo` : label,
 
-    openField: (one: Field, text?: string) => {
+    /** Abre o campo; com `isPaused`, com o texto à vista e o teclado fora dele. */
+    openField: (one: Field, text?: string, isPaused = false) => {
       setMenu(undefined)
       if (text !== undefined) drafts.set(one.id, text)
       setField(one)
-      set({ editing: true })
+      set({ editing: !isPaused })
     },
     /** Volta a digitar no campo que ficou aberto. */
     resume: () => set({ editing: true }),
@@ -204,14 +205,16 @@ const menuLines = (ui: Ui, one: Menu): Line[] => [
 export const fieldLines = (ui: Ui, one: Field): Line[] => {
   const draft = ui.drafts.get(one.id) ?? ''
   const rows = one.rows ?? 1
+  const [head = '', ...rest] = draft.split('\n').slice(0, rows)
 
   return [
     { cells: [{ segs: [seg(`  ${one.label}`, 'brand')], flex: 'end' }] },
     ui.state.editing
       ? { cells: [], field: { rows } }
       : {
-          cells: [{ key: `field:${one.id}`, press: ui.resume, segs: [seg(draft === '' ? one.placeholder : (draft.split('\n')[0] ?? ''), draft === '' ? 'dim' : 'fg')], flex: 'end' }],
+          cells: [{ key: `field:${one.id}`, press: ui.resume, segs: [seg(draft === '' ? one.placeholder : head, draft === '' ? 'dim' : 'fg')], flex: 'end' }],
         },
+    ...(ui.state.editing ? [] : rest.map((text): Line => ({ cells: [{ segs: [seg(`  ${text}`)], flex: 'end' }] }))),
     {
       cells: [
         {
@@ -229,7 +232,9 @@ export const withOpen = (ui: Ui, lines: readonly Line[]): Line[] => {
   const field = ui.field()
   const at = menu?.at ?? field?.at
 
-  if (at === undefined || lines.some(line => line.field !== undefined)) return [...lines]
+  // Uma tela que já traz o campo, aberto ou pausado, não o recebe de novo.
+  const hasField = lines.some(line => line.field !== undefined || line.cells.some(one => one.key === `field:${field?.id}`))
+  if (at === undefined || hasField) return [...lines]
   const extra = menu !== undefined ? menuLines(ui, menu) : field !== undefined ? fieldLines(ui, field) : []
   const owner = lines.findIndex(line => [...line.cells, ...(line.right ?? [])].some(one => one.key === at))
 

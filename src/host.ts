@@ -11,12 +11,19 @@ export type System = {
   process: {
     /** Roda um programa e nunca rejeita: programa ausente sai com -1. */
     run: (argv: readonly string[], cwd?: string, timeoutMs?: number) => Promise<Ran>
-    /** Roda um programa e resolve quando ele sai. */
-    spawn: (argv: readonly string[], cwd?: string) => Promise<number>
+    /** Como `run`, para um programa que fica aberto: sem limite de tempo. */
+    spawn: (argv: readonly string[], cwd?: string) => Promise<Ran>
   }
   fs: {
     read: (path: string) => Promise<string>
+    /** Grava de uma vez, sem deixar um arquivo pela metade. Um link é trocado, nunca seguido. */
     write: (path: string, text: string) => Promise<void>
+    /** O caminho real, com os links resolvidos. */
+    real: (path: string) => Promise<string>
+    /** Quando mudou, em milissegundos. */
+    modified: (path: string) => Promise<number>
+    /** Apaga um arquivo, ou uma pasta com o que há nela. */
+    remove: (path: string) => Promise<void>
     list: (path: string) => Promise<DirEntry[]>
     size: (path: string) => Promise<number>
     exists: (path: string) => Promise<boolean>

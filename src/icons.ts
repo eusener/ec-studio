@@ -39,6 +39,8 @@ export const ICON = {
   intent: '\uf140',
   bolt: '\uf0e7',
   valid: '\uf058',
+  issue: '\uf41b',
+  alert: '\uf132',
 } as const
 
 export const FILE_ICONS: Record<string, readonly [string, ToneName]> = {

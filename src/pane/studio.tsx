@@ -144,7 +144,7 @@ export const StudioView = (props: { studio: Studio; width: number; height?: numb
     <box flexDirection="column" width={width()} height={props.height ?? '100%'} overflow="hidden">
       {row(header)}
       {row(tabs)}
-      <Show when={state.tab === 'spec' && !state.help}>{row(subs)}</Show>
+      <Show when={state.tab === 'spec' && !state.help && studio.specs.project.isProject}>{row(subs)}</Show>
       <box height={1} flexShrink={0}>
         <Show when={state.busy !== ''}>
           <Text seg={seg(`${ICON.spin} ${state.busy}`, 'warn')} tone={props.tone} />

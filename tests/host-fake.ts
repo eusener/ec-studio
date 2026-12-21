@@ -32,7 +32,7 @@ export const fakeHost = (opts: FakeOptions = {}) => {
 
         return { exitCode: 0, stdout: '', stderr: '', ...opts.run?.(argv) }
       },
-      spawn: argv => new Promise(done => void spawned.push({ argv: [...argv], exit: () => done(0) })),
+      spawn: argv => new Promise(done => void spawned.push({ argv: [...argv], exit: () => done({ exitCode: 0, stdout: '', stderr: '' }) })),
     },
     fs: {
       read: async path => {
@@ -54,6 +54,11 @@ export const fakeHost = (opts: FakeOptions = {}) => {
       },
       size: async path => files.get(path)?.length ?? 0,
       exists: async path => files.has(path),
+      real: async path => path,
+      modified: async () => now,
+      remove: async path => {
+        for (const file of [...files.keys()]) if (file === path || file.startsWith(`${path}/`)) files.delete(file)
+      },
     },
     clock: {
       now: () => now,

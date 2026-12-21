@@ -63,7 +63,7 @@ export type Repo = {
 
 // ── OpenSpec ────────────────────────────────────────────────────────────────
 
-export type ArtifactStatus = 'done' | 'ready' | 'blocked'
+export type ArtifactStatus = 'done' | 'ready' | 'blocked' | 'skipped'
 
 export type Artifact = {
   id: string
@@ -98,6 +98,11 @@ export type SpecChange = {
   hasIntent: boolean
   intent: string
   dependsOn: string[]
+  /** As issues e os alertas de segurança que o INTENT.md liga, e o que ele traz fora do formato. */
+  issues: number[]
+  badIssues: string[]
+  alerts: string[]
+  badAlerts: string[]
   review: Review
   tasks: SpecTask[]
   files: string[]

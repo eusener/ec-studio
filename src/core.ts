@@ -30,29 +30,47 @@ export type Area = {
   locked?: () => string
 }
 
-export type Core = ReturnType<typeof createCore>
-
-export const createCore = (host: Host, ui: Ui, wide: () => boolean) => {
-  const first: (() => Promise<void>)[] = []
-  const loaders: (() => Promise<void>)[] = []
+/** Uma execução por vez: os pedidos que chegam durante uma viram uma só depois dela. */
+export const oneAtATime = (run: () => Promise<void>) => {
   let running: Promise<void> | undefined
   let again = false
-  const notify = (message: string, variant: Variant = 'info') => host.toast(message, variant)
 
-  /** Relê tudo. Pedidos durante uma leitura viram uma só leitura depois dela. */
-  const refresh = (): Promise<void> => {
+  return (): Promise<void> => {
     again = running !== undefined
     running ??= (async () => {
       do {
         again = false
-        await Promise.all(first.map(load => load()))
-        await Promise.all(loaders.map(load => load()))
+        await run()
       } while (again)
     })().finally(() => {
       running = undefined
     })
 
     return running
+  }
+}
+
+export type Core = ReturnType<typeof createCore>
+
+export const createCore = (host: Host, ui: Ui, wide: () => boolean) => {
+  const first: (() => Promise<void>)[] = []
+  const loaders: (() => Promise<void>)[] = []
+  /** O que tem relógio próprio, e só entra numa atualização pedida. */
+  const paced: (() => Promise<void>)[] = []
+  let isAsked = false
+  const notify = (message: string, variant: Variant = 'info') => host.toast(message, variant)
+
+  const round = oneAtATime(async () => {
+    const isFull = isAsked
+    isAsked = false
+    await Promise.all(first.map(load => load()))
+    await Promise.all([...loaders, ...(isFull ? paced : [])].map(load => load()))
+  })
+  /** Relê tudo. */
+  const refresh = (): Promise<void> => {
+    isAsked = true
+
+    return round()
   }
 
   return {
@@ -61,8 +79,11 @@ export const createCore = (host: Host, ui: Ui, wide: () => boolean) => {
     wide,
     notify,
     refresh,
+    /** A releitura periódica: tudo, menos o que tem relógio próprio. */
+    tick: round,
     /** O que reler. O repositório vem `first`: as outras leituras partem dele. */
-    onRefresh: (load: () => Promise<void>, order?: 'first') => void (order === 'first' ? first : loaders).push(load),
+    onRefresh: (load: () => Promise<void>, order?: 'first' | 'paced') =>
+      void (order === 'first' ? first : order === 'paced' ? paced : loaders).push(load),
 
     /** Mostra a linha do trabalho, faz, e relê o estado. */
     busy: async (line: string, action: () => Promise<unknown>): Promise<void> => {

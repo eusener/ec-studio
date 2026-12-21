@@ -1,0 +1,6 @@
+{
+  "em-linha.md": { "intent": "Exportar o relatório em CSV.", "dependsOn": ["fix-login"], "issues": [12, 15], "badIssues": ["abc", "0"], "alerts": ["dependabot#1", "secret-scanning#3"], "badAlerts": ["vitest", "code-scanning#0"] },
+  "lista-yaml.md": { "intent": "Título sem objetivo", "dependsOn": ["base", "auth"], "issues": [7, 9], "badIssues": ["-3"], "alerts": ["code-scanning#5"], "badAlerts": ["dependabot"] },
+  "crlf.md": { "intent": "Título sem objetivo", "dependsOn": ["base", "auth"], "issues": [7, 9], "badIssues": ["-3"], "alerts": ["code-scanning#5"], "badAlerts": ["dependabot"] },
+  "sem-listas.md": { "intent": "Um arquivo sem frontmatter; issues: [4] no texto não vale.", "dependsOn": [], "issues": [], "badIssues": [], "alerts": [], "badAlerts": [] }
+}

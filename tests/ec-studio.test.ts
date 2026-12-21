@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
 import { nodeSystem } from '../src/exec.ts'
-import { extensionForSkill } from '../src/extensions.ts'
+
 import {
   addWorktree,
   buildPrompt,
@@ -39,29 +39,16 @@ import {
 } from '../src/git.ts'
 import type { Ran } from '../src/exec.ts'
 import type { Git } from '../src/git.ts'
-import {
-  EMPTY_SPEC_PROJECT,
-  bar,
-  blockersOf,
-  buildOrder,
-  changeOfCall,
-  classifyFailure,
-  depState,
-  fileLabel,
-  forField,
-  hashText,
-  parseDependsOn,
-  parseIntent,
-  parseReview,
-  parseTasks,
-  planningFiles,
-  resolveSpecFile,
-  toSave,
-} from '../src/openspec.ts'
 import { age, languages, shortRemote, summary } from '../src/project.ts'
 import { cursorOf, ends, step } from '../src/pane/lines.ts'
 import { readPreview } from '../src/repo.ts'
+import {
+  buildOrder, changeOfCall, classifyFailure, fileLabel, forField, parseDependsOn, parseIntent, parseReview, parseTasks,
+  planningFiles, resolveSpecFile, toSave,
+} from '../src/spec/parse.ts'
+import { EMPTY_SPEC_PROJECT, blockersOf, depState } from '../src/spec/read.ts'
 import { filesOfArtifact, sortChanges } from '../src/spec/state.ts'
+import { bar } from '../src/spec/view.ts'
 import { SPEC_SUBS, TABS, formatChord } from '../src/tabs.ts'
 import type { SpecChange } from '../src/types.ts'
 import { homePath, truncate, truncatePath } from '../src/ui-kit.ts'
@@ -88,6 +75,10 @@ const makeSpecChange = (overrides: Partial<SpecChange>): SpecChange => ({
   hasIntent: true,
   intent: 'Entregar login seguro',
   dependsOn: [],
+  issues: [],
+  badIssues: [],
+  alerts: [],
+  badAlerts: [],
   review: { exists: false, open: 0, answered: 0, openQuestions: [] },
   tasks: [],
   files: ['INTENT.md', 'proposal.md', 'specs/auth/spec.md', 'design.md', 'tasks.md'],
@@ -231,15 +222,13 @@ describe('ec-studio openspec, 5-tab navigation, overview and ui-kit', () => {
     assert.equal(resolveSpecFile(makeSpecChange({ files }), 'tasks.md'), '/repo/openspec/changes/alpha/tasks.md')
     assert.equal(forField('a\r\nb'), 'a\nb')
     assert.equal(toSave('a\r\nb\r\n', 'x\ny'), 'x\r\ny\r\n')
-    assert.notEqual(hashText('a'), hashText('b'))
-    assert.equal(bar(5, 10), '▰▰▰▰▰▱▱▱▱▱')
+    assert.equal(bar(5, 10), '█████░░░░░')
     assert.equal(classifyFailure({ exitCode: 127, stdout: '', stderr: '' }).kind, 'missing')
 
     const sp = { ...EMPTY_SPEC_PROJECT, isProject: true, changes: [a, b], archived: ['2026-01-01-old'] }
     assert.equal(depState('old', sp), 'archived')
     assert.deepEqual(blockersOf(b, sp), ['a'])
     assert.equal(changeOfCall('edit', { filePath: '/repo/openspec/changes/alpha/tasks.md' }, 100)?.change, 'alpha')
-    assert.ok(extensionForSkill('openspec-propose')?.includes('INTENT.md'))
   })
 
   it('has five tabs with short names, and walks the rows by key', () => {
@@ -251,8 +240,8 @@ describe('ec-studio openspec, 5-tab navigation, overview and ui-kit', () => {
     const alpha = makeSpecChange({ name: 'alpha' })
     const other = makeSpecChange({ name: 'other', lastModified: '2026-02-01T00:00:00Z' })
     assert.deepEqual(filesOfArtifact(alpha, 'specs'), ['specs/auth/spec.md'])
-    assert.equal(sortChanges([other, alpha], { change: 'alpha', what: 'editando', at: 10 }, 20)[0]?.name, 'alpha')
-    assert.equal(sortChanges([alpha, other], { change: '', what: '', at: 0 }, 20)[0]?.name, 'other')
+    assert.equal(sortChanges([other, alpha], 'alpha')[0]?.name, 'alpha')
+    assert.equal(sortChanges([alpha, other], '')[0]?.name, 'other')
 
     const stops = ['a', 'b', 'c'].map((key, line) => ({ key, line, press: () => undefined }))
     assert.equal(cursorOf(stops, ''), 'a')

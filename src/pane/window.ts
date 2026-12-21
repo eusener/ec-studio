@@ -2,7 +2,7 @@
 // quando ele abre e fecha. O modo sai do foco: não há um segundo estado para divergir dele.
 import { createEffect, createMemo, createSignal, on, untrack } from 'solid-js'
 
-import { runtimeDir } from '../activity.ts'
+import { sessionDir } from '../activity.ts'
 import type { Host } from '../host.ts'
 import { ICON } from '../icons.ts'
 import type { Prefs } from '../prefs.ts'
@@ -66,7 +66,7 @@ export const createWindow = (host: Host, screen: Screen, ui: Ui, prefs: Prefs) =
   // Uma gravação por vez: a última mudança é a que fica no arquivo.
   let writing: Promise<unknown> = Promise.resolve()
   createEffect(() => {
-    const path = `${runtimeDir(host)}/${host.session.id() ?? 'home'}/ec-studio.mode`
+    const path = `${sessionDir(host, host.session.id())}/ec-studio.mode`
     const text = `${JSON.stringify({ mode: mode(), at: host.clock.now() })}\n`
     writing = writing.then(() => host.fs.write(path, text)).catch(() => undefined)
   })

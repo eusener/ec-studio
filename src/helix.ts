@@ -38,9 +38,11 @@ export const createHelix = (core: Core): OpenHelix => {
     const herdr = host.env('HERDR_PANE_ID') ?? ''
 
     if (herdr === '') {
-      void spawn(['xdg-terminal-exec', 'hx', file], root)
-        .catch((error: unknown) => notify(`${ICON.warn} Helix: ${String(error)}`, 'error'))
-        .then(closed)
+      void spawn(['xdg-terminal-exec', 'hx', file], root).then(ran => {
+        fail('terminal', ran)
+
+        return closed()
+      })
 
       return
     }

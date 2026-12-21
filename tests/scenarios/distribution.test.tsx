@@ -10,7 +10,7 @@ import { boot, docked, later } from '../base.ts'
 import { dirs } from '../harness.tsx'
 
 /** Um repositório de mentira com as skills dadas, e um HOME vazio. */
-const place = (skills = ['ec-spec-review', 'ec-spec-intent'], agents = ['ec-spec-goldfish.md']) => {
+const place = (skills = ['ec-studio-review', 'ec-studio-intent'], agents = ['ec-studio-goldfish.md']) => {
   const top = realpathSync(mkdtempSync(join(tmpdir(), 'ec-install-')))
   later(() => rmSync(top, { recursive: true, force: true }))
   const repo = join(top, 'ec-studio')
@@ -52,10 +52,10 @@ describe('studio-distribution', () => {
     const { repo, config, run } = place()
     run()
     assert.deepEqual(linksOf(config), {
-      'agents/ec-spec-goldfish.md': join(repo, 'agents/ec-spec-goldfish.md'),
+      'agents/ec-studio-goldfish.md': join(repo, 'agents/ec-studio-goldfish.md'),
       'plugins/ec-studio': repo,
-      'skills/ec-spec-intent': join(repo, 'skills/ec-spec-intent'),
-      'skills/ec-spec-review': join(repo, 'skills/ec-spec-review'),
+      'skills/ec-studio-intent': join(repo, 'skills/ec-studio-intent'),
+      'skills/ec-studio-review': join(repo, 'skills/ec-studio-review'),
     })
   })
   it('studio-distribution · Segunda execução', () => {
@@ -76,11 +76,11 @@ describe('studio-distribution', () => {
   it('studio-distribution · Repositório movido', () => {
     const { top, repo, config, run } = place()
     symlinkSync(join(top, 'claude-mods/opencode/ec-studio'), join(config, 'plugins/ec-studio'))
-    symlinkSync(join(top, 'claude-mods/opencode/ec-studio/skills/ec-spec-review'), join(config, 'skills/ec-spec-review'))
+    symlinkSync(join(top, 'claude-mods/opencode/ec-studio/skills/ec-studio-review'), join(config, 'skills/ec-studio-review'))
     const { stdout } = run()
     assert.match(stdout, /trocado: .*plugins\/ec-studio -> /)
     assert.equal(readlinkSync(join(config, 'plugins/ec-studio')), repo)
-    assert.equal(readlinkSync(join(config, 'skills/ec-spec-review')), join(repo, 'skills/ec-spec-review'))
+    assert.equal(readlinkSync(join(config, 'skills/ec-studio-review')), join(repo, 'skills/ec-studio-review'))
   })
   it('studio-distribution · Link de outra origem', () => {
     const { top, config, run } = place(['ec-studio-review'])

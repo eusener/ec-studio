@@ -41,7 +41,7 @@ export const createStudio = (host: Host, screen: Screen) => {
   const agent = createAgent(core, win.toPrompt)
   const helix = createHelix(core)
   const { repo, load } = createRepo(core)
-  const specs = createSpecs(core, repo, agent, helix)
+  const specs = createSpecs(core, repo, agent, helix, win.isOpen)
   const work = createWork(core, repo, agent, helix, specs.about)
   const branches = createBranches(core, repo, work)
   specs.bindBranches(branches)
@@ -65,7 +65,7 @@ export const createStudio = (host: Host, screen: Screen) => {
   const refreshAll = () => Promise.all([core.refresh(), readOverview()])
 
   const home = host.env('HOME')
-  const specParts = () => ({ specs, ui, isRepo: repo.isRepo, now: host.clock.now })
+  const specParts = () => ({ specs, ui, repo })
   const AREAS: Readonly<Record<Tab, Area>> = {
     files: {
       lines: at => filesLines(files, repo, ui, at),
@@ -261,13 +261,16 @@ export const createStudio = (host: Host, screen: Screen) => {
     }),
   )
   const timer = host.clock.every(REFRESH_MS, () => {
-    void core.refresh()
+    void core.tick()
     if (host.clock.now() - overviewAt > OVERVIEW_MS) void readOverview()
   })
 
   return {
     host, ui, win, screen, repo, specs, lines, detail, cursor, hints, setTab, press, click, back, scroll, scrollDetail,
     refreshAll, readOverview, setSize, isSplit, listWidth, detailWidth, listHeight, detailHeight, total,
-    stop: () => timer.cancel(),
+    stop: () => {
+      timer.cancel()
+      specs.stop()
+    },
   }
 }
