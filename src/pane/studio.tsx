@@ -5,7 +5,7 @@ import { For, Show, createMemo } from 'solid-js'
 import pkg from '../../package.json' with { type: 'json' }
 import { ICON } from '../icons.ts'
 import type { Studio } from '../studio.ts'
-import { LONG_LABELS, SPEC_SUBS, TABS, TAB_DIGITS } from '../tabs.ts'
+import { LONG_LABELS, TABS, TAB_DIGITS } from '../tabs.ts'
 import type { ToneMap } from '../ui-kit.ts'
 import { textWidth } from '../ui-kit.ts'
 import { Lines, Row, Text } from './draw.tsx'
@@ -59,7 +59,7 @@ export const StudioView = (props: { studio: Studio; width: number; height?: numb
             cell(
               seg(`${ICON.branch} ${repo.branch}`, 'git'),
               ...(repo.hasUpstream ? [seg(` ↑${repo.ahead} ↓${repo.behind}`, 'dim')] : []),
-              ...(repo.stashes > 0 ? [seg(` ${ICON.stash} ${repo.stashes}`, 'note')] : []),
+              ...(repo.stashes.length > 0 ? [seg(` ${ICON.stash} ${repo.stashes.length}`, 'note')] : []),
               ...(running === undefined ? [] : [seg(` · ${running.name} ${running.completedTasks}/${running.totalTasks}`, 'ok')]),
             ),
           ]
@@ -76,7 +76,7 @@ export const StudioView = (props: { studio: Studio; width: number; height?: numb
     }
   })
   const subs = createMemo((): Line => ({
-    cells: joined(SPEC_SUBS.map(({ sub, label }) => click(() => studio.specs.setSub(sub), state.specSub === sub ? tag(label) : seg(label, 'dim')))),
+    cells: joined(studio.subs().map(({ label, isOn, press }) => click(press, isOn ? tag(label) : seg(label, 'dim')))),
     right: [cell(seg('[ ]', 'dim'))],
   }))
 
@@ -144,7 +144,7 @@ export const StudioView = (props: { studio: Studio; width: number; height?: numb
     <box flexDirection="column" width={width()} height={props.height ?? '100%'} overflow="hidden">
       {row(header)}
       {row(tabs)}
-      <Show when={state.tab === 'spec' && !state.help && studio.specs.project.isProject}>{row(subs)}</Show>
+      <Show when={studio.subs().length > 0}>{row(subs)}</Show>
       <box height={1} flexShrink={0}>
         <Show when={state.busy !== ''}>
           <Text seg={seg(`${ICON.spin} ${state.busy}`, 'warn')} tone={props.tone} />

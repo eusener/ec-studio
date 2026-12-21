@@ -10,7 +10,7 @@ export type Variant = 'info' | 'success' | 'warning' | 'error'
 export type System = {
   process: {
     /** Roda um programa e nunca rejeita: programa ausente sai com -1. */
-    run: (argv: readonly string[], cwd?: string, timeoutMs?: number) => Promise<Ran>
+    run: (argv: readonly string[], cwd?: string, timeoutMs?: number, env?: Readonly<Record<string, string>>) => Promise<Ran>
     /** Como `run`, para um programa que fica aberto: sem limite de tempo. */
     spawn: (argv: readonly string[], cwd?: string) => Promise<Ran>
   }
@@ -53,8 +53,8 @@ export type Host = System & {
   toast: (message: string, variant?: Variant) => void
   /** Janela com um texto para a pessoa copiar. */
   copy: (title: string, text: string) => Promise<void>
-  /** Texto gerado pelo modelo atual, sem criar sessão. */
-  generateText: (prompt: string) => Promise<string>
+  /** Texto gerado pelo modelo atual, sem criar sessão; undefined quando este OpenCode não o oferece. */
+  generateText: (prompt: string) => Promise<string | undefined>
   openUrl: (url: string) => Promise<void>
   /** Um valor guardado entre execuções, no armazenamento do próprio plugin. */
   store: <T extends object>(key: string, initial: T) => readonly [T, (change: (draft: T) => void) => Promise<void>]

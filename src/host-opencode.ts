@@ -103,6 +103,7 @@ export const createHost = (context: Context): Host => {
       const input = { prompt, ...(model === undefined ? {} : { model: { id: model.modelID, providerID: model.providerID, ...(model.variant === undefined ? {} : { variant: model.variant }) } }) }
       // Na 2.5 está nos dois lugares; as próximas só terão o segundo.
       const generate = client.experimental?.generate ?? client.generate
+      if (typeof generate?.text !== 'function') return undefined
 
       return (await generate.text(input)).text
     },

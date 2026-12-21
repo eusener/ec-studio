@@ -5,7 +5,7 @@ import { reviewAsk } from '../agent.ts'
 import type { Agent } from '../agent.ts'
 import type { Action, Core } from '../core.ts'
 import { filterAction } from '../files/state.ts'
-import { gitIn, readDiff } from '../git.ts'
+import { gitIn, readDiff } from '../git/commands.ts'
 import type { OpenHelix } from '../helix.ts'
 import type { Repo } from '../types.ts'
 

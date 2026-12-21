@@ -19,7 +19,7 @@ A referência tem `hooks/git.ts` (955 linhas) com os comandos e uma tela por se�
 
 ### D1. Portar os comandos em bloco
 
-`src/git/commands.ts` parte de `hooks/git.ts`, com o `Host` no lugar de `$`. Todo comando com caminho usa `--literal-pathspecs` e `--`.
+`src/git/commands.ts` parte de `hooks/git.ts`, com o `Host` no lugar de `$`. Todo comando usa `--literal-pathspecs`, e `--` antes dos caminhos. A exceção é o `git stash push`, que não recebe caminho: com a opção, o `-u` guarda os arquivos novos sem tirá-los da pasta, e o `pop` depois falha.
 
 ### D2. Uma tela por seção
 

@@ -1,8 +1,9 @@
 // repo.ts: lê o estado do repositório e o conteúdo dos arquivos para o painel.
 import { isMissing } from './exec.ts'
 import {
-  EMPTY_TREE, MAX_BRANCHES, gitIn, parseNumstat, parseStatus, parseWorktrees, readCommits, readOperation,
-} from './git.ts'
+  EMPTY_TREE, MAX_COMMITS, MAX_TAGS, defaultRemote, gitIn, mainBranchOf, parseAllBranches, parseCommits, parseNumstat, parseRemoteNames,
+  parseStashes, parseStatus, parseTags, parseTracking, parseWorktrees, readOperation,
+} from './git/commands.ts'
 import type { System } from './host.ts'
 import { join } from './paths.ts'
 import type { Change, Entry, Repo } from './types.ts'
@@ -12,10 +13,13 @@ export const MAX_ENTRIES = 1000
 export const MAX_PREVIEW_BYTES = 1024 * 1024
 /** Quantos arquivos não rastreados têm as linhas contadas. */
 const MAX_COUNTED = 200
+/** De quantas worktrees se pergunta se estão limpas. */
+const MAX_TREE_LOOKS = 10
 
 export const EMPTY_REPO: Repo = {
   root: '', isRepo: false, branch: '', hasUpstream: false, ahead: 0, behind: 0, changes: [], ignored: [],
-  worktrees: [], branches: [], mergedBranches: [], stashes: 0, commits: [], operation: '', gitError: '', base: 'HEAD',
+  worktrees: [], branches: [], remotes: [], mergedBranches: [], gone: [], mainBranch: '', remoteNames: [], upstream: '', upstreamRemote: '',
+  stashes: [], commits: [], unpushed: [], tags: [], head: '', operation: '', gitError: '', base: 'HEAD',
 }
 
 const lines = (text: string): string[] => text.split('\n').filter(line => line !== '')
@@ -43,21 +47,29 @@ export const readRepoState = async (system: System, cwd: string): Promise<Repo> 
   }
   const git = gitIn(system, root)
   // Sem nenhum commit ainda, a comparação é com a árvore vazia.
-  const base = (await git(['rev-parse', '--verify', '--quiet', 'HEAD'])).exitCode === 0 ? 'HEAD' : EMPTY_TREE
-  const [status, numstat, ignored, trees, heads, merged, stashes, commits, operation] = await Promise.all([
+  const head = (await git(['rev-parse', '--verify', '--quiet', 'HEAD'])).stdout.trim()
+  const base = head === '' ? EMPTY_TREE : 'HEAD'
+  const [status, numstat, ignored, trees, refs, merged, stashes, log, unpushed, remotes, tracking, tags, symrefs, operation] = await Promise.all([
     git(['status', '--porcelain=v1', '-b', '-z', '-uall']),
     git(['diff', '--numstat', '--no-renames', '-z', base]),
     git(['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z']),
     git(['worktree', 'list', '--porcelain']),
-    git(['for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads']),
-    git(['for-each-ref', '--merged', 'HEAD', '--format=%(refname:short)', 'refs/heads']),
-    git(['stash', 'list', '--format=%gd']),
-    readCommits(git, 8),
+    git(['for-each-ref', '--sort=-committerdate', '--format=%(refname)', 'refs/heads', 'refs/remotes']),
+    git(['for-each-ref', '--merged', 'HEAD', '--format=%(refname:lstrip=2)', 'refs/heads']),
+    git(['stash', 'list', '--format=%H%x09%gs']),
+    git(['log', '-n', String(MAX_COMMITS), '--format=%h%x09%ar%x09%s']),
+    git(['log', '-n', String(MAX_COMMITS), '--format=%h', '@{upstream}..HEAD']),
+    git(['remote']),
+    git(['for-each-ref', '--format=%(refname:lstrip=2)%09%(upstream:track)%09%(upstream:lstrip=2)%09%(upstream:remotename)', 'refs/heads']),
+    git(['for-each-ref', `--count=${MAX_TAGS}`, '--sort=-creatordate', '--format=%(refname:lstrip=2)%09%(creatordate:relative)', 'refs/tags']),
+    git(['for-each-ref', '--format=%(refname)%09%(symref:lstrip=2)', 'refs/remotes']),
     readOperation(git, system.fs.exists, root),
   ])
   const told = parseStatus(status.stdout)
   const counts = parseNumstat(numstat.stdout)
-  const isOther = (name: string) => name !== told.branch
+  const remoteNames = parseRemoteNames(remotes.stdout)
+  const { local, remote } = parseAllBranches(refs.stdout, told.branch, remoteNames)
+  const upstream = parseTracking(tracking.stdout, told.branch)
   const changes = await Promise.all(
     told.changes.map(async (change, at): Promise<Change> => {
       const [added, removed] = counts.get(change.path) ?? [0, 0]
@@ -68,19 +80,34 @@ export const readRepoState = async (system: System, cwd: string): Promise<Repo> 
     }),
   )
 
+  const worktrees = await Promise.all(
+    parseWorktrees(trees.stdout, root).map(async (tree, at) => {
+      if (tree.isCurrent || at >= MAX_TREE_LOOKS) return { ...tree, isDirty: tree.isCurrent && changes.length > 0 }
+
+      return { ...tree, isDirty: (await gitIn(system, tree.path)(['status', '--porcelain', '--untracked-files=normal'])).stdout.trim() !== '' }
+    }),
+  )
+
   return {
     ...EMPTY_REPO,
     ...told,
+    ...upstream,
+    head,
     root,
     base,
     isRepo: true,
     changes,
     ignored: ignored.exitCode === 0 ? ignored.stdout.split('\0').filter(Boolean) : [],
-    worktrees: parseWorktrees(trees.stdout, root),
-    branches: lines(heads.stdout).filter(isOther).slice(0, MAX_BRANCHES),
-    mergedBranches: merged.exitCode === 0 ? lines(merged.stdout).filter(isOther) : [],
-    stashes: stashes.exitCode === 0 ? lines(stashes.stdout).length : 0,
-    commits,
+    worktrees,
+    branches: local,
+    remotes: remote,
+    remoteNames,
+    mainBranch: mainBranchOf(symrefs.stdout, defaultRemote({ ...upstream, remoteNames }), local, told.branch),
+    mergedBranches: merged.exitCode === 0 ? lines(merged.stdout).filter(name => name !== told.branch) : [],
+    stashes: parseStashes(stashes.stdout),
+    commits: log.exitCode === 0 ? parseCommits(log.stdout) : [],
+    unpushed: unpushed.exitCode === 0 ? lines(unpushed.stdout) : [],
+    tags: parseTags(tags.stdout),
     operation,
   }
 }

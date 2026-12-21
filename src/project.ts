@@ -193,7 +193,7 @@ export const collectOverview = async (system: System, cwd: string, nowMs = Date.
 
     return ran.exitCode === 0 ? ran.stdout : null
   }
-  const top = (await runOk(['git', 'rev-parse', '--show-toplevel'], cwd))?.trim()
+  const top = (await runOk(['git', '--literal-pathspecs', 'rev-parse', '--show-toplevel'], cwd))?.trim()
   const root = top || cwd
   const name = root.split('/').filter(Boolean).pop() ?? root
   const base: Overview = {
@@ -214,11 +214,11 @@ export const collectOverview = async (system: System, cwd: string, nowMs = Date.
   }
   const [{ stack, version }, status, log, remote, stash, files] = await Promise.all([
     stackOf(system, root),
-    top ? runOk(['git', 'status', '--porcelain=v2', '--branch'], cwd) : null,
-    top ? runOk(['git', 'log', '-1', '--format=%h%x09%ct%x09%s'], cwd) : null,
-    top ? runOk(['git', 'remote', 'get-url', 'origin'], cwd) : null,
-    top ? runOk(['git', 'stash', 'list'], cwd) : null,
-    top ? runOk(['git', 'ls-files', '--format=%(objectsize) %(path)'], cwd) : null,
+    top ? runOk(['git', '--literal-pathspecs', 'status', '--porcelain=v2', '--branch'], cwd) : null,
+    top ? runOk(['git', '--literal-pathspecs', 'log', '-1', '--format=%h%x09%ct%x09%s'], cwd) : null,
+    top ? runOk(['git', '--literal-pathspecs', 'remote', 'get-url', 'origin'], cwd) : null,
+    top ? runOk(['git', '--literal-pathspecs', 'stash', 'list'], cwd) : null,
+    top ? runOk(['git', '--literal-pathspecs', 'ls-files', '--format=%(objectsize) %(path)'], cwd) : null,
   ])
   const g: Overview = { ...base, stack, version }
 

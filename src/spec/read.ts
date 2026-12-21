@@ -5,7 +5,7 @@ import { firstLine } from '../paths.ts'
 import type { Activity, Artifact, SpecChange, SpecProject } from '../types.ts'
 import {
   classifyFailure, isCapability, isPlainDir, parseAlerts, parseDependsOn, parseIntent, parseIssues, parseJson, parseReview,
-  parseTasks, planningFiles, stripDate,
+  parseTasks, planningFiles, sectionText, stripDate,
 } from './parse.ts'
 import type { FsEntry } from './parse.ts'
 
@@ -18,6 +18,15 @@ export const EMPTY_SPEC_PROJECT: SpecProject = {
   errorKind: '',
 }
 export const EMPTY_ACTIVITY: Activity = { change: '', what: '', at: 0 }
+
+/** O objetivo de uma change ativa: o do INTENT.md, ou o porquê da proposta; undefined quando ela não existe. */
+export const readGoal = async (system: System, root: string, change: string): Promise<string | undefined> => {
+  const read = (file: string) => system.fs.read(`${root}/openspec/changes/${change}/${file}`).catch(() => undefined)
+  const [intent, proposal] = await Promise.all([read('INTENT.md'), read('proposal.md')])
+  if (intent === undefined && proposal === undefined) return undefined
+
+  return sectionText(intent ?? '', ['Objetivo', 'Goal']) || sectionText(proposal ?? '', ['Por quê', 'Por que', 'Why', 'Motivação'])
+}
 
 export const listPlanningFiles = async (system: System, root: string): Promise<string[]> => {
   const listDirEntries = (path: string): Promise<FsEntry[]> => system.fs.list(path).catch(() => [])

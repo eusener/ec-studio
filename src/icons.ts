@@ -41,6 +41,9 @@ export const ICON = {
   valid: '\uf058',
   issue: '\uf41b',
   alert: '\uf132',
+  tag: '\uf02b',
+  remoteBranch: '\uf0c2',
+  plus: '\uf067',
 } as const
 
 export const FILE_ICONS: Record<string, readonly [string, ToneName]> = {

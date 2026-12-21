@@ -371,6 +371,7 @@ Toda ação do painel que roda o git sobre um arquivo escolhido (stage, unstage,
 #### Scenario: Comando com a opção
 - **WHEN** o painel roda um comando git em qualquer ação, inclusive pelas funções que recebem um caminho (stage, unstage, descarte, conflitos, diff, histórico, blame e a contagem de linhas dos não rastreados)
 - **THEN** o argv começa com `git --literal-pathspecs`, seguido do subcomando e dos argumentos de antes
+- **AND** a única exceção é o `git stash push`, que roda sem a opção e sem receber nenhum caminho: com ela, o git guarda os arquivos novos mas não os tira da pasta
 
 ### Requirement: Sub-abas da aba Git
 A aba Git SHALL ter as sub-abas Status, CI e Segurança, nessa ordem, das quais só aparecem as que a versão instalada tem; com só Status, a linha de sub-abas não aparece. Elas são alcançáveis por `[` / `]` e pelo clique no rótulo. Status reúne stage, commit, sincronização, stash, branches, commits, tags e worktrees; CI segue a capability `ci-runs` e Segurança a capability `security-alerts`, cada uma com teclas próprias. A aba Git abre na última sub-aba usada na sessão, e em Status na primeira vez.

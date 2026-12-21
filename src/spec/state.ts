@@ -12,8 +12,8 @@ import type { OpenHelix } from '../helix.ts'
 import { ICON } from '../icons.ts'
 import { SPEC_SUBS } from '../tabs.ts'
 import type { Activity, Repo, SpecChange, SpecProject, SpecSubTab } from '../types.ts'
-import { fileLabel, forField, isRunning, resolveSpecFile, toSave } from './parse.ts'
-import { EMPTY_ACTIVITY, EMPTY_SPEC_PROJECT, blockersOf, planningPath, readPlanning, readSpecProjectState, validateChange } from './read.ts'
+import { changeOfBranch, fileLabel, forField, isRunning, resolveSpecFile, toSave } from './parse.ts'
+import { EMPTY_ACTIVITY, EMPTY_SPEC_PROJECT, blockersOf, planningPath, readGoal, readPlanning, readSpecProjectState, validateChange } from './read.ts'
 
 /** Acima disto, o documento aparece cortado e só se edita no Helix. */
 export const MAX_DOC_CHARS = 90_000
@@ -345,6 +345,7 @@ export const createSpecs = (core: Core, repo: Repo, agent: Agent, helix: OpenHel
     return editField(forField(text))
   }
 
+  const goalOf = (change: string) => readGoal(host, project.root || repo.root, change)
   const has = () => project.isProject && current() !== undefined && edit() === undefined
   const armed = (kind: string, label: string) => () => ui.ask(`${kind}:${current()?.name}`, label)
 
@@ -381,11 +382,17 @@ export const createSpecs = (core: Core, repo: Repo, agent: Agent, helix: OpenHel
     reload,
     leaveEdit,
     running: () => all().find(one => one.name === live()),
-    /** O nome e o objetivo da change escolhida, para a mensagem de commit. */
-    about: () => {
-      const change = project.isProject ? current() : undefined
+    /** As changes e os objetivos delas, para a mensagem de commit. */
+    goals: {
+      of: goalOf,
+      forBranch: async (branch: string) => {
+        for (const name of [changeOfBranch(branch), live()]) {
+          const goal = name === '' ? undefined : await goalOf(name)
+          if (goal !== undefined) return { name, goal }
+        }
 
-      return change === undefined ? '' : `${change.name}${change.intent === '' ? '' : ` (${change.intent})`}`
+        return undefined
+      },
     },
     /** Um documento aberto rola; na edição, o cursor anda pelos botões. */
     reading: () => isSub('docs') && file() !== '' && !core.wide() && edit() === undefined,

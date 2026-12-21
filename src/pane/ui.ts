@@ -5,9 +5,10 @@ import { createStore } from 'solid-js/store'
 
 import type { Host, Timer } from '../host.ts'
 import type { SpecSubTab, Tab } from '../types.ts'
+import { wrapText } from '../ui-kit.ts'
 import type { ToneName } from '../ui-kit.ts'
 import { BLANK, seg } from './lines.ts'
-import type { Cell, Line } from './lines.ts'
+import type { Cell, Line, Seg } from './lines.ts'
 
 /** Quanto uma ação armada espera o segundo toque. */
 export const CONFIRM_MS = 5000
@@ -20,6 +21,7 @@ export type Field = {
   placeholder: string
   /** Altura; mais de uma linha aceita quebras com Alt+Enter ou Ctrl+J. */
   rows?: number
+  /** `false`, na hora ou depois, é uma recusa: o campo reabre com o texto. */
   submit: (text: string) => unknown
   /** O que fazer quando a pessoa desiste do campo. */
   cancel?: () => unknown
@@ -31,10 +33,18 @@ export type MenuItem = {
   hint?: string
   tone?: ToneName
   /** O nome da ação, quando ela pede dois toques. */
-  confirm?: string
+  confirm?: string | (() => string)
+  /** Conferido antes de armar; `false` recusa, com o aviso já dado. */
+  guard?: () => Promise<boolean>
   run: () => unknown
 }
-export type Menu = { at: string; title: string; items: readonly MenuItem[] }
+export type Menu = {
+  at: string
+  title: string
+  items: readonly MenuItem[]
+  /** O que o menu diz antes das escolhas. */
+  note?: () => readonly Seg[]
+}
 
 export type Ui = ReturnType<typeof createUi>
 
@@ -61,6 +71,7 @@ export const createUi = (host: Host, start: { tab: Tab }) => {
   let pressing = 'clique'
   let expiry: Timer | undefined
   let readCursor = (): string => state.cursor
+  let hasFocus = (): boolean => true
 
   const disarm = () => {
     expiry?.cancel()
@@ -83,6 +94,10 @@ export const createUi = (host: Host, start: { tab: Tab }) => {
     cursor: (): string => readCursor(),
     bindCursor: (read: () => string) => {
       readCursor = read
+    },
+
+    bindFocus: (read: () => boolean) => {
+      hasFocus = read
     },
 
     moveTo: (cursor: string) => {
@@ -148,7 +163,11 @@ export const createUi = (host: Host, start: { tab: Tab }) => {
       setField(undefined)
       drafts.delete(one.id)
       set({ editing: false })
-      await one.submit(text)
+      const { tab } = state
+      const at = readCursor()
+      if ((await one.submit(text)) !== false || state.tab !== tab || field() !== undefined || menu() !== undefined) return
+      // Quem já foi fazer outra coisa encontra o texto, mas não perde o teclado para o campo.
+      ui.openField(one, text, !hasFocus() || readCursor() !== at)
     },
 
     openMenu: (one: Menu) => {
@@ -178,26 +197,46 @@ export const createUi = (host: Host, start: { tab: Tab }) => {
   return ui
 }
 
-const itemCell = (ui: Ui, item: MenuItem): Cell => ({
-  key: item.key,
-  press: () => {
-    if (item.confirm !== undefined && !ui.confirmed(item.key)) return
-    ui.closeMenu()
+/** A pergunta do segundo toque da escolha armada. */
+const questionOf = (ui: Ui, item: MenuItem): string => ui.ask(item.key, item.label, typeof item.confirm === 'function' ? item.confirm() : item.confirm)
 
-    return item.run()
+const itemCell = (ui: Ui, item: MenuItem, words: string): Cell => ({
+  key: item.key,
+  press: async () => {
+    if (item.confirm !== undefined) {
+      if (item.guard !== undefined && ui.state.armed !== item.key) {
+        const one = ui.menu()
+        if (!(await item.guard()) || ui.menu() !== one || ui.state.armed === item.key) return
+      }
+      if (!ui.confirmed(item.key)) return
+    }
+    ui.closeMenu()
+    await item.run()
   },
-  segs: [seg(ui.ask(item.key, item.label, item.confirm), ui.state.armed === item.key ? 'warn' : (item.tone ?? 'fg'))],
+  segs: [seg(words, ui.state.armed === item.key ? 'warn' : (item.tone ?? 'fg'))],
+  flex: 'end',
 })
 
-const menuLines = (ui: Ui, one: Menu): Line[] => [
+const menuLines = (ui: Ui, one: Menu, width: number): Line[] => [
   { cells: [{ segs: [seg(`  ╭ ${one.title}`, 'dim')], flex: 'end' }] },
-  ...one.items.map((item): Line => ({
-    cells: [
-      { segs: [seg('  │ ', 'dim')] },
-      { ...itemCell(ui, item) },
-      ...(item.hint === undefined ? [] : [{ segs: [seg(`  ${item.hint}`, 'dim')], flex: 'end' as const }]),
-    ],
-  })),
+  ...(one.note?.() ?? []).map((part): Line => ({ cells: [{ segs: [seg('  │ ', 'dim'), part], flex: 'end' }] })),
+  ...one.items.flatMap((item): Line[] => {
+    const isArmed = ui.state.armed === item.key
+    const words = questionOf(ui, item)
+    // Numa coluna estreita a pergunta desce, inteira, para as linhas de baixo.
+    const isLong = isArmed && words.length + 6 > width
+
+    return [
+      {
+        cells: [
+          { segs: [seg('  │ ', 'dim')] },
+          itemCell(ui, item, isLong ? item.label : words),
+          ...(item.hint === undefined || isArmed ? [] : [{ segs: [seg(`  ${item.hint}`, 'dim')], flex: 'end' as const }]),
+        ],
+      },
+      ...(isLong ? wrapText(words, Math.max(12, width - 8)).map((part): Line => ({ cells: [{ segs: [seg('  │     ', 'dim'), seg(part, 'warn')] }] })) : []),
+    ]
+  }),
   { cells: [{ segs: [seg('  ╰ h fecha', 'dim')] }] },
 ]
 
@@ -227,7 +266,7 @@ export const fieldLines = (ui: Ui, one: Field): Line[] => {
 }
 
 /** As linhas da aba com o menu ou o campo aberto embaixo da linha dele. */
-export const withOpen = (ui: Ui, lines: readonly Line[]): Line[] => {
+export const withOpen = (ui: Ui, lines: readonly Line[], width: number): Line[] => {
   const menu = ui.menu()
   const field = ui.field()
   const at = menu?.at ?? field?.at
@@ -235,7 +274,7 @@ export const withOpen = (ui: Ui, lines: readonly Line[]): Line[] => {
   // Uma tela que já traz o campo, aberto ou pausado, não o recebe de novo.
   const hasField = lines.some(line => line.field !== undefined || line.cells.some(one => one.key === `field:${field?.id}`))
   if (at === undefined || hasField) return [...lines]
-  const extra = menu !== undefined ? menuLines(ui, menu) : field !== undefined ? fieldLines(ui, field) : []
+  const extra = menu !== undefined ? menuLines(ui, menu, width) : field !== undefined ? fieldLines(ui, field) : []
   const owner = lines.findIndex(line => [...line.cells, ...(line.right ?? [])].some(one => one.key === at))
 
   return owner === -1 ? [...extra, BLANK, ...lines] : [...lines.slice(0, owner + 1), ...extra, ...lines.slice(owner + 1)]

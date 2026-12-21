@@ -8,9 +8,10 @@ import { createDiffs } from './diff/state.ts'
 import { diffLines, diffText } from './diff/view.ts'
 import { createFiles } from './files/state.ts'
 import { filesLines, previewLines } from './files/view.ts'
-import { createBranches } from './git/branches.ts'
-import { createRepo, createWork } from './git/state.ts'
-import { commitLines, gitDetail, gitLines } from './git/view.ts'
+import { commitLines } from './git/commits.ts'
+import { createRepo } from './git/parts.ts'
+import { createGitTab } from './git/tab.ts'
+import { GIT_SUBS } from './git/subs.ts'
 import { createHelix } from './helix.ts'
 import type { Host } from './host.ts'
 import { ICON } from './icons.ts'
@@ -26,7 +27,7 @@ import { projectDetail, projectLines } from './project/view.ts'
 import { REFRESH_MS } from './repo.ts'
 import { createSpecs } from './spec/state.ts'
 import { specDetail, specLines } from './spec/view.ts'
-import { TABS, TAB_KEYS, TWO_COLUMNS, commonKey, keyName, tabKey } from './tabs.ts'
+import { SPEC_SUBS, TABS, TAB_KEYS, TWO_COLUMNS, commonKey, keyName, tabKey } from './tabs.ts'
 import type { KeyDef } from './tabs.ts'
 import type { Overview, Tab } from './types.ts'
 
@@ -37,22 +38,24 @@ export const createStudio = (host: Host, screen: Screen) => {
   const prefs = createPrefs(host)
   const ui = createUi(host, { tab: TABS.some(one => one.tab === prefs.tab()) ? prefs.tab() : 'files' })
   const win = createWindow(host, screen, ui, prefs)
+  ui.bindFocus(win.focused)
   const core = createCore(host, ui, win.wide)
   const agent = createAgent(core, win.toPrompt)
   const helix = createHelix(core)
   const { repo, load } = createRepo(core)
   const specs = createSpecs(core, repo, agent, helix, win.isOpen)
-  const work = createWork(core, repo, agent, helix, specs.about)
-  const branches = createBranches(core, repo, work)
-  specs.bindBranches(branches)
+  const git = createGitTab(core, repo, agent, helix, specs.goals, GIT_SUBS)
+  specs.bindBranches(git.branches)
   const files = createFiles(core, repo, agent, helix)
-  const diffs = createDiffs(core, repo, agent, helix, work.file)
+  const diffs = createDiffs(core, repo, agent, helix, git.file)
+  git.bindDiff(diffs.shown)
   const [overview, setOverview] = createSignal<Overview | undefined>()
   /** O tamanho do desenho, dito por ele. */
   const [size, setSize] = createSignal({ width: 80, height: 24 })
 
   core.onRefresh(load, 'first')
   core.onRefresh(diffs.reload)
+  core.onRefresh(git.reload)
   let overviewAt = 0
   const readOverview = async () => {
     overviewAt = host.clock.now()
@@ -82,9 +85,14 @@ export const createStudio = (host: Host, screen: Screen) => {
       back: diffs.back,
     },
     git: {
-      lines: at => gitLines({ repo, work, branches, ui, helix, home }, at),
-      detail: () => gitDetail(repo, diffs.shown()),
-      actions: { ...work.actions, ...branches.actions },
+      lines: at => git.current().lines(at),
+      detail: at => git.current().detail?.(at) ?? [],
+      reading: () => git.current().reading?.() === true,
+      get actions() {
+        return git.current().actions
+      },
+      back: () => git.current().back?.(),
+      locked: () => git.current().locked?.() ?? '',
     },
     spec: {
       lines: at => specLines(specParts(), at),
@@ -96,7 +104,7 @@ export const createStudio = (host: Host, screen: Screen) => {
     },
     project: {
       lines: at => projectLines(overview(), home, at),
-      detail: at => projectDetail(overview(), commitLines(repo), at.width),
+      detail: at => projectDetail(overview(), commitLines(repo.commits), at.width),
       actions: {},
     },
   }
@@ -120,11 +128,11 @@ export const createStudio = (host: Host, screen: Screen) => {
   }
   const lines = createMemo(() => {
     const on: DrawContext = { width: listWidth(), wide: win.wide() }
-    if (ui.state.help) return helpLines(ui.state.tab, screen.chord())
+    if (ui.state.help) return helpLines(ui.state.tab, screen.chord(), on.width)
     const room = Math.max(1, listHeight() - 3)
 
     return safely(on.width, () =>
-      withOpen(ui, area().lines(on)).map(line => (line.field === undefined ? line : { ...line, field: { rows: Math.min(line.field.rows, room) } })),
+      withOpen(ui, area().lines(on), on.width).map(line => (line.field === undefined ? line : { ...line, field: { rows: Math.min(line.field.rows, room) } })),
     )
   })
   const detail = createMemo(() =>
@@ -199,14 +207,24 @@ export const createStudio = (host: Host, screen: Screen) => {
   const page = (by: 1 | -1) => (win.wide() && !ui.state.help ? scrollDetail(by * (detailHeight() - 1)) : scroll(by * (listHeight() - 1)))
   const openHere = () => (ui.state.help ? undefined : stops().find(stop => stop.key === cursor())?.press())
 
+  const stepSub = (by: 1 | -1) =>
+    ui.state.tab === 'spec' ? specs.stepSub(by) : ui.state.tab === 'git' ? guarded(() => git.stepSub(by)) : undefined
+  /** As sub-abas da aba à mostra. */
+  const subs = () =>
+    ui.state.help ? []
+    : ui.state.tab === 'spec' && specs.project.isProject
+      ? SPEC_SUBS.map(({ sub, label }) => ({ label, isOn: ui.state.specSub === sub, press: () => specs.setSub(sub) }))
+    : ui.state.tab === 'git' && repo.isRepo ? git.subs().map(one => ({ ...one, press: () => guarded(one.press) }))
+    : []
+
   const COMMON: Readonly<Record<string, () => unknown>> = {
     down: () => move(1),
     up: () => move(-1),
     open: openHere,
     back: () => back()?.(),
     ends: () => (isReading() ? ui.setTop(top => (top === 0 ? Math.max(0, total() - listHeight()) : 0)) : ui.moveTo(ends(stops(), cursor()))),
-    'sub-prev': () => (ui.state.tab === 'spec' ? specs.stepSub(-1) : undefined),
-    'sub-next': () => (ui.state.tab === 'spec' ? specs.stepSub(1) : undefined),
+    'sub-prev': () => stepSub(-1),
+    'sub-next': () => stepSub(1),
     'page-down': () => page(1),
     'page-up': () => page(-1),
     workbench: win.toggleWorkbench,
@@ -255,6 +273,7 @@ export const createStudio = (host: Host, screen: Screen) => {
     on(host.session.cwd, () => {
       files.restart()
       diffs.restart()
+      git.restart()
       specs.restart()
       ui.reset()
       void refreshAll()
@@ -266,7 +285,7 @@ export const createStudio = (host: Host, screen: Screen) => {
   })
 
   return {
-    host, ui, win, screen, repo, specs, lines, detail, cursor, hints, setTab, press, click, back, scroll, scrollDetail,
+    host, ui, win, screen, repo, specs, lines, detail, cursor, hints, subs, setTab, press, click, back, scroll, scrollDetail,
     refreshAll, readOverview, setSize, isSplit, listWidth, detailWidth, listHeight, detailHeight, total,
     stop: () => {
       timer.cancel()

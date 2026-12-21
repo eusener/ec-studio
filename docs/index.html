@@ -549,7 +549,7 @@
         <div class="card">
           <div class="tab-num t-git">3 · Git</div>
           <h3>Git Studio &amp; Worktrees</h3>
-          <p>Stage/unstage, commit com IA consciente da change OpenSpec, merge (<code>--no-ff</code>, <code>--squash</code>, <code>--ff-only</code>), rebase, troca/criação/remoção segura de branches, stash, conflitos e worktrees.</p>
+          <p>Stage/unstage, commit com IA consciente da change OpenSpec, merge com previsão de conflitos, rebase, cherry-pick, reverter e emendar, branches locais e remotas, limpeza das mescladas, stash, conflitos com o agente, histórico e blame, tags, clone e worktrees.</p>
         </div>
         <div class="card">
           <div class="tab-num t-spec">4 · Spc</div>
@@ -697,24 +697,24 @@
       { cat: 'files', title: "Filtra a pasta atual; vazio limpa", keys: ["f"] },
       { cat: 'files', title: "Abre no Helix", keys: ["e"] },
       { cat: 'files', title: "Põe no prompt a referência do arquivo, ou o pedido de revisão do diff", keys: ["y","@"] },
-      { cat: 'git', title: "Descarta as alterações do arquivo (dois toques)", keys: ["x"] },
-      { cat: 'git', title: "Continua o merge, rebase ou cherry-pick parado", keys: ["o"] },
+      { cat: 'git', title: "Descarta as alterações do arquivo, ou apaga um arquivo novo (dois toques)", keys: ["x"] },
+      { cat: 'git', title: "Continua o merge, rebase, cherry-pick ou revert parado; num merge, com a mensagem escrita durante ele", keys: ["o"] },
       { cat: 'git', title: "Aborta a operação, ou remove a worktree do cursor (dois toques)", keys: ["z"] },
       { cat: 'git', title: "Faz o commit; sem mensagem, gera uma para revisar", keys: ["c"] },
       { cat: 'git', title: "Edita a mensagem do commit", keys: ["i"] },
-      { cat: 'git', title: "Gera a mensagem com o modelo atual", keys: ["m"] },
+      { cat: 'git', title: "Gera a mensagem com o modelo atual; com um merge à espera, a do merge", keys: ["m"] },
       { cat: 'git', title: "Põe tudo em stage", keys: ["a"] },
       { cat: 'git', title: "Tira tudo do stage", keys: ["u"] },
       { cat: 'git', title: "Push, criando o upstream quando falta", keys: ["s"] },
       { cat: 'git', title: "Fetch", keys: ["t"] },
       { cat: 'git', title: "Pull", keys: ["p"] },
-      { cat: 'git', title: "Guarda no stash; com a árvore limpa, restaura", keys: ["w"] },
+      { cat: 'git', title: "Guarda no stash; com a árvore limpa, traz de volta o mais recente", keys: ["w"] },
       { cat: 'git', title: "Nova branch; na seção Worktrees, nova worktree", keys: ["n"] },
       { cat: 'git', title: "Troca de branch, local ou remota", keys: ["b"] },
-      { cat: 'git', title: "Opções da branch: merge, --no-ff, --squash, --ff-only, rebase", keys: ["v"] },
-      { cat: 'git', title: "Deleta a branch do cursor (dois toques)", keys: ["d"] },
+      { cat: 'git', title: "Numa branch: merge, rebase e cherry-pick, com a previsão de conflitos; num arquivo: histórico e blame", keys: ["v"] },
+      { cat: 'git', title: "Deleta a branch do cursor; numa remota, apaga no remoto (dois toques)", keys: ["d"] },
       { cat: 'git', title: "Abre no Helix", keys: ["e"] },
-      { cat: 'git', title: "Pede ao agente a revisão do diff, ou a resolução do conflito", keys: ["y","@"] },
+      { cat: 'git', title: "Num arquivo, pede ao agente a revisão ou a resolução do conflito; fora deles, numa operação parada, resolver tudo ou revisar o merge", keys: ["y","@"] },
       { cat: 'spec', title: "Edição rápida do documento", keys: ["i"] },
       { cat: 'spec', title: "Abre o documento no Helix", keys: ["e"] },
       { cat: 'spec', title: "Pede ao agente para reconciliar os artefatos com o que você editou", keys: ["s"] },

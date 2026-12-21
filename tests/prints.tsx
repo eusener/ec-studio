@@ -61,6 +61,8 @@ const repo = makeRepo({
   'openspec/changes/agendar-envio/proposal.md': '# Proposal\n',
 })
 const { dir } = repo
+// As datas das imagens saem em português.
+process.env.LC_ALL = 'pt_BR.UTF-8'
 process.env.HOME = dirname(dir)
 git(dir, 'branch', 'feat/exportar-csv')
 git(dir, 'branch', 'fix/acentos')

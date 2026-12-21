@@ -1,54 +1,22 @@
 // tests/harness.tsx: roda o plugin inteiro contra um OpenCode simulado, num repositório git real,
 // e o dirige por teclas, cliques e texto, lendo a tela como a pessoa a lê.
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 
 import { testRender } from '@opentui/solid'
 import { Show, createSignal } from 'solid-js'
 import { createStore, produce } from 'solid-js/store'
 
 import plugin from '../src/tui.tsx'
+import { git, makeRepo, put, sandbox } from './git-repo.ts'
 
-process.env.GIT_CONFIG_GLOBAL = '/dev/null'
-process.env.GIT_CONFIG_SYSTEM = '/dev/null'
+export { git, makeRepo, put }
 
 // Nada dos testes sai para as pastas de quem os roda.
-const sandbox = mkdtempSync(join(tmpdir(), 'ec-studio-env-'))
-process.once('exit', () => rmSync(sandbox, { recursive: true, force: true }))
 export const dirs = { config: join(sandbox, 'config'), state: join(sandbox, 'state'), runtime: join(sandbox, 'run') }
-process.env.HOME = sandbox
 process.env.XDG_CONFIG_HOME = dirs.config
 process.env.XDG_STATE_HOME = dirs.state
 process.env.XDG_RUNTIME_DIR = dirs.runtime
 delete process.env.HERDR_PANE_ID
-
-export const git = (dir: string, ...args: string[]): string =>
-  execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trimEnd()
-
-/** Um repositório com um commit e os arquivos dados. */
-export const makeRepo = (files: Record<string, string> = { 'a.ts': 'um\n' }): { dir: string; remove: () => void } => {
-  const top = mkdtempSync(join(tmpdir(), 'ec-studio-'))
-  const dir = join(top, 'app')
-  mkdirSync(dir)
-  git(dir, 'init', '-q', '-b', 'main')
-  git(dir, 'config', 'user.email', 'teste@exemplo.invalid')
-  git(dir, 'config', 'user.name', 'Teste')
-  git(dir, 'config', 'commit.gpgsign', 'false')
-  put(dir, files)
-  git(dir, 'add', '-A')
-  git(dir, 'commit', '-qm', 'inicial')
-
-  return { dir, remove: () => rmSync(top, { recursive: true, force: true }) }
-}
-
-export const put = (dir: string, files: Record<string, string>): void => {
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(dir, path)), { recursive: true })
-    writeFileSync(join(dir, path), text)
-  }
-}
 
 type Command = { id?: string; bind?: string | false; enabled?: boolean | (() => boolean); slash?: { name: string; aliases?: string[] }; run: (input?: string) => unknown }
 type Layer = { mode?: string; priority?: number; enabled?: boolean | (() => boolean); commands?: Command[] }
@@ -68,6 +36,8 @@ export type StartOptions = {
   noPrompt?: boolean
   draft?: string
   reply?: string
+  /** Um OpenCode que não gera texto para plugins. */
+  noGenerate?: boolean
   theme?: unknown
   mode?: 'dark' | 'light'
 }
@@ -81,6 +51,8 @@ export const start = async (opts: StartOptions) => {
   const toasts: string[] = []
   const alerts: { title: string; message: string }[] = []
   const sent: { sessionID: string; text: string }[] = []
+  /** As sessões que o plugin criou. */
+  const created: unknown[] = []
   const answers: unknown[] = []
   const dispatched: string[] = []
   const saved: Record<string, any> = opts.saved ?? {}
@@ -134,7 +106,7 @@ export const start = async (opts: StartOptions) => {
     },
     client: {
       session: {
-        create: async () => ({ id: 'nova' }),
+        create: async (input: any) => (created.push(input), { id: 'nova' }),
         prompt: async (input: any) => {
           sent.push({ sessionID: input.sessionID, text: input.text })
 
@@ -142,7 +114,7 @@ export const start = async (opts: StartOptions) => {
         },
         delete: async () => undefined,
       },
-      generate: { text: async (input: any) => (sent.push({ sessionID: 'generate', text: input.prompt }), { text: opts.reply ?? '' }) },
+      ...(opts.noGenerate === true ? {} : { generate: { text: async (input: any) => (sent.push({ sessionID: 'generate', text: input.prompt }), { text: opts.reply ?? '' }) } }),
     },
     data: {
       on: (type: string, run: () => void) => {
@@ -331,6 +303,7 @@ export const start = async (opts: StartOptions) => {
     const command = commands().find(one => one.bind === name)
     if (command === undefined) {
       if (name === 'return') screen.mockInput.pressEnter()
+      else if (name === 'backspace') screen.mockInput.pressBackspace()
       else screen.mockInput.pressKey(name)
       await pause()
 
@@ -343,7 +316,7 @@ export const start = async (opts: StartOptions) => {
   }
 
   return {
-    screen, context, slots, input, toasts, alerts, sent, answers, dispatched, saved, prompt, events,
+    screen, context, slots, input, toasts, alerts, sent, created, answers, dispatched, saved, prompt, events,
     frame, until, key, pause, setRoute, setPanel, setFocused, setTerminal, setTheme, setDock, setUnknown, terminal, route, panel, focused, full,
     /** A cor de um texto da tela, como `#rrggbb`. */
     colorOf: async (text: string, which: 'fg' | 'bg' = 'fg'): Promise<string | undefined> => {

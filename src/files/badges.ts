@@ -1,5 +1,5 @@
 // files/badges.ts: o estado git de um arquivo, e o pior entre os arquivos de uma pasta.
-import { isConflict } from '../git.ts'
+import { isConflict } from '../git/commands.ts'
 import type { Change } from '../types.ts'
 import type { ToneName } from '../ui-kit.ts'
 

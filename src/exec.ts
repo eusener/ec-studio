@@ -6,22 +6,33 @@ import { dirname } from 'node:path'
 
 import type { System } from './host.ts'
 
-export type Ran = { exitCode: number; stdout: string; stderr: string }
+export type Ran = {
+  exitCode: number
+  stdout: string
+  stderr: string
+  /** Passou do limite de tempo e foi parado. */
+  isLate?: boolean
+}
 
 /** Programa ausente: -1 daqui, 127 de um shell. */
 export const isMissing = (ran: Ran): boolean => ran.exitCode === -1 || ran.exitCode === 127
 
-const run: System['process']['run'] = (argv, cwd, timeoutMs = 20_000) =>
+const run: System['process']['run'] = (argv, cwd, timeoutMs = 20_000, env) =>
   new Promise(resolve => {
     const [cmd = '', ...args] = argv
 
     execFile(
       cmd,
       args,
-      { cwd: cwd || undefined, timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, encoding: 'utf8' },
+      { cwd: cwd || undefined, timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, encoding: 'utf8', ...(env === undefined ? {} : { env: { ...process.env, ...env } }) },
       (error, stdout, stderr) => {
         if (error === null) {
           resolve({ exitCode: 0, stdout, stderr })
+
+          return
+        }
+        if (error.killed === true && typeof error.code !== 'string') {
+          resolve({ exitCode: 1, stdout, stderr: `sem resposta em ${timeoutMs / 1000} s`, isLate: true })
 
           return
         }

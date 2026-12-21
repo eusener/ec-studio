@@ -42,6 +42,8 @@ export type KeyDef = {
   /** A primeira é a que os textos mostram; as outras são sinônimos. */
   readonly keys: readonly string[]
   readonly label: string
+  /** O que a ajuda diz, quando o rótulo não basta. */
+  readonly help?: string
 }
 
 export const COMMON_KEYS: readonly KeyDef[] = [
@@ -74,22 +76,22 @@ export const TAB_KEYS: Readonly<Record<Tab, readonly KeyDef[]>> = {
   git: [
     { id: 'discard', keys: ['x'], label: 'descartar' },
     { id: 'continue', keys: ['o'], label: 'continuar' },
-    { id: 'abort', keys: ['z'], label: 'abortar/remover' },
+    { id: 'abort', keys: ['z'], label: 'abortar/remover', help: 'aborta a operação, ou remove a worktree do cursor' },
     { id: 'commit', keys: ['c'], label: 'commit' },
     { id: 'message', keys: ['i'], label: 'mensagem' },
-    { id: 'generate', keys: ['m'], label: 'gerar' },
+    { id: 'generate', keys: ['m'], label: 'gerar', help: 'gera a mensagem do commit; com um merge à espera, a do merge' },
     { id: 'stage-all', keys: ['a'], label: 'stage' },
     { id: 'unstage-all', keys: ['u'], label: 'unstage' },
     { id: 'push', keys: ['s'], label: 'push' },
     { id: 'fetch', keys: ['t'], label: 'fetch' },
     { id: 'pull', keys: ['p'], label: 'pull' },
     { id: 'stash', keys: ['w'], label: 'stash' },
-    { id: 'new', keys: ['n'], label: 'nova branch' },
+    { id: 'new', keys: ['n'], label: 'nova branch', help: 'nova branch; nas Worktrees, nova worktree' },
     { id: 'switch', keys: ['b'], label: 'trocar' },
-    { id: 'merge', keys: ['v'], label: 'merge/rebase' },
-    { id: 'delete', keys: ['d'], label: 'deletar branch' },
+    { id: 'merge', keys: ['v'], label: 'merge/rebase', help: 'num branch: merge, rebase e cherry-pick; num arquivo: histórico e blame' },
+    { id: 'delete', keys: ['d'], label: 'deletar branch', help: 'deleta o branch do cursor; num remoto, apaga lá' },
     { id: 'helix', keys: ['e'], label: 'helix' },
-    { id: 'agent', keys: ['y', '@'], label: 'agente' },
+    { id: 'agent', keys: ['y', '@'], label: 'agente', help: 'num arquivo: pede a revisão ou a resolução; fora deles, numa operação: resolver tudo ou revisar o merge' },
   ],
   spec: [
     { id: 'edit', keys: ['i'], label: 'editar' },

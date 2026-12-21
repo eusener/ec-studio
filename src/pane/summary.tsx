@@ -2,7 +2,7 @@
 // recolhido e a linha de status.
 import { For, Show, createMemo } from 'solid-js'
 
-import { isConflict } from '../git.ts'
+import { isConflict } from '../git/commands.ts'
 import { ICON } from '../icons.ts'
 import type { Studio } from '../studio.ts'
 import type { Tab } from '../types.ts'

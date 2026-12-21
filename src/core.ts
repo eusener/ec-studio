@@ -4,7 +4,7 @@ import type { Host, Variant } from './host.ts'
 import { ICON } from './icons.ts'
 import type { Line } from './pane/lines.ts'
 import type { Ui } from './pane/ui.ts'
-import { firstLine } from './paths.ts'
+import { errorLine } from './paths.ts'
 
 export type DrawContext = { width: number; wide: boolean }
 
@@ -57,6 +57,8 @@ export const createCore = (host: Host, ui: Ui, wide: () => boolean) => {
   const loaders: (() => Promise<void>)[] = []
   /** O que tem relógio próprio, e só entra numa atualização pedida. */
   const paced: (() => Promise<void>)[] = []
+  /** Os trabalhos em andamento; a linha à mostra é a do último. */
+  const working: string[] = []
   let isAsked = false
   const notify = (message: string, variant: Variant = 'info') => host.toast(message, variant)
 
@@ -87,13 +89,15 @@ export const createCore = (host: Host, ui: Ui, wide: () => boolean) => {
 
     /** Mostra a linha do trabalho, faz, e relê o estado. */
     busy: async (line: string, action: () => Promise<unknown>): Promise<void> => {
+      working.push(line)
       ui.set({ busy: line })
       try {
         await action()
       } catch (error) {
         notify(`${ICON.warn} ${String(error)}`, 'error')
       } finally {
-        ui.set({ busy: '' })
+        working.splice(working.lastIndexOf(line), 1)
+        ui.set({ busy: working.at(-1) ?? '' })
         await refresh()
       }
     },
@@ -101,7 +105,7 @@ export const createCore = (host: Host, ui: Ui, wide: () => boolean) => {
     /** Verdadeiro, com o aviso, quando o comando falhou. */
     fail: (what: string, ran: Ran): boolean => {
       if (ran.exitCode === 0) return false
-      notify(`${ICON.warn} ${what}: ${firstLine(ran.stderr || ran.stdout) || `saiu com ${ran.exitCode}`}`, 'error')
+      notify(`${ICON.warn} ${what}: ${errorLine(ran.stderr) || errorLine(ran.stdout) || `saiu com ${ran.exitCode}`}`, 'error')
 
       return true
     },

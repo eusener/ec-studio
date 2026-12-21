@@ -9,6 +9,8 @@ import type { Activity, Review, SpecChange, SpecTask } from '../types.ts'
 export const RUNNING_MS = 5 * 60 * 1000
 export const MAX_OPEN_QUESTIONS = 4
 
+/** A change que um branch `feat/<change>` nomeia, ou vazio. */
+export const changeOfBranch = (branch: string): string => (/^feat\/(.+)$/.exec(branch)?.[1] ?? '').trim()
 export const stripDate = (name: string): string => name.replace(/^\d{4}-\d{2}-\d{2}-/, '')
 
 /** Por que um comando não respondeu, com a primeira linha do que ele disse. */
@@ -86,6 +88,23 @@ export const parseAlerts = (text: string): { alerts: string[]; bad: string[] } =
   })
 
   return { alerts: good, bad }
+}
+
+/** O primeiro parágrafo embaixo de um dos títulos `## `, numa linha só. */
+export const sectionText = (text: string, headings: readonly string[]): string => {
+  const lines = text.split(/\r?\n/)
+  const at = lines.findIndex(line => headings.some(heading => line.trim().toLowerCase() === `## ${heading}`.toLowerCase()))
+  if (at === -1) return ''
+  const after = lines.slice(at + 1)
+  const start = after.findIndex(line => line.trim() !== '')
+  const paragraph: string[] = []
+
+  for (const line of after.slice(Math.max(start, 0))) {
+    if (line.trim() === '' || line.startsWith('#')) break
+    paragraph.push(line.trim())
+  }
+
+  return paragraph.join(' ')
 }
 
 /** A linha do objetivo do INTENT.md, ou o título dele. */

@@ -1,7 +1,7 @@
 // diff/view.ts: a lista de arquivos mudados e o diff colorido de um deles.
 import type { DrawContext } from '../core.ts'
 import { matches } from '../files/state.ts'
-import { isConflict } from '../git.ts'
+import { isConflict } from '../git/commands.ts'
 import { ICON } from '../icons.ts'
 import { bold, button, cell, filterLine, seg, textLine, warning } from '../pane/lines.ts'
 import type { Line } from '../pane/lines.ts'

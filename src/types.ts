@@ -21,16 +21,19 @@ export type Worktree = {
   branch: string
   isCurrent: boolean
   isMain: boolean
+  /** Com mudanças ou arquivos não rastreados. */
+  isDirty: boolean
 }
 
 export type Entry = { name: string; isDir: boolean }
 
 export type Operation = '' | 'merge' | 'rebase' | 'cherry-pick' | 'revert'
 
-export type MergeMode = 'default' | 'no-ff' | 'squash' | 'ff-only'
+export type MergeMode = 'default' | 'no-ff' | 'squash' | 'ff-only' | 'no-commit'
 
 export type StashEntry = {
   ref: string
+  hash: string
   message: string
 }
 
@@ -39,6 +42,11 @@ export type CommitEntry = {
   age: string
   subject: string
 }
+
+export type TagEntry = { name: string; age: string }
+
+/** Um branch que a limpeza oferece apagar, e por quê. */
+export type CleanupEntry = { branch: string; reason: string }
 
 export type Repo = {
   root: string
@@ -51,10 +59,24 @@ export type Repo = {
   /** Os caminhos que o git ignora; uma pasta termina em `/`. */
   ignored: string[]
   worktrees: Worktree[]
+  /** Os outros branches locais, e os remotos sem um local do mesmo nome, do mais recente. */
   branches: string[]
+  remotes: string[]
   mergedBranches: string[]
-  stashes: number
+  /** Os locais cujo upstream não existe mais no remoto. */
+  gone: string[]
+  /** O branch principal; vazio quando não dá para dizer qual é. */
+  mainBranch: string
+  remoteNames: string[]
+  upstream: string
+  upstreamRemote: string
+  stashes: StashEntry[]
   commits: CommitEntry[]
+  /** Os hashes dos commits à mostra que o upstream ainda não tem. */
+  unpushed: string[]
+  tags: TagEntry[]
+  /** O commit do HEAD. */
+  head: string
   operation: Operation
   gitError: '' | 'missing' | 'not-repo'
   /** Contra o que os diffs comparam: HEAD, ou a árvore vazia antes do primeiro commit. */

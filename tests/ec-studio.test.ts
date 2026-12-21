@@ -36,9 +36,9 @@ import {
   stashPush,
   switchBranch,
   trackBranch,
-} from '../src/git.ts'
+} from '../src/git/commands.ts'
 import type { Ran } from '../src/exec.ts'
-import type { Git } from '../src/git.ts'
+import type { Git } from '../src/git/commands.ts'
 import { age, languages, shortRemote, summary } from '../src/project.ts'
 import { cursorOf, ends, step } from '../src/pane/lines.ts'
 import { readPreview } from '../src/repo.ts'
@@ -117,8 +117,8 @@ describe('ec-studio git, branches, worktrees, stash and previews', () => {
     const commits = parseCommits('abc1234\t2h\tfeat(studio): unifica plugins\n')
     assert.deepEqual(commits, [{ hash: 'abc1234', age: '2h', subject: 'feat(studio): unifica plugins' }])
 
-    const stashes = parseStashes('stash@{0}\tWIP on main\n')
-    assert.deepEqual(stashes, [{ ref: 'stash@{0}', message: 'WIP on main' }])
+    const stashes = parseStashes('abc\tWIP on main\n')
+    assert.deepEqual(stashes, [{ ref: 'stash@{0}', hash: 'abc', message: 'WIP on main' }])
 
     const fakeGit: Git = async () => ok('.git/MERGE_HEAD\n.git/rebase-merge\n.git/rebase-apply\n.git/CHERRY_PICK_HEAD\n.git/REVERT_HEAD\n')
     assert.equal(await readOperation(fakeGit, async p => p.endsWith('MERGE_HEAD'), '/repo'), 'merge')
@@ -132,7 +132,7 @@ describe('ec-studio git, branches, worktrees, stash and previews', () => {
       return ok()
     }
 
-    await push(fakeGit, { hasUpstream: false, branch: 'feat' })
+    await push(fakeGit, { hasUpstream: false, branch: 'feat', remote: 'origin' })
     await merge(fakeGit, 'dev', 'no-ff')
     await merge(fakeGit, 'dev', 'squash')
     await merge(fakeGit, 'dev', 'ff-only')
@@ -140,12 +140,12 @@ describe('ec-studio git, branches, worktrees, stash and previews', () => {
     await proceed(fakeGit, 'rebase')
     await skip(fakeGit, 'rebase')
     await switchBranch(fakeGit, 'dev')
-    await trackBranch(fakeGit, 'origin/dev')
+    await trackBranch(fakeGit, 'origin/dev', ['origin'])
     await keepSide(fakeGit, { path: 'x.ts', x: 'D', y: 'U', added: 0, removed: 0 }, 'ours')
     const created = await createBranch(fakeGit, 'feat/spec')
     const renamed = await renameBranch(fakeGit, 'old', 'new')
-    const wt = await addWorktree(fakeGit, { main: '/repo', branch: 'feat/wt' })
-    await stashPush(fakeGit, 'wip')
+    const wt = await addWorktree(fakeGit, async () => false, { main: '/repo', branch: 'feat/wt' })
+    await stashPush(fakeGit)
     await stashPop(fakeGit, 'stash@{0}')
     await stashApply(fakeGit, 'stash@{0}')
     await stashDrop(fakeGit, 'stash@{0}')
@@ -169,12 +169,12 @@ describe('ec-studio git, branches, worktrees, stash and previews', () => {
     assert.equal((await deleteBranch(unmergedGit, 'wip', false)).kind, 'unmerged')
     assert.equal((await deleteBranch(unmergedGit, 'wip', true)).kind, 'done')
 
-    const prompt = buildPrompt('1 file changed', '+ok', 'login-oauth (Entregar OAuth)')
-    assert.ok(prompt.includes('Change OpenSpec ativa: login-oauth'))
+    const prompt = buildPrompt('1 file changed', '+ok', { name: 'login-oauth', goal: 'Entregar OAuth' })
+    assert.ok(prompt.includes('Change do OpenSpec: login-oauth\nObjetivo da change: Entregar OAuth'))
     assert.equal(cleanMessage('```\nfeat: ok\nCo-Authored-By: X\n```'), 'feat: ok')
 
-    const all = parseAllBranches('refs/heads/main\tmain\nrefs/heads/dev\tdev\nrefs/remotes/origin/HEAD\torigin/HEAD\nrefs/remotes/origin/dev\torigin/dev', 'main')
-    assert.deepEqual(all, { local: ['dev'], remote: ['origin/dev'] })
+    const all = parseAllBranches('refs/heads/main\nrefs/heads/dev\nrefs/remotes/origin/HEAD\nrefs/remotes/origin/dev\nrefs/remotes/origin/x/y', 'main', ['origin'])
+    assert.deepEqual(all, { local: ['dev'], remote: ['origin/x/y'] })
   })
 
   it('reads text and binary file previews safely', async () => {

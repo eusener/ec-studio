@@ -2,7 +2,7 @@
 import { warning } from '../pane/lines.ts'
 import { BLANK, bold, cell, paragraph, seg, textLine, title } from '../pane/lines.ts'
 import type { Line, Seg } from '../pane/lines.ts'
-import { aheadBehind } from '../git/view.ts'
+import { aheadBehind } from '../git/tab.ts'
 import { ICON } from '../icons.ts'
 import type { Overview } from '../types.ts'
 import { homePath } from '../ui-kit.ts'

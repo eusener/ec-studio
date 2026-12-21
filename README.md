@@ -106,24 +106,26 @@ Os números `1` a `5` trocam de aba.
 
 | Tecla | Ação |
 | --- | --- |
-| `x` | Descarta as alterações do arquivo (dois toques) |
-| `o` | Continua o merge, rebase ou cherry-pick parado |
+| `x` | Descarta as alterações do arquivo, ou apaga um arquivo novo (dois toques) |
+| `o` | Continua o merge, rebase, cherry-pick ou revert parado; num merge, com a mensagem escrita durante ele |
 | `z` | Aborta a operação, ou remove a worktree do cursor (dois toques) |
 | `c` | Faz o commit; sem mensagem, gera uma para revisar |
 | `i` | Edita a mensagem do commit |
-| `m` | Gera a mensagem com o modelo atual |
+| `m` | Gera a mensagem com o modelo atual; com um merge à espera, a do merge |
 | `a` | Põe tudo em stage |
 | `u` | Tira tudo do stage |
 | `s` | Push, criando o upstream quando falta |
 | `t` | Fetch |
 | `p` | Pull |
-| `w` | Guarda no stash; com a árvore limpa, restaura |
+| `w` | Guarda no stash; com a árvore limpa, traz de volta o mais recente |
 | `n` | Nova branch; na seção Worktrees, nova worktree |
 | `b` | Troca de branch, local ou remota |
-| `v` | Opções da branch: merge, `--no-ff`, `--squash`, `--ff-only`, rebase |
-| `d` | Deleta a branch do cursor (dois toques) |
+| `v` | Numa branch: merge (`--no-ff`, `--squash`, `--ff-only`, `--no-commit`), rebase e cherry-pick, com a previsão de conflitos; num arquivo: histórico e blame |
+| `d` | Deleta a branch do cursor; numa remota, apaga no remoto (dois toques) |
 | `e` | Abre no Helix |
-| `y` `@` | Pede ao agente a revisão do diff, ou a resolução do conflito |
+| `y` `@` | Num arquivo, pede ao agente a revisão ou a resolução do conflito; fora deles, numa operação parada, resolver tudo ou revisar o merge |
+
+`l` ou Enter aciona a linha: põe e tira do stage, troca de branch, abre o menu de um commit (reverter, emendar) e os botões de stash, tags, upstream, limpar mescladas e clonar. Clonar por `dono/repo` precisa do `gh`. `[` e `]` trocam de sub-aba quando a versão tem mais de uma.
 
 #### Specs
 
