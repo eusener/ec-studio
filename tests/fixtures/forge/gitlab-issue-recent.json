@@ -1,0 +1,20 @@
+{
+ "argv": [
+  "glab",
+  "issue",
+  "list",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "-O",
+  "json",
+  "--author",
+  "pessoa",
+  "--created-after",
+  "-10m",
+  "--per-page",
+  "50"
+ ],
+ "exitCode": 0,
+ "stdout": "[{\"id\":100,\"iid\":4,\"external_id\":\"\",\"state\":\"opened\",\"description\":\"Outra\",\"health_status\":\"\",\"author\":{\"id\":2,\"state\":\"active\",\"web_url\":\"https://gitlab.com/pessoa\",\"name\":\"Pessoa de Teste\",\"avatar_url\":\"https://gravatar.example.test/avatar\\u0026d=identicon\",\"username\":\"pessoa\"},\"milestone\":null,\"project_id\":1,\"assignees\":[],\"updated_at\":\"2026-12-20T16:28:58.948Z\",\"closed_at\":null,\"closed_by\":null,\"title\":\"Segunda issue\",\"created_at\":\"2026-12-20T16:28:58.948Z\",\"moved_to_id\":0,\"lock_version\":null,\"labels\":[],\"label_details\":null,\"upvotes\":0,\"downvotes\":0,\"due_date\":null,\"web_url\":\"https://gitlab.com/pessoa/teste/-/work_items/4\",\"references\":{\"short\":\"#4\",\"relative\":\"#4\",\"full\":\"pessoa/teste#4\"},\"time_stats\":{\"human_time_estimate\":\"\",\"human_total_time_spent\":\"\",\"time_estimate\":0,\"total_time_spent\":0},\"confidential\":false,\"weight\":0,\"discussion_locked\":false,\"issue_type\":\"issue\",\"subscribed\":false,\"user_notes_count\":0,\"_links\":{\"self\":\"https://gitlab.com/api/v4/projects/1/issues/4\",\"notes\":\"https://gitlab.com/api/v4/projects/1/issues/4/notes\",\"award_emoji\":\"https://gitlab.com/api/v4/projects/1/issues/4/award_emoji\",\"project\":\"https://gitlab.com/api/v4/projects/1\"},\"issue_link_id\":0,\"merge_requests_count\":0,\"epic_issue_id\":0,\"epic\":null,\"iteration\":null,\"task_completion_status\":{\"count\":0,\"completed_count\":0},\"service_desk_reply_to\":\"\",\"assignee\":null},{\"id\":101,\"iid\":3,\"external_id\":\"\",\"state\":\"opened\",\"description\":\"-começa com hífen\\n\\n\\u003c!-- ec-studio:manual-problema 03:7e81f050b9d2 --\\u003e\",\"health_status\":\"\",\"author\":{\"id\":2,\"state\":\"active\",\"web_url\":\"https://gitlab.com/pessoa\",\"name\":\"Pessoa de Teste\",\"avatar_url\":\"https://gravatar.example.test/avatar\\u0026d=identicon\",\"username\":\"pessoa\"},\"milestone\":null,\"project_id\":1,\"assignees\":[],\"updated_at\":\"2026-12-20T16:28:57.645Z\",\"closed_at\":null,\"closed_by\":null,\"title\":\"Problema do manual\",\"created_at\":\"2026-12-20T16:28:57.645Z\",\"moved_to_id\":0,\"lock_version\":null,\"labels\":[\"manual-tecnico\",\"urgência: alta\"],\"label_details\":null,\"upvotes\":0,\"downvotes\":0,\"due_date\":null,\"web_url\":\"https://gitlab.com/pessoa/teste/-/work_items/3\",\"references\":{\"short\":\"#3\",\"relative\":\"#3\",\"full\":\"pessoa/teste#3\"},\"time_stats\":{\"human_time_estimate\":\"\",\"human_total_time_spent\":\"\",\"time_estimate\":0,\"total_time_spent\":0},\"confidential\":false,\"weight\":0,\"discussion_locked\":false,\"issue_type\":\"issue\",\"subscribed\":false,\"user_notes_count\":0,\"_links\":{\"self\":\"https://gitlab.com/api/v4/projects/1/issues/3\",\"notes\":\"https://gitlab.com/api/v4/projects/1/issues/3/notes\",\"award_emoji\":\"https://gitlab.com/api/v4/projects/1/issues/3/award_emoji\",\"project\":\"https://gitlab.com/api/v4/projects/1\"},\"issue_link_id\":0,\"merge_requests_count\":0,\"epic_issue_id\":0,\"epic\":null,\"iteration\":null,\"task_completion_status\":{\"count\":0,\"completed_count\":0},\"service_desk_reply_to\":\"\",\"assignee\":null}]\n",
+ "stderr": ""
+}

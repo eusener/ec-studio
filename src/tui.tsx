@@ -5,7 +5,7 @@ import { Show, createEffect, createMemo, createSignal, onCleanup, onMount } from
 
 import { PLUGIN_ID, createHost, createScreen, enterBind } from './host-opencode.ts'
 import { omarchyReader } from './omarchy.ts'
-import { CollapsedLine, Status, Summary } from './pane/summary.tsx'
+import { CollapsedLine, NoticeLine, Status, Summary } from './pane/summary.tsx'
 import { StudioView } from './pane/studio.tsx'
 import type { PanelInput } from './pane/window.ts'
 import { projectAsk } from './project.ts'
@@ -79,7 +79,7 @@ export default Plugin.define({
         ),
       }),
       context.ui.slot({ append: 'sidebar.content', render: () => <Side /> }),
-      context.ui.slot({ prepend: 'session.composer.top', render: () => <CollapsedLine studio={studio} tone={tone()} /> }),
+      context.ui.slot({ prepend: 'session.composer.top', render: () => <><NoticeLine studio={studio} tone={tone()} /><CollapsedLine studio={studio} tone={tone()} /></> }),
       context.ui.slot({ append: 'prompt.footer.status', render: () => <Status studio={studio} tone={tone()} /> }),
       context.ui.router.register({ name: PLUGIN_ID, render: () => <Page /> }),
       context.data.on('session.execution.succeeded', () => void studio.refreshAll()),

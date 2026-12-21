@@ -1,0 +1,18 @@
+{
+ "argv": [
+  "glab",
+  "issue",
+  "create",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "--title",
+  "Problema do manual",
+  "--description=-começa com hífen\n\n<!-- ec-studio:manual-problema 03:7e81f050b9d2 -->",
+  "--label",
+  "manual-tecnico,urgência: alta",
+  "--yes"
+ ],
+ "exitCode": 0,
+ "stdout": "https://gitlab.com/pessoa/teste/-/work_items/3\n",
+ "stderr": "- Creating issue in pessoa/teste\n"
+}

@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "/repos/ecadmin/ec-fixture-640-noissues/issues?state=open&type=issues&limit=50&page=1"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"message\":\"no permission to read issues or pulls\",\"url\":\"http://forge.example.test/api/swagger\"}",
+ "stderr": "HTTP/1.1 403 Forbidden\nCache-Control: max-age=0, private, must-revalidate\nContent-Type: application/json;charset=utf-8\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nContent-Length: 93\n\n"
+}

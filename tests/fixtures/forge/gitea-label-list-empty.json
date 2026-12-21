@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "/repos/ecadmin/ec-fixture-640/labels?limit=50&page=1"
+ ],
+ "exitCode": 0,
+ "stdout": "[]",
+ "stderr": "HTTP/1.1 200 OK\nCache-Control: max-age=0, private, must-revalidate\nContent-Type: application/json;charset=utf-8\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Total-Count: 0\nContent-Length: 2\nAccess-Control-Expose-Headers: X-Total-Count\n\n"
+}

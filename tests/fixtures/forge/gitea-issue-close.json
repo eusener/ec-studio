@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "tea",
+  "issues",
+  "close",
+  "--login",
+  "gitea-local",
+  "--repo",
+  "ecadmin/ec-fixture-640",
+  "1"
+ ],
+ "exitCode": 0,
+ "stdout": "\n  # #1 Problema do manual (closed)                                            \n                                                                              \n  @ecadmin created 2026-12-20 13:25                                           \n                                                                              \n  -começa com hífen                                                           \n\n",
+ "stderr": ""
+}

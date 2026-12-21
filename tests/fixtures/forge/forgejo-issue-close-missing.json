@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "tea",
+  "issues",
+  "close",
+  "--login",
+  "forgejo-local",
+  "--repo",
+  "ecadmin/ec-fixture-7629",
+  "999"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "Error: The target couldn't be found.\n"
+}

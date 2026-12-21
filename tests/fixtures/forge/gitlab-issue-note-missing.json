@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "glab",
+  "issue",
+  "note",
+  "999999",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "-m",
+  "x"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "          \n   ERROR  \n          \n  404 Not Found.                                                                                                      \n\n"
+}

@@ -1,0 +1,18 @@
+{
+ "argv": [
+  "glab",
+  "label",
+  "create",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "--name",
+  "manual-tecnico",
+  "--color",
+  "#5319e7",
+  "--description",
+  "Problema do manual técnico"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "          \n   ERROR  \n          \n  POST https://gitlab.com/api/v4/projects/pessoa%2Fteste/labels: 409 {message: Label already exists}.                \n\n"
+}

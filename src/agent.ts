@@ -60,6 +60,9 @@ export const createAgent = (core: Core, toPrompt: () => Promise<void>) => {
     /** Um pedido curto, na posição do cursor do prompt; o que já estava lá fica. */
     ask: (text: string): Promise<void> => put(text, 'insert'),
 
+    /** Troca o prompt sem perguntar: quem chama já perguntou. */
+    replace: (text: string): Promise<void> => put(text, 'replace'),
+
     /** Um pedido com texto de terceiros substitui o prompt; com algo lá, só no segundo toque. */
     block: async (key: string, text: string): Promise<void> => {
       if (host.prompt.read()?.trim() !== '' && !ui.confirmed(key)) {

@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "/repos/ecadmin/nao-existe"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"message\":\"not found\",\"url\":\"http://forge.example.test/api/swagger\"}",
+ "stderr": "HTTP/1.1 404 Not Found\nContent-Type: application/json;charset=utf-8\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nContent-Length: 65\nCache-Control: max-age=0, private, must-revalidate\n\n"
+}

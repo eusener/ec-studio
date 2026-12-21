@@ -3,7 +3,7 @@
 export type Tab = 'files' | 'diff' | 'git' | 'spec' | 'project'
 
 /** As sub-abas da aba Specs. */
-export type SpecSubTab = 'changes' | 'detail' | 'docs' | 'deps'
+export type SpecSubTab = 'changes' | 'detail' | 'docs' | 'deps' | 'issues'
 
 // ── Git & Repo ──────────────────────────────────────────────────────────────
 
@@ -130,11 +130,14 @@ export type SpecChange = {
   files: string[]
 }
 
+/** Uma change arquivada: o nome sem a data, a data da pasta e as issues que o INTENT.md dela ligava. */
+export type ArchivedChange = { name: string; date: string; issues: number[] }
+
 export type SpecProject = {
   isProject: boolean
   root: string
   changes: SpecChange[]
-  archived: string[]
+  archived: ArchivedChange[]
   error: string
   errorKind: '' | 'missing' | 'failed'
 }

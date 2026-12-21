@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "glab",
+  "issue",
+  "close",
+  "3",
+  "-R",
+  "gitlab.com/pessoa/teste"
+ ],
+ "exitCode": 0,
+ "stdout": "- Closing issue...\n✓ Closed issue #3\nhttps://gitlab.com/pessoa/teste/-/work_items/3\n",
+ "stderr": ""
+}

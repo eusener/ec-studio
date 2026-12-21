@@ -1,0 +1,16 @@
+{
+ "argv": [
+  "tea",
+  "issues",
+  "list",
+  "--login",
+  "forgejo-revogado",
+  "--repo",
+  "ecadmin/ec-fixture-7629",
+  "-o",
+  "json"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "Error: user does not exist [uid: 0, name: ]\n"
+}

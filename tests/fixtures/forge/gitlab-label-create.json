@@ -1,0 +1,18 @@
+{
+ "argv": [
+  "glab",
+  "label",
+  "create",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "--name",
+  "manual-tecnico",
+  "--color",
+  "#5319e7",
+  "--description",
+  "Problema do manual técnico"
+ ],
+ "exitCode": 0,
+ "stdout": "Created label: manual-tecnico\nWith color: #5319e7\n",
+ "stderr": ""
+}

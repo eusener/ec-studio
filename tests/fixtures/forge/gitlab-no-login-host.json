@@ -1,0 +1,14 @@
+{
+ "argv": [
+  "glab",
+  "issue",
+  "list",
+  "-R",
+  "gitlab.example.test/grupo/projeto",
+  "-O",
+  "json"
+ ],
+ "exitCode": 1,
+ "stdout": "{\"error\":{\"message\":\"404 Not Found\"}}\n",
+ "stderr": "          \n   ERROR  \n          \n  404 Not Found.                                                                                                      \n\n"
+}

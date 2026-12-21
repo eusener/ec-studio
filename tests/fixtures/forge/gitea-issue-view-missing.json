@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "/repos/ecadmin/ec-fixture-640/issues/999"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"message\":\"issue does not exist [id: 0, repo_id: 8, index: 999]\",\"url\":\"http://forge.example.test/api/swagger\"}",
+ "stderr": "HTTP/1.1 404 Not Found\nContent-Length: 108\nCache-Control: max-age=0, private, must-revalidate\nContent-Type: application/json;charset=utf-8\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\n\n"
+}

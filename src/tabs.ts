@@ -17,6 +17,7 @@ export const SPEC_SUBS: readonly { readonly sub: SpecSubTab; readonly label: str
   { sub: 'detail', label: 'Detalhe' },
   { sub: 'docs', label: 'Docs' },
   { sub: 'deps', label: 'Deps' },
+  { sub: 'issues', label: 'Issues' },
 ]
 
 /** A partir daqui, a linha das abas mostra os rótulos longos. */
@@ -97,13 +98,18 @@ export const TAB_KEYS: Readonly<Record<Tab, readonly KeyDef[]>> = {
     { id: 'edit', keys: ['i'], label: 'editar' },
     { id: 'helix', keys: ['e'], label: 'helix' },
     { id: 'reconcile', keys: ['s'], label: 'reconciliar' },
-    { id: 'apply', keys: ['x'], label: 'executar' },
+    { id: 'apply', keys: ['x'], label: 'executar', help: 'executa a change; nas Issues, fecha a issue de uma change arquivada' },
     { id: 'review', keys: ['v'], label: 'revisar' },
     { id: 'validate', keys: ['y'], label: 'validar' },
     { id: 'archive', keys: ['z'], label: 'arquivar' },
     { id: 'branch', keys: ['b'], label: 'branch' },
-    { id: 'new', keys: ['n'], label: 'nova change' },
-    { id: 'filter', keys: ['f'], label: 'filtro' },
+    { id: 'new', keys: ['n'], label: 'nova change', help: 'propõe uma nova change; numa issue, põe no prompt o pedido de uma change para ela' },
+    { id: 'filter', keys: ['f'], label: 'filtro', help: 'filtra as changes; nas Issues, por título ou número' },
+    { id: 'new-issue', keys: ['a'], label: 'nova issue', help: 'nova issue; o segundo a, depois do Enter, publica' },
+    { id: 'browse', keys: ['o'], label: 'abrir', help: 'abre a issue no navegador' },
+    { id: 'comment', keys: ['c'], label: 'comentar', help: 'comenta na issue; o segundo c, depois do Enter, publica' },
+    { id: 'remote', keys: ['t'], label: 'remoto', help: 'escolhe o remoto de onde vêm as issues' },
+    { id: 'host-kind', keys: ['p'], label: 'tipo do host', help: 'diz se um host próprio é GitLab ou Gitea' },
   ],
   project: [],
 }

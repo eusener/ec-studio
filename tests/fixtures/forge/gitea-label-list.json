@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "gitea-local",
+  "-i",
+  "/repos/ecadmin/ec-fixture-640/labels?limit=50&page=1"
+ ],
+ "exitCode": 0,
+ "stdout": "[{\"id\":11,\"name\":\"manual-tecnico\",\"exclusive\":false,\"is_archived\":false,\"color\":\"5319e7\",\"description\":\"Problema do manual técnico\",\"url\":\"http://forge.example.test/api/v1/repos/ecadmin/ec-fixture-640/labels/11\"},{\"id\":12,\"name\":\"manual-tecnico\",\"exclusive\":false,\"is_archived\":false,\"color\":\"5319e7\",\"description\":\"Problema do manual técnico\",\"url\":\"http://forge.example.test/api/v1/repos/ecadmin/ec-fixture-640/labels/12\"},{\"id\":13,\"name\":\"urgência: alta\",\"exclusive\":false,\"is_archived\":false,\"color\":\"d93f0b\",\"description\":\"Urgência alta\",\"url\":\"http://forge.example.test/api/v1/repos/ecadmin/ec-fixture-640/labels/13\"}]",
+ "stderr": "HTTP/1.1 200 OK\nX-Total-Count: 3\nContent-Length: 616\nAccess-Control-Expose-Headers: X-Total-Count\nCache-Control: max-age=0, private, must-revalidate\nContent-Type: application/json;charset=utf-8\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\n\n"
+}

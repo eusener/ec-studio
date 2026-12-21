@@ -1,0 +1,12 @@
+{
+ "argv": [
+  "glab",
+  "auth",
+  "status",
+  "--hostname",
+  "gitlab.com"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": "gitlab.com\n  ✓ Logged in to gitlab.com as pessoa (keyring)\n  ✓ Git operations for gitlab.com configured to use https protocol.\n  ✓ API calls for gitlab.com are made over https protocol.\n  ✓ REST API Endpoint: https://gitlab.com/api/v4/\n  ✓ GraphQL Endpoint: https://gitlab.com/api/graphql/\n  ✓ Token found in operating system keyring: **************************\n"
+}

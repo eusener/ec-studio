@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "forgejo-local",
+  "-i",
+  "/repos/ecadmin/ec-fixture-7629/issues/999"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"message\":\"The target couldn't be found.\",\"url\":\"http://forge.example.test/api/swagger\",\"errors\":[]}\n",
+ "stderr": "HTTP/1.1 404 Not Found\nContent-Type: application/json;charset=utf-8\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nContent-Length: 98\nCache-Control: max-age=0, private, must-revalidate, no-transform\n\n"
+}

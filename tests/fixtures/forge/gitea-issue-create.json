@@ -1,0 +1,19 @@
+{
+ "argv": [
+  "tea",
+  "issues",
+  "create",
+  "--login",
+  "gitea-local",
+  "--repo",
+  "ecadmin/ec-fixture-640",
+  "--title",
+  "Problema do manual",
+  "--description=-começa com hífen\n\n<!-- ec-studio:manual-problema 03:7e81f050b9d2 -->",
+  "--labels",
+  "manual-tecnico,urgência: alta"
+ ],
+ "exitCode": 0,
+ "stdout": "\n  # #1 Problema do manual (open)                                              \n                                                                              \n  @ecadmin created 2026-12-20 13:25                                           \n                                                                              \n  -começa com hífen                                                           \n\nhttp://forge.example.test/ecadmin/ec-fixture-640/issues/1\n",
+ "stderr": ""
+}

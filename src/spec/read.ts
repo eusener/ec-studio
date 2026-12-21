@@ -2,10 +2,10 @@
 import type { System } from '../host.ts'
 import { ICON } from '../icons.ts'
 import { firstLine } from '../paths.ts'
-import type { Activity, Artifact, SpecChange, SpecProject } from '../types.ts'
+import type { Activity, ArchivedChange, Artifact, SpecChange, SpecProject } from '../types.ts'
 import {
   classifyFailure, isCapability, isPlainDir, parseAlerts, parseDependsOn, parseIntent, parseIssues, parseJson, parseReview,
-  parseTasks, planningFiles, sectionText, stripDate,
+  parseTasks, planningFiles, sectionText,
 } from './parse.ts'
 import type { FsEntry } from './parse.ts'
 
@@ -74,7 +74,7 @@ export const depState = (name: string, state: SpecProject): DepState => {
     return active.totalTasks > 0 && active.completedTasks === active.totalTasks ? 'done' : 'pending'
   }
 
-  return state.archived.some(one => one === name || stripDate(one) === name) ? 'archived' : 'missing'
+  return state.archived.some(one => one.name === name || `${one.date}-${one.name}` === name) ? 'archived' : 'missing'
 }
 
 export const blockersOf = (change: SpecChange, state: SpecProject): string[] =>
@@ -83,6 +83,31 @@ export const blockersOf = (change: SpecChange, state: SpecProject): string[] =>
 
     return told === 'pending' || told === 'missing'
   })
+
+// Uma change arquivada não muda mais: as issues dela são lidas uma vez por pasta.
+const archivedIssues = new Map<string, number[]>()
+
+/** As changes arquivadas, das pastas `<data>-<nome>` do arquivo. */
+export const readArchived = async (system: System, root: string): Promise<ArchivedChange[]> => {
+  const top = `${root}/openspec/changes/archive`
+  const folders = (await system.fs.list(top).catch(() => [])).filter(isPlainDir)
+
+  return Promise.all(
+    folders.map(async ({ name: folder }) => {
+      const [, date = '', name = folder] = /^(\d{4}-\d{2}-\d{2})-(.+)$/.exec(folder) ?? []
+      const path = `${top}/${folder}`
+      let issues = archivedIssues.get(path)
+
+      if (issues === undefined) {
+        const intent = await readPlanning(system, path, 'INTENT.md')
+        issues = parseIssues(intent ?? '').issues
+        if (intent !== undefined) archivedIssues.set(path, issues)
+      }
+
+      return { name, date, issues }
+    }),
+  )
+}
 
 type Listed = { name?: string; completedTasks?: number; totalTasks?: number; lastModified?: string; status?: string }
 type Status = {
@@ -123,19 +148,14 @@ export const readSpecProjectState = async (system: System, cwd: string): Promise
 
   fresh.isProject = true
   fresh.root = listed.root.path ?? cwd
-  const [status, archived] = await Promise.all([
-    run(['openspec', 'status', '--all', '--json'], fresh.root),
-    run(['openspec', 'list', '--archived', '--json'], fresh.root),
-  ])
+  const [status, archived] = await Promise.all([run(['openspec', 'status', '--all', '--json'], fresh.root), readArchived(system, fresh.root)])
   const statuses = new Map(
     ((parseJson(status.stdout) as { changes?: Status[] } | undefined)?.changes ?? []).map(one => [
       one.changeName ?? '',
       one,
     ]),
   )
-  fresh.archived = ((parseJson(archived.stdout) as { changes?: Listed[] } | undefined)?.changes ?? [])
-    .map(one => one.name ?? '')
-    .filter(Boolean)
+  fresh.archived = archived
   fresh.changes = await Promise.all(
     (listed.changes ?? []).map(async (one): Promise<SpecChange> => {
       const name = one.name ?? ''

@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "glab",
+  "issue",
+  "view",
+  "999999",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "-F",
+  "json"
+ ],
+ "exitCode": 1,
+ "stdout": "{\"error\":{\"message\":\"404 Not Found\"}}\n",
+ "stderr": "          \n   ERROR  \n          \n  404 Not Found.                                                                                                      \n\n"
+}

@@ -37,7 +37,7 @@ export const StudioView = (props: { studio: Studio; width: number; height?: numb
     const mode = win.mode()
     const right: Cell[] = [
       ...(mode === 'normal' ? [] : [cell(tag(mode.toUpperCase())), cell(seg(' '))]),
-      click(studio.refreshAll, seg(ICON.refresh, 'brand')),
+      click(studio.refreshHere, seg(ICON.refresh, 'brand')),
       cell(seg(' ')),
       click(win.collapse, seg('[-]', 'dim')),
     ]

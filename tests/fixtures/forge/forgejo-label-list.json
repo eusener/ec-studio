@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "forgejo-local",
+  "-i",
+  "/repos/ecadmin/ec-fixture-7629/labels?limit=50&page=1"
+ ],
+ "exitCode": 0,
+ "stdout": "[{\"id\":10,\"name\":\"manual-tecnico\",\"exclusive\":false,\"is_archived\":false,\"color\":\"5319e7\",\"description\":\"Problema do manual técnico\",\"url\":\"http://forge.example.test/api/v1/repos/ecadmin/ec-fixture-7629/labels/10\"},{\"id\":11,\"name\":\"manual-tecnico\",\"exclusive\":false,\"is_archived\":false,\"color\":\"5319e7\",\"description\":\"Problema do manual técnico\",\"url\":\"http://forge.example.test/api/v1/repos/ecadmin/ec-fixture-7629/labels/11\"},{\"id\":12,\"name\":\"urgência: alta\",\"exclusive\":false,\"is_archived\":false,\"color\":\"d93f0b\",\"description\":\"Urgência alta\",\"url\":\"http://forge.example.test/api/v1/repos/ecadmin/ec-fixture-7629/labels/12\"}]\n",
+ "stderr": "HTTP/1.1 200 OK\nAccess-Control-Expose-Headers: X-Total-Count\nCache-Control: max-age=0, private, must-revalidate, no-transform\nContent-Type: application/json;charset=utf-8\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Total-Count: 3\nContent-Length: 620\n\n"
+}

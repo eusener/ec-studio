@@ -134,15 +134,40 @@ Os números `1` a `5` trocam de aba.
 | `i` | Edição rápida do documento |
 | `e` | Abre o documento no Helix |
 | `s` | Pede ao agente para reconciliar os artefatos com o que você editou |
-| `x` | Executa a change (dois toques se ela depende de outra pendente) |
+| `x` | Executa a change (dois toques se ela depende de outra pendente); nas Issues, comenta e fecha a issue de uma change arquivada (dois toques) |
 | `v` | Pede a revisão elephant-goldfish |
 | `y` | Roda `openspec validate` |
 | `z` | Arquiva a change (dois toques) |
 | `b` | Cria ou troca para `feat/<change>` |
-| `n` | Propõe uma nova change |
-| `f` | Filtra as changes |
+| `n` | Propõe uma nova change; numa issue, põe no prompt o pedido de uma change para ela |
+| `f` | Filtra as changes; nas Issues, por título ou número |
+| `a` | Nova issue, em branco ou a partir da change; Enter guarda, e o segundo `a` publica |
+| `o` | Abre a issue no navegador |
+| `c` | Comenta na issue; Enter guarda, e o segundo `c` publica |
+| `t` | Escolhe o remoto de onde vêm as issues |
+| `p` | Diz se um host próprio é GitLab ou Gitea |
 
 As changes, o detalhe e os documentos se releem sozinhos: a cada 8 segundos com a aba à vista, e até 2 segundos depois de o agente mexer numa change. A edição rápida nunca grava por cima do que mudou no disco sem perguntar, e um documento com mais de 90 000 caracteres só se edita no Helix.
+
+#### Issues
+
+A sub-aba Issues, da aba Specs, mostra as issues abertas do repositório, em grupos pelos rótulos `Crítica`, `Alta`, `Média` e `Baixa`, com a change que cita cada uma. Funciona também num projeto sem OpenSpec. A lista se relê a cada minuto, só com a sub-aba à mostra, e vai até as 1000 issues criadas por último.
+
+O provedor vem do remoto (o do branch, `origin` ou o único), e cada um usa o CLI dele, com o login que você já fez. O ec-studio não pede nem guarda token.
+
+| Provedor | CLI | Login |
+| --- | --- | --- |
+| GitHub | `gh` | `gh auth login` |
+| GitLab, na nuvem ou próprio | `glab` | `glab auth login --hostname <host>` |
+| Gitea e Forgejo | `tea`, com o comando `tea api` | `tea login add --url https://<host>` |
+
+Nada vai ao provedor no primeiro toque: criar, comentar e fechar mostram antes o que será feito. Quando uma change arquivada resolve uma issue ainda aberta, um aviso aparece na sidebar e sobre o prompt; `x` na issue comenta o nome da change e a fecha.
+
+**GitLab, Gitea e Forgejo não foram conferidos num servidor real nesta versão.** Os testes usam respostas gravadas dos CLIs `glab` e `tea`. Estes casos usam respostas escritas à mão, por não haver gravação:
+
+- `tea` antigo sem o comando `api`: a sub-aba pede para atualizar o `tea`;
+- `tea` sem `labels create`: o rótulo é criado por `tea api`;
+- GitLab recusando a criação de uma issue por excesso de pedidos ou por texto inválido.
 
 ## Fluxo do OpenSpec
 
@@ -152,7 +177,7 @@ Com o OpenSpec no projeto, o ec-studio acrescenta duas etapas às skills `opensp
 2. **Revisar** (`v`, ou no fim da proposta): a skill `ec-studio-review` solta agentes `ec-studio-goldfish`, que só leem os artefatos e perguntam o que não está escrito. As respostas corrigem os artefatos e ficam no `REVIEW.md`.
 3. **Executar** (`x`): a implementação relê o `INTENT.md` e as perguntas ainda abertas.
 4. **Reconciliar** (`s`): depois de editar um documento à mão, os outros são postos de acordo com ele.
-5. **Arquivar** (`z`): o resumo cita as issues ligadas, que continuam abertas no GitHub.
+5. **Arquivar** (`z`): o resumo cita as issues ligadas, que continuam abertas até você as fechar na sub-aba Issues.
 
 ```markdown
 ---

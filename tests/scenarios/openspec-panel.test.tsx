@@ -99,7 +99,7 @@ describe('openspec-panel · Detalhe e Deps', () => {
       await s.goTo(/add-export/)
       await s.key('l')
       const frame = await s.until(/Artefatos/)
-      for (const text of ['Objetivo de add-export.', 'depende de fix-login', 'issues #12', 'ignorado em issues: abc', 'alertas dependabot#1', 'feat/add-export', '1/2', 'tasks ⇐ specs, design', '2 aberta(s)', 'Qual o separador?', 'E o cabeçalho?', 'Falta isto']) {
+      for (const text of ['Objetivo de add-export.', 'depende de fix-login', '#12', 'ignorado em issues: abc', 'alertas dependabot#1', 'feat/add-export', '1/2', 'tasks ⇐ specs, design', '2 aberta(s)', 'Qual o separador?', 'E o cabeçalho?', 'Falta isto']) {
         assert.ok(frame.replace(/\s+/g, ' ').includes(text), `${text}\n${frame}`)
       }
       assert.doesNotMatch(frame, /Escondida/)
@@ -133,6 +133,7 @@ describe('openspec-panel · Detalhe e Deps', () => {
   it('lembra a sub-aba na sessão', async () => {
     const { s } = await docked({ prepare: withChanges({ a: FULL }) })
     await specs(s, /1\/2/)
+    await s.key('[')
     await s.key('[')
     await s.until(/Ordem sugerida/)
     await s.key('1')
@@ -215,8 +216,11 @@ describe('openspec-panel · Falhas', () => {
     await s.key('4')
     const frame = await s.until(/openspec init/)
     assert.doesNotMatch(frame, /Changes|Detalhe|Docs|Deps/)
+    // Só as issues existem sem OpenSpec.
     await s.key(']')
-    assert.match(await s.frame(), /openspec init/)
+    assert.doesNotMatch(await s.frame(), /openspec init/)
+    await s.key(']')
+    await s.until(/openspec init/)
   })
   it('openspec-panel · openspec list com erro', async () => {
     programs({ openspec: 'echo "Error: config quebrada" >&2; echo "segunda linha" >&2; exit 1' })

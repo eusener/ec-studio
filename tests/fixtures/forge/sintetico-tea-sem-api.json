@@ -1,0 +1,9 @@
+{
+ "argv": [
+  "tea",
+  "api"
+ ],
+ "exitCode": 3,
+ "stdout": "",
+ "stderr": "No help topic for 'api'\n"
+}

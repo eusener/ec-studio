@@ -1,0 +1,10 @@
+{
+ "argv": [
+  "tea",
+  "labels",
+  "create"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "Error: not yet implemented\n"
+}

@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "glab",
+  "api",
+  "--hostname",
+  "gitlab.com",
+  "-i",
+  "projects/pessoa%2Fteste/issues/999999"
+ ],
+ "exitCode": 1,
+ "stdout": "HTTP/2.0 404 Not Found\nCache-Control: no-store, private, max-age=0\nCf-Cache-Status: BYPASS\nContent-Length: 27\nContent-Security-Policy: default-src 'none'\nContent-Type: application/json\nRatelimit-Limit: 100\nRatelimit-Name: burst_traffic_per_user_free_plan\nRatelimit-Observed: 20\nRatelimit-Remaining: 80\nServer: cloudflare\nStrict-Transport-Security: max-age=31536000\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\n\n{\"message\":\"404 Not found\"}",
+ "stderr": "glab: 404 Not found (HTTP 404)\n"
+}

@@ -15,6 +15,7 @@ import { GIT_SUBS } from './git/subs.ts'
 import { createHelix } from './helix.ts'
 import type { Host } from './host.ts'
 import { ICON } from './icons.ts'
+import { createIssues } from './issues/state.ts'
 import { helpLines } from './pane/help.ts'
 import { cursorOf, ends, follow, rowsOf, step, stopsOf, warning } from './pane/lines.ts'
 import type { Line } from './pane/lines.ts'
@@ -27,7 +28,7 @@ import { projectDetail, projectLines } from './project/view.ts'
 import { REFRESH_MS } from './repo.ts'
 import { createSpecs } from './spec/state.ts'
 import { specDetail, specLines } from './spec/view.ts'
-import { SPEC_SUBS, TABS, TAB_KEYS, TWO_COLUMNS, commonKey, keyName, tabKey } from './tabs.ts'
+import { TABS, TAB_KEYS, TWO_COLUMNS, commonKey, keyName, tabKey } from './tabs.ts'
 import type { KeyDef } from './tabs.ts'
 import type { Overview, Tab } from './types.ts'
 
@@ -44,6 +45,7 @@ export const createStudio = (host: Host, screen: Screen) => {
   const helix = createHelix(core)
   const { repo, load } = createRepo(core)
   const specs = createSpecs(core, repo, agent, helix, win.isOpen)
+  const issues = createIssues(core, specs, agent, win.isOpen)
   const git = createGitTab(core, repo, agent, helix, specs.goals, GIT_SUBS)
   specs.bindBranches(git.branches)
   const files = createFiles(core, repo, agent, helix)
@@ -66,9 +68,11 @@ export const createStudio = (host: Host, screen: Screen) => {
     return fresh
   }
   const refreshAll = () => Promise.all([core.refresh(), readOverview()])
+  /** O `r`: tudo, e também as issues quando são elas que estão à mostra. */
+  const refreshHere = () => Promise.all([refreshAll(), issues.reload()])
 
   const home = host.env('HOME')
-  const specParts = () => ({ specs, ui, repo })
+  const specParts = () => ({ specs, ui, repo, issues })
   const AREAS: Readonly<Record<Tab, Area>> = {
     files: {
       lines: at => filesLines(files, repo, ui, at),
@@ -98,7 +102,9 @@ export const createStudio = (host: Host, screen: Screen) => {
       lines: at => specLines(specParts(), at),
       detail: at => specDetail(specParts(), at),
       reading: specs.reading,
-      actions: specs.actions,
+      get actions() {
+        return ui.state.specSub === 'issues' ? issues.actions : { ...specs.actions, 'new-issue': issues.actions['new-issue'] }
+      },
       back: specs.back,
       locked: specs.locked,
     },
@@ -214,12 +220,12 @@ export const createStudio = (host: Host, screen: Screen) => {
   const openHere = () => (ui.state.help ? undefined : stops().find(stop => stop.key === cursor())?.press())
 
   const stepSub = (by: 1 | -1) =>
-    ui.state.tab === 'spec' ? specs.stepSub(by) : ui.state.tab === 'git' ? guarded(() => git.stepSub(by)) : undefined
+    ui.state.tab === 'spec' ? void specs.stepSub(by) : ui.state.tab === 'git' ? guarded(() => git.stepSub(by)) : undefined
   /** As sub-abas da aba à mostra. */
   const subs = () =>
     ui.state.help ? []
-    : ui.state.tab === 'spec' && specs.project.isProject
-      ? SPEC_SUBS.map(({ sub, label }) => ({ label, isOn: ui.state.specSub === sub, press: () => specs.setSub(sub) }))
+    : ui.state.tab === 'spec'
+      ? specs.subs().map(({ sub, label }) => ({ label, isOn: ui.state.specSub === sub, press: () => specs.setSub(sub) }))
     : ui.state.tab === 'git' && repo.isRepo ? git.subs().map(one => ({ ...one, press: () => guarded(one.press) }))
     : []
 
@@ -234,7 +240,7 @@ export const createStudio = (host: Host, screen: Screen) => {
     'page-down': () => page(1),
     'page-up': () => page(-1),
     workbench: win.toggleWorkbench,
-    refresh: refreshAll,
+    refresh: refreshHere,
     collapse: win.collapse,
     quit: () => (win.wide() ? leave() : undefined),
     leave,
@@ -281,6 +287,7 @@ export const createStudio = (host: Host, screen: Screen) => {
       diffs.restart()
       git.restart()
       specs.restart()
+      issues.restart()
       ui.reset()
       void refreshAll()
     }),
@@ -291,11 +298,12 @@ export const createStudio = (host: Host, screen: Screen) => {
   })
 
   return {
-    host, ui, win, screen, repo, specs, lines, detail, cursor, hints, subs, setTab, press, click, back, scroll, scrollDetail,
-    refreshAll, readOverview, setSize, isSplit, listWidth, detailWidth, listHeight, detailHeight, total,
+    host, ui, win, screen, repo, specs, issues, lines, detail, cursor, hints, subs, setTab, press, click, back, scroll, scrollDetail,
+    refreshAll, refreshHere, readOverview, setSize, isSplit, listWidth, detailWidth, listHeight, detailHeight, total,
     stop: () => {
       timer.cancel()
       specs.stop()
+      issues.stop()
     },
   }
 }

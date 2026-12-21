@@ -1,0 +1,14 @@
+{
+ "argv": [
+  "glab",
+  "issue",
+  "list",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "-O",
+  "json"
+ ],
+ "exitCode": 1,
+ "stdout": "{\"error\":{\"message\":\"GET https://gitlab.com/api/v4/projects/pessoa%2Fteste/issues: 401 {message: 401 Unauthorized}\"}}\n",
+ "stderr": "          \n   ERROR  \n          \n  GET https://gitlab.com/api/v4/projects/pessoa%2Fteste/issues: 401 {message: 401 Unauthorized}.                     \n\n"
+}

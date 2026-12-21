@@ -11,7 +11,6 @@ export const MAX_OPEN_QUESTIONS = 4
 
 /** A change que um branch `feat/<change>` nomeia, ou vazio. */
 export const changeOfBranch = (branch: string): string => (/^feat\/(.+)$/.exec(branch)?.[1] ?? '').trim()
-export const stripDate = (name: string): string => name.replace(/^\d{4}-\d{2}-\d{2}-/, '')
 
 /** Por que um comando não respondeu, com a primeira linha do que ele disse. */
 export const classifyFailure = (ran: Ran): { kind: 'missing' | 'failed'; detail: string } => {
@@ -247,6 +246,68 @@ export const toSave = (original: string, typed: string): string => {
   const isCrlf = breaks.length > 0 && breaks.every(one => one === '\r\n')
 
   return isCrlf ? text.replace(/\n/g, '\r\n') : text
+}
+
+// ── A issue de uma change ───────────────────────────────────────────────────
+
+/** As seções do INTENT.md que a issue leva, nesta ordem. */
+const ISSUE_SECTIONS = ['Objetivo', 'Problema', 'Critérios de sucesso'] as const
+
+/** O texto da issue nova de uma change: o título do intent, as seções como escritas, e o nome dela. */
+export const issueFromIntent = (change: string, intent: string | undefined): string => {
+  if (intent === undefined) return change
+  const text = forField(intent).replace(/<!--[\s\S]*?-->/g, '')
+  const heading = /^#\s+(?:Intent:\s*)?(.+)$/m.exec(text)?.[1]?.trim() || change
+  const sections = ISSUE_SECTIONS.flatMap(name => {
+    const content = new RegExp(`^##\\s+${name}[ \\t]*\\n([\\s\\S]*?)(?=^##\\s|(?![\\s\\S]))`, 'm').exec(text)?.[1]?.trim() ?? ''
+
+    return content === '' ? [] : [`## ${name}\n\n${content}`]
+  })
+
+  return [heading, ...sections, `Change do OpenSpec: \`${change}\``].join('\n\n')
+}
+
+/**
+ * O INTENT.md com o número em `issues`, mantendo os que há, a forma da lista e as quebras de linha.
+ * undefined para uma forma que não se reconhece: aí nada se grava.
+ */
+export const addIssue = (text: string, number: number): string | undefined => {
+  const lines = forField(text).split('\n')
+  const clean = (value: string) => value.trim().replace(/^["']|["']$/g, '').trim().replace(/^#/, '')
+  if ((lines[0] ?? '').trim() !== '---') return toSave(text, `---\nissues: [${number}]\n---\n${forField(text)}`)
+  const close = lines.findIndex((line, at) => at > 0 && line.trim() === '---')
+  if (close === -1) return undefined
+  const at = lines.findIndex((line, index) => index > 0 && index < close && /^issues:/.test(line))
+
+  if (at === -1) {
+    lines.splice(close, 0, `issues: [${number}]`)
+
+    return toSave(text, lines.join('\n'))
+  }
+  const value = (lines[at] ?? '').slice('issues:'.length)
+  if (/(^|\s)#/.test(value)) return undefined
+  const inline = /^\s*\[(.*)\]\s*$/.exec(value)
+
+  if (inline !== null) {
+    const items = (inline[1] ?? '').split(',').map(item => item.trim()).filter(Boolean)
+    if (items.some(item => clean(item) === String(number))) return text
+    lines[at] = `issues: [${[...items, number].join(', ')}]`
+
+    return toSave(text, lines.join('\n'))
+  }
+  if (value.trim() !== '') return undefined
+  let last = at
+  while (last + 1 < close && /^\s*-\s*\S/.test(lines[last + 1] ?? '')) last++
+
+  if (last === at) {
+    lines[at] = `issues: [${number}]`
+
+    return toSave(text, lines.join('\n'))
+  }
+  if (lines.slice(at + 1, last + 1).some(line => clean(line.replace(/^\s*-\s*/, '')) === String(number))) return text
+  lines.splice(last + 1, 0, `${/^(\s*)-/.exec(lines[last] ?? '')?.[1] ?? '  '}- ${number}`)
+
+  return toSave(text, lines.join('\n'))
 }
 
 export const fileLabel = (file: string): string => {

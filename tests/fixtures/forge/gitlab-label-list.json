@@ -1,0 +1,16 @@
+{
+ "argv": [
+  "glab",
+  "label",
+  "list",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "-F",
+  "json",
+  "--per-page",
+  "100"
+ ],
+ "exitCode": 0,
+ "stdout": "[{\"id\":103,\"name\":\"manual-tecnico\",\"color\":\"#5319e7\",\"text_color\":\"#FFFFFF\",\"description\":\"Problema do manual técnico\",\"open_issues_count\":0,\"closed_issues_count\":0,\"open_merge_requests_count\":0,\"subscribed\":false,\"priority\":null,\"is_project_label\":true,\"archived\":false},{\"id\":104,\"name\":\"urgência: alta\",\"color\":\"#d93f0b\",\"text_color\":\"#FFFFFF\",\"description\":\"Urgência alta\",\"open_issues_count\":0,\"closed_issues_count\":0,\"open_merge_requests_count\":0,\"subscribed\":false,\"priority\":null,\"is_project_label\":true,\"archived\":false}]\n",
+ "stderr": ""
+}

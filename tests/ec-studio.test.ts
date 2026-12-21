@@ -225,7 +225,7 @@ describe('ec-studio openspec, 5-tab navigation, overview and ui-kit', () => {
     assert.equal(bar(5, 10), '█████░░░░░')
     assert.equal(classifyFailure({ exitCode: 127, stdout: '', stderr: '' }).kind, 'missing')
 
-    const sp = { ...EMPTY_SPEC_PROJECT, isProject: true, changes: [a, b], archived: ['2026-01-01-old'] }
+    const sp = { ...EMPTY_SPEC_PROJECT, isProject: true, changes: [a, b], archived: [{ name: 'old', date: '2026-01-01', issues: [] }] }
     assert.equal(depState('old', sp), 'archived')
     assert.deepEqual(blockersOf(b, sp), ['a'])
     assert.equal(changeOfCall('edit', { filePath: '/repo/openspec/changes/alpha/tasks.md' }, 100)?.change, 'alpha')
@@ -233,7 +233,7 @@ describe('ec-studio openspec, 5-tab navigation, overview and ui-kit', () => {
 
   it('has five tabs with short names, and walks the rows by key', () => {
     assert.equal(TABS.length, 5)
-    assert.equal(SPEC_SUBS.length, 4)
+    assert.equal(SPEC_SUBS.length, 5)
     assert.equal(formatChord('<leader>j'), '^x j')
     assert.equal(TABS.every(tab => tab.short.length <= 3), true)
 

@@ -1,0 +1,12 @@
+{
+ "argv": [
+  "tea",
+  "login",
+  "list",
+  "-o",
+  "json"
+ ],
+ "exitCode": 0,
+ "stdout": "[\n  {\n    \"name\": \"gitea-local\",\n    \"url\": \"http://forge.example.test\",\n    \"ssh_host\": \"forge.example.test\",\n    \"user\": \"ecadmin\",\n    \"default\": \"false\"\n  },\n  {\n    \"name\": \"forgejo-local\",\n    \"url\": \"http://forge.example.test\",\n    \"ssh_host\": \"forge.example.test\",\n    \"user\": \"ecadmin\",\n    \"default\": \"false\"\n  }\n]\n",
+ "stderr": ""
+}

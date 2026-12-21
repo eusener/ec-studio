@@ -1,6 +1,8 @@
 // spec/view.ts: o que a aba Specs mostra em cada sub-aba.
 import type { DrawContext } from '../core.ts'
 import { ICON } from '../icons.ts'
+import type { Issues } from '../issues/state.ts'
+import { draftLines, issueDetail, issuesLines } from '../issues/view.ts'
 import { BLANK, bold, button, buttonRows, cell, filterLine, paragraph, seg, textLine, title, warning } from '../pane/lines.ts'
 import type { Cell, Line, Seg } from '../pane/lines.ts'
 import { fieldLines } from '../pane/ui.ts'
@@ -32,11 +34,11 @@ const DEP_LOOK: Readonly<Record<DepState, readonly [string, ToneName, string]>> 
   missing: [ICON.cross, 'bad', 'não encontrada'],
 }
 
-export type SpecParts = { specs: Specs; ui: Ui; repo: Repo }
+export type SpecParts = { specs: Specs; ui: Ui; repo: Repo; issues: Issues }
 
 const isDone = (change: SpecChange) => change.totalTasks > 0 && change.completedTasks === change.totalTasks
 
-const actionRows = ({ specs, ui, repo }: SpecParts, change: SpecChange, width: number): Line[] => {
+const actionRows = ({ specs, ui, repo, issues }: SpecParts, change: SpecChange, width: number): Line[] => {
   const { actions } = specs
   const asking = (kind: string, label: string, tone: ToneName, press: () => unknown): Cell => {
     const key = `${kind}:${change.name}`
@@ -44,7 +46,7 @@ const actionRows = ({ specs, ui, repo }: SpecParts, change: SpecChange, width: n
     return button(kind, ui.ask(key, label, label.replace(/ \(.\)$/, '')), ui.state.armed === key ? 'warn' : tone, press)
   }
 
-  return buttonRows(
+  return [...draftLines(issues, change.name, width), ...buttonRows(
     [
       asking('apply', 'executar (x)', 'ok', actions.apply.run),
       button('review', 'revisar (v)', 'note', actions.review.run),
@@ -52,14 +54,31 @@ const actionRows = ({ specs, ui, repo }: SpecParts, change: SpecChange, width: n
       asking('archive', 'arquivar (z)', 'dim', actions.archive.run),
       ...(repo.isRepo ? [button('branch', 'branch (b)', 'git', actions.branch.run)] : []),
       ...(specs.pending().length > 0 ? [button('reconcile', `reconciliar (${specs.pending().length}) (s)`, 'note', actions.reconcile.run)] : []),
+      button('new-issue', 'nova issue (a)', 'link', issues.actions['new-issue'].run),
     ],
     width,
-  )
+  )]
 }
 
 const issuesOf = (change: SpecChange): string => change.issues.map(number => `#${number}`).join(' ')
 
-const changeRows = ({ specs }: SpecParts, change: SpecChange): Line[] => {
+/** Os números que ficaram por gravar no INTENT.md. */
+const todoLines = ({ issues }: SpecParts, change: SpecChange, width: number): Line[] =>
+  issues.todoOf(change).flatMap(words => paragraph(`${ICON.warn} ${words}`, width, 'warn', '  '))
+
+const LINKED_WORDS = { open: '', closed: ' fechada', missing: ' não encontrada', unknown: '' } as const
+/** As issues ligadas, com o que já se leu delas. */
+const issueLines = ({ issues }: SpecParts, change: SpecChange, isPreview: boolean): Line[] =>
+  change.issues.map((number): Line => {
+    const known = issues.known(number)
+    const state = known?.state ?? 'unknown'
+    const segs = [seg(`${ICON.issue} #${number}${LINKED_WORDS[state]}${known === undefined || known.title === '' ? '' : ` ${known.title}`}`, state === 'closed' || state === 'missing' ? 'dim' : 'link')]
+
+    return { cells: [isPreview ? { segs, flex: 'end' } : { key: `linked:${number}`, press: () => issues.openLinked(number), segs, flex: 'end' }] }
+  })
+
+const changeRows = (parts: SpecParts, change: SpecChange, width: number): Line[] => {
+  const { specs } = parts
   const running = specs.isRunning(change.name)
   const blocked = blockersOf(change, specs.project).length > 0
   const { review } = change
@@ -89,6 +108,7 @@ const changeRows = ({ specs }: SpecParts, change: SpecChange): Line[] => {
       ],
     },
     ...(running && specs.activity().what !== '' ? [textLine(`  ${ICON.bolt} ${specs.activity().what}`, 'ok')] : []),
+    ...todoLines(parts, change, width),
   ]
 }
 
@@ -103,7 +123,7 @@ const changesLines = (parts: SpecParts, on: DrawContext): Line[] => {
     ...(specs.all().length === 0
       ? [textLine('  nenhuma change ativa; n propõe uma', 'dim')]
       : specs.shown().length === 0 ? [textLine(`  nada com «${ui.state.filter}»; f troca o filtro`, 'dim')] : []),
-    ...specs.shown().flatMap(one => changeRows(parts, one)),
+    ...specs.shown().flatMap(one => changeRows(parts, one, on.width)),
     BLANK,
     ...(change === undefined ? [] : [textLine(change.name, 'dim'), ...actionRows(parts, change, on.width)]),
     newChange(specs),
@@ -160,7 +180,8 @@ const detailLines = (parts: SpecParts, on: DrawContext, isPreview = false): Line
     ...(change.dependsOn.length === 0
       ? []
       : paragraph(`${blocked ? ICON.lock : ICON.link} depende de ${change.dependsOn.join(', ')}`, on.width, blocked ? 'bad' : 'link')),
-    ...(change.issues.length === 0 ? [] : paragraph(`${ICON.issue} issues ${issuesOf(change)}`, on.width, 'link')),
+    ...issueLines(parts, change, isPreview),
+    ...todoLines(parts, change, on.width),
     ...ignored('issues', change.badIssues, 'só números de issue'),
     ...(change.alerts.length === 0 ? [] : paragraph(`${ICON.alert} alertas ${change.alerts.join(', ')}`, on.width, 'note')),
     ...ignored('alerts', change.badAlerts, 'só dependabot#n, code-scanning#n ou secret-scanning#n'),
@@ -302,6 +323,7 @@ const artifactDeps = ({ specs }: SpecParts): Line[] => {
 export const specLines = (parts: SpecParts, on: DrawContext): Line[] => {
   const { project } = parts.specs
 
+  if (parts.ui.state.specSub === 'issues') return issuesLines(parts.issues, parts.ui, on)
   if (project.errorKind === 'missing') return warning('openspec não encontrado', 'o comando openspec não está no PATH', 'instale com npm i -g @fission-ai/openspec e atualize com r', on.width)
   if (project.errorKind === 'failed') return warning('openspec list falhou', project.error, 'rode openspec doctor para ver o problema, corrija e atualize com r', on.width)
   if (!project.isProject) return warning('esta pasta não usa OpenSpec', '', 'rode openspec init para começar', on.width)
@@ -314,6 +336,7 @@ export const specLines = (parts: SpecParts, on: DrawContext): Line[] => {
 }
 
 export const specDetail = (parts: SpecParts, on: DrawContext): Line[] => {
+  if (parts.ui.state.specSub === 'issues') return issueDetail(parts.issues, on)
   if (!parts.specs.project.isProject) return []
   switch (parts.ui.state.specSub) {
     case 'changes': return parts.specs.current() === undefined ? [] : detailLines(parts, on, true)

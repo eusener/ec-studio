@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "tea",
+  "comment",
+  "--login",
+  "gitea-local",
+  "--repo",
+  "ecadmin/ec-fixture-640",
+  "1",
+  "Resolvida pela change OpenSpec `x` (arquivada)."
+ ],
+ "exitCode": 0,
+ "stdout": "\n                                                                              \n  --------                                                                    \n                                                                              \n  **@ecadmin** wrote on 2026-12-20 13:25:                                     \n                                                                              \n  Resolvida pela change OpenSpec x (arquivada).                               \n\n",
+ "stderr": ""
+}

@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "glab",
+  "issue",
+  "note",
+  "3",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "-m",
+  "Resolvida pela change OpenSpec `x` (arquivada)."
+ ],
+ "exitCode": 0,
+ "stdout": "https://gitlab.com/pessoa/teste/-/work_items/3#note_100\n",
+ "stderr": ""
+}

@@ -13,10 +13,15 @@ import type { Line, Seg } from './lines.ts'
 import { TITLE } from './studio.tsx'
 
 const WIDTH = 32
+const NOTICE_WIDTH = 60
+
+/** `#12 #15 prontas para fechar · Issues` */
+export const readyWords = (numbers: readonly number[]): string =>
+  `${ICON.issue} ${numbers.map(number => `#${number}`).join(' ')} ${numbers.length === 1 ? 'pronta' : 'prontas'} para fechar · Issues`
 
 /** No máximo uma linha por área, e só das que têm o que dizer. */
-export const summaryOf = (studio: Studio): { tab: Tab; segs: Seg[] }[] => {
-  const { repo, specs } = studio
+export const summaryOf = (studio: Studio): { tab: Tab; segs: Seg[]; open?: () => unknown }[] => {
+  const { repo, specs, issues } = studio
   const conflicts = repo.changes.filter(isConflict).length
   const change = specs.running() ?? specs.all().find(one => one.completedTasks > 0 && one.completedTasks < one.totalTasks)
   const open = specs.all().reduce((sum, one) => sum + one.review.open, 0)
@@ -28,6 +33,7 @@ export const summaryOf = (studio: Studio): { tab: Tab; segs: Seg[] }[] => {
     ...(conflicts > 0 ? [{ tab: 'git' as const, segs: [bold(`${ICON.warn} ${conflicts} em conflito`, 'bad')] }] : []),
     ...(change === undefined ? [] : [{ tab: 'spec' as const, segs: [seg(`${ICON.spec} ${change.name} ${change.completedTasks}/${change.totalTasks}`, 'ok')] }]),
     ...(open > 0 ? [{ tab: 'spec' as const, segs: [seg(`${ICON.review} ${open} ${open === 1 ? 'pergunta aberta' : 'perguntas abertas'}`, 'note')] }] : []),
+    ...(issues.notice().length > 0 ? [{ tab: 'spec' as const, segs: [seg(readyWords(issues.notice()), 'warn')], open: issues.openNotice }] : []),
   ]
 }
 
@@ -43,7 +49,8 @@ export const Summary = (props: { studio: Studio; tone: ToneMap }) => {
           {one => {
             const open = () => {
               studio.win.enter()
-              studio.setTab(one.tab)
+              if (one.open === undefined) studio.setTab(one.tab)
+              else one.open()
             }
             const line: Line = { cells: [{ press: open, segs: one.segs, flex: 'end' }] }
 
@@ -62,6 +69,22 @@ export const CollapsedLine = (props: { studio: Studio; tone: ToneMap }) => {
   return (
     <Show when={!win.isOpen()}>
       <Row line={line()} width={WIDTH} tone={props.tone} cursor={''} onPress={(_, run) => void run()} />
+    </Show>
+  )
+}
+
+/** As issues que uma change recém-arquivada resolveu: o clique leva a elas, e o × dispensa o aviso. */
+export const NoticeLine = (props: { studio: Studio; tone: ToneMap }) => {
+  const { win, issues } = props.studio
+  const open = () => {
+    win.enter()
+    issues.openNotice()
+  }
+  const line = (): Line => ({ cells: [{ press: open, segs: [seg(readyWords(issues.notice()), 'warn')], flex: 'end' }, { press: issues.dismiss, segs: [seg(' ×', 'dim')] }] })
+
+  return (
+    <Show when={issues.notice().length > 0}>
+      <Row line={line()} width={NOTICE_WIDTH} tone={props.tone} cursor={''} onPress={(_, run) => void run()} />
     </Show>
   )
 }

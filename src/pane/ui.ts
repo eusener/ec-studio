@@ -133,6 +133,13 @@ export const createUi = (host: Host, start: { tab: Tab }) => {
       return false
     },
 
+    /** Arma sem um toque antes: o próximo `by` confirma. É o fim de um campo que o Enter só guarda. */
+    arm: (key: string, by: string) => {
+      expiry?.cancel()
+      set({ armed: key, armedBy: by })
+      expiry = host.clock.after(CONFIRM_MS, disarm)
+    },
+
     /** O rótulo da ação, ou a pergunta enquanto ela está armada. */
     ask: (key: string, label: string, action = label): string =>
       state.armed === key ? `${action}? ${state.armedBy} de novo` : label,

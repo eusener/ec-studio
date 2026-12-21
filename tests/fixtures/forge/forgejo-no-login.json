@@ -1,0 +1,11 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-i",
+  "/repos/ecadmin/ec-fixture-7629"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "Error: no available login\n"
+}

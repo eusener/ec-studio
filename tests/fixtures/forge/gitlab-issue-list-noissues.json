@@ -1,0 +1,18 @@
+{
+ "argv": [
+  "glab",
+  "issue",
+  "list",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "-O",
+  "json",
+  "--per-page",
+  "100",
+  "--page",
+  "1"
+ ],
+ "exitCode": 0,
+ "stdout": "[]\n",
+ "stderr": ""
+}

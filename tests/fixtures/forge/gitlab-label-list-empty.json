@@ -1,0 +1,16 @@
+{
+ "argv": [
+  "glab",
+  "label",
+  "list",
+  "-R",
+  "gitlab.com/pessoa/teste",
+  "-F",
+  "json",
+  "--per-page",
+  "100"
+ ],
+ "exitCode": 0,
+ "stdout": "[]\n",
+ "stderr": ""
+}

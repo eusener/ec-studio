@@ -1,0 +1,16 @@
+{
+ "argv": [
+  "tea",
+  "issues",
+  "list",
+  "--login",
+  "gitea-revogado",
+  "--repo",
+  "ecadmin/ec-fixture-640",
+  "-o",
+  "json"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "Error: invalid username, password or token\n"
+}

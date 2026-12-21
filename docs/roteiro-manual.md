@@ -29,7 +29,7 @@ O que os testes automáticos não alcançam: o foco, os painéis e os atalhos do
 
 ## Fluxo do OpenSpec com o agente
 
-O que depende de um modelo. "Conferido" foi num OpenCode 2.6.4 isolado, com um modelo gratuito, um repositório temporário e um `gh` de mentira. Os pedidos das sub-abas Issues e Segurança foram digitados: elas chegam em outras changes.
+O que depende de um modelo. "Conferido" foi num OpenCode 2.6.4 isolado, com um modelo gratuito, um repositório temporário e um `gh` de mentira. Os pedidos das sub-abas Issues e Segurança foram digitados: a de Issues ainda não existia, e a de Segurança chega em outra change.
 
 | # | Passo | Esperado | Conferido | Com o usuário |
 | --- | --- | --- | --- | --- |

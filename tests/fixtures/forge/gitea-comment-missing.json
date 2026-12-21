@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "tea",
+  "comment",
+  "--login",
+  "gitea-local",
+  "--repo",
+  "ecadmin/ec-fixture-640",
+  "999",
+  "x"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "Error: issue does not exist [id: 0, repo_id: 8, index: 999]\n"
+}

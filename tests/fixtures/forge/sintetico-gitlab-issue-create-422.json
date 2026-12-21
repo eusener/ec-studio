@@ -1,0 +1,10 @@
+{
+ "argv": [
+  "glab",
+  "issue",
+  "create"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "          \n   ERROR  \n          \n  POST https://gitlab.com/api/v4/projects/pessoa%2Fteste/issues: 422 {message: Validation Failed}.\n\n"
+}

@@ -1,0 +1,15 @@
+{
+ "argv": [
+  "tea",
+  "comment",
+  "--login",
+  "forgejo-local",
+  "--repo",
+  "ecadmin/ec-fixture-7629",
+  "999",
+  "x"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "Error: IsErrIssueNotExist\n"
+}

@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "forgejo-revogado",
+  "-i",
+  "/repos/ecadmin/ec-fixture-7629"
+ ],
+ "exitCode": 0,
+ "stdout": "{\"message\":\"user does not exist [uid: 0, name: ]\",\"url\":\"http://forge.example.test/api/swagger\"}\n",
+ "stderr": "HTTP/1.1 401 Unauthorized\nX-Frame-Options: SAMEORIGIN\nContent-Length: 93\nCache-Control: max-age=0, private, must-revalidate, no-transform\nContent-Type: application/json;charset=utf-8\nX-Content-Type-Options: nosniff\n\n"
+}

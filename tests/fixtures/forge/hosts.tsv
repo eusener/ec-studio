@@ -1,0 +1,18 @@
+# URL do remoto	host normalizado	caminho do repositório	provedor sem escolha nem login (? = pergunta)
+# Copiado do ec-studio do outro agente. Lido por tests/forge.test.ts.
+git@github.com:acme/app.git	github.com	acme/app	github
+https://github.com/acme/app.git	github.com	acme/app	github
+https://github.com/acme/app	github.com	acme/app	github
+ssh://git@github.com/acme/app.git	github.com	acme/app	github
+https://user@GitHub.com/Acme/App.git	github.com	Acme/App	github
+git@gitlab.com:acme/app.git	gitlab.com	acme/app	gitlab
+git@gitlab.com:acme/web/app.git	gitlab.com	acme/web/app	gitlab
+https://gitlab.com/acme/web/app.git	gitlab.com	acme/web/app	gitlab
+https://gitlab.com:443/acme/app.git	gitlab.com	acme/app	gitlab
+ssh://git@gitlab.com:2222/acme/app.git	gitlab.com	acme/app	gitlab
+https://git.empresa.com/acme/app.git	git.empresa.com	acme/app	?
+https://git.empresa.com:8443/acme/app.git	git.empresa.com:8443	acme/app	?
+http://localhost:3000/ecadmin/ec-teste.git	localhost:3000	ecadmin/ec-teste	?
+ssh://git@code.acme.dev:2222/x/y.git	code.acme.dev	x/y	?
+git@CODE.acme.dev:x/y.git	code.acme.dev	x/y	?
+https://code.acme.dev/git/x/y/	code.acme.dev	git/x/y	?

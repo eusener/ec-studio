@@ -718,13 +718,18 @@
       { cat: 'spec', title: "Edição rápida do documento", keys: ["i"] },
       { cat: 'spec', title: "Abre o documento no Helix", keys: ["e"] },
       { cat: 'spec', title: "Pede ao agente para reconciliar os artefatos com o que você editou", keys: ["s"] },
-      { cat: 'spec', title: "Executa a change (dois toques se ela depende de outra pendente)", keys: ["x"] },
+      { cat: 'spec', title: "Executa a change (dois toques se ela depende de outra pendente); nas Issues, comenta e fecha a issue de uma change arquivada (dois toques)", keys: ["x"] },
       { cat: 'spec', title: "Pede a revisão elephant-goldfish", keys: ["v"] },
       { cat: 'spec', title: "Roda openspec validate", keys: ["y"] },
       { cat: 'spec', title: "Arquiva a change (dois toques)", keys: ["z"] },
       { cat: 'spec', title: "Cria ou troca para feat/<change>", keys: ["b"] },
-      { cat: 'spec', title: "Propõe uma nova change", keys: ["n"] },
-      { cat: 'spec', title: "Filtra as changes", keys: ["f"] },
+      { cat: 'spec', title: "Propõe uma nova change; numa issue, põe no prompt o pedido de uma change para ela", keys: ["n"] },
+      { cat: 'spec', title: "Filtra as changes; nas Issues, por título ou número", keys: ["f"] },
+      { cat: 'spec', title: "Nova issue, em branco ou a partir da change; Enter guarda, e o segundo a publica", keys: ["a"] },
+      { cat: 'spec', title: "Abre a issue no navegador", keys: ["o"] },
+      { cat: 'spec', title: "Comenta na issue; Enter guarda, e o segundo c publica", keys: ["c"] },
+      { cat: 'spec', title: "Escolhe o remoto de onde vêm as issues", keys: ["t"] },
+      { cat: 'spec', title: "Diz se um host próprio é GitLab ou Gitea", keys: ["p"] },
     ];
 
     const CAT_LABELS = {

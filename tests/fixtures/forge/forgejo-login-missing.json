@@ -1,0 +1,13 @@
+{
+ "argv": [
+  "tea",
+  "api",
+  "-l",
+  "nao-existe",
+  "-i",
+  "/repos/ecadmin/ec-fixture-7629"
+ ],
+ "exitCode": 1,
+ "stdout": "",
+ "stderr": "Error: login name 'nao-existe' does not exist\n"
+}

@@ -57,6 +57,8 @@ export const createSpecs = (core: Core, repo: Repo, agent: Agent, helix: OpenHel
   /** Os arquivos editados pelo painel e ainda não reconciliados, por change. */
   const [edited, setEdited] = createSignal<Readonly<Record<string, readonly string[]>>>({})
   let branches: Branches | undefined
+  /** Quem quer saber de cada leitura do OpenSpec. */
+  const readers: (() => unknown)[] = []
 
   const isHere = () => ui.state.tab === 'spec'
   const isSub = (sub: SpecSubTab) => isHere() && ui.state.specSub === sub
@@ -144,6 +146,7 @@ export const createSpecs = (core: Core, repo: Repo, agent: Agent, helix: OpenHel
     if (reading !== undefined && edit() === undefined && fresh.changes.find(one => one.name === reading.change)?.files.includes(reading.file) !== true) {
       gone(reading.file)
     }
+    for (const reader of readers) reader()
     await show()
   })
   core.onRefresh(load, 'paced')
@@ -165,9 +168,11 @@ export const createSpecs = (core: Core, repo: Repo, agent: Agent, helix: OpenHel
 
     return undefined
   }
-  const setSub = (sub: SpecSubTab) =>
+  /** Sem OpenSpec no projeto, só as issues têm o que mostrar. */
+  const subs = () => SPEC_SUBS.filter(one => project.isProject || one.sub === 'issues')
+  const setSub = (sub: SpecSubTab, cursor = '') =>
     guard(() => {
-      if (project.isProject) ui.reset({ specSub: sub })
+      if (project.isProject || sub === 'issues') ui.reset({ tab: 'spec', specSub: sub, cursor })
     })()
   const openFile = (name: string) =>
     guard(() => {
@@ -364,10 +369,14 @@ export const createSpecs = (core: Core, repo: Repo, agent: Agent, helix: OpenHel
     openFile,
     openChange,
     openArtifact,
+    subs,
     setSub,
+    onRead: (reader: () => unknown) => void readers.push(reader),
     stepSub: (by: 1 | -1) => {
+      if (!project.isProject) return guard(() => ui.reset({ specSub: isSub('issues') ? 'changes' : 'issues' }))()
       const at = SPEC_SUBS.findIndex(one => one.sub === ui.state.specSub)
-      setSub(SPEC_SUBS[(at + by + SPEC_SUBS.length) % SPEC_SUBS.length]!.sub)
+
+      return setSub(SPEC_SUBS[(at + by + SPEC_SUBS.length) % SPEC_SUBS.length]!.sub)
     },
     bindBranches: (made: Branches) => {
       branches = made

@@ -1,0 +1,20 @@
+{
+ "argv": [
+  "tea",
+  "labels",
+  "create",
+  "--login",
+  "gitea-local",
+  "--repo",
+  "ecadmin/ec-fixture-640",
+  "--name",
+  "manual-tecnico",
+  "--color",
+  "#5319e7",
+  "--description",
+  "Problema do manual técnico"
+ ],
+ "exitCode": 0,
+ "stdout": "",
+ "stderr": ""
+}
