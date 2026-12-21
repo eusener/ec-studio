@@ -8,7 +8,7 @@ A lógica da referência está quase toda em `skills/qualidade/scripts/qualidade
 
 **Goals:**
 
-- Manter o script idêntico ao da referência.
+- Manter o script igual ao da referência, salvo as diferenças registradas em `skills/ORIGEM.md`.
 - Impedir que abrir um projeto execute código dele.
 
 **Non-Goals:**
@@ -20,6 +20,8 @@ A lógica da referência está quase toda em `skills/qualidade/scripts/qualidade
 ### D1. Copiar o script e fixar a origem
 
 `qualidade.py` e os seus testes são copiados sem mudança. `skills/ORIGEM.md` guarda o commit e o hash de cada arquivo copiado, e um teste falha se o hash mudar sem atualizar esse registro. Mudanças de comportamento continuam possíveis, mas explícitas.
+
+Há duas, aprovadas pelo usuário em 2026-12-21, depois da validação com projetos reais: o filtro do `x` que serve ao Vitest 5, e `--coverage.reportOnFailure` no config detectado do Vitest. Nenhuma muda o formato gravado nem a trava.
 
 ### D2. Formato compartilhado
 
@@ -47,7 +49,7 @@ O script já aceita `rodar --hash <sha256>` e recusa se o config lido for outro,
 
 ### D8. Interoperabilidade
 
-O contrato é o formato gravado pelo script, que é o mesmo arquivo nos dois lados. Um teste lê uma execução gravada pela cópia da referência com a daqui, e o contrário.
+O contrato é o formato gravado pelo script, que é o mesmo formato nos dois lados. Um teste lê uma execução gravada pela cópia da referência com a daqui, e o contrário.
 
 ### D9. Runners sem caminho
 
