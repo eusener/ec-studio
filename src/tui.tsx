@@ -8,7 +8,7 @@ import { omarchyReader } from './omarchy.ts'
 import { CollapsedLine, NoticeLine, Status, Summary } from './pane/summary.tsx'
 import { StudioView } from './pane/studio.tsx'
 import type { PanelInput } from './pane/window.ts'
-import { projectAsk } from './project.ts'
+import { projectAsk } from './project/collect.ts'
 import { createStudio } from './studio.ts'
 import { ALL_KEYS, ENTER_COMMAND } from './tabs.ts'
 import { makeTones, themePaint } from './ui-kit.ts'
@@ -82,7 +82,7 @@ export default Plugin.define({
       context.ui.slot({ prepend: 'session.composer.top', render: () => <><NoticeLine studio={studio} tone={tone()} /><CollapsedLine studio={studio} tone={tone()} /></> }),
       context.ui.slot({ append: 'prompt.footer.status', render: () => <Status studio={studio} tone={tone()} /> }),
       context.ui.router.register({ name: PLUGIN_ID, render: () => <Page /> }),
-      context.data.on('session.execution.succeeded', () => void studio.refreshAll()),
+      ...(['session.execution.succeeded', 'session.execution.failed', 'session.execution.interrupted'] as const).map(end => context.data.on(end, () => void studio.turnEnded())),
     ]
 
     // ── Teclas ──
@@ -101,7 +101,7 @@ export default Plugin.define({
           slash: { name: 'ec-workbench', aliases: ['ec-wb'] },
         }),
         // O /ec-projeto é um comando do servidor; aqui ele só entra na paleta.
-        command('ec-studio.project', 'resumo do projeto no chat', undefined, async () => host.prompt.submit(projectAsk(await studio.readOverview()))),
+        command('ec-studio.project', 'resumo do projeto no chat', undefined, async () => host.prompt.submit(projectAsk(await studio.project.readOverview()))),
       ],
     }))
     context.keymap.layer(() => ({

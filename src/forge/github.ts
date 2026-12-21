@@ -1,7 +1,7 @@
 // forge/github.ts: as issues do GitHub, pelo `gh` da pessoa e o login dele.
 import type { Host } from '../host.ts'
 import { sessionDir } from '../activity.ts'
-import { MAX_ISSUES, afterCreate, caller, cleanLine, errorOf, listIn, listedOf, objectIn, repoFailure, sameLabel } from './common.ts'
+import { MAX_ISSUES, MAX_LABELLED, afterCreate, caller, cleanLine, errorOf, labelledOf, listIn, listedOf, objectIn, repoFailure, sameLabel } from './common.ts'
 import type { Forge, IssueOps } from './types.ts'
 
 type Got = { number?: number; title?: string; labels?: { name?: string }[]; updatedAt?: string; url?: string; createdAt?: string }
@@ -42,6 +42,13 @@ export const githubIssues = (host: Host, cwd: string, forge: Forge): IssueOps =>
       return listedOf(listed.map(one => ({
         number: one.number ?? 0, title: one.title ?? '', labels: (one.labels ?? []).map(label => label.name ?? ''), updatedAt: one.updatedAt ?? '', url: one.url ?? '',
       })))
+    },
+    labelled: async label => {
+      const ran = await call('gh', 'issue', 'list', ...at, '--label', label, '--state', 'all', '--limit', String(MAX_LABELLED + 1), '--json', 'number,state,body')
+      const listed = listIn<{ number?: number; state?: string; body?: string }>(ran)
+      if (listed === undefined) return { error: ran.exitCode === 0 ? 'gh issue list: resposta inesperada' : errorOf(ran, 'gh') }
+
+      return labelledOf(listed.map(one => ({ number: one.number ?? 0, isOpen: one.state === 'OPEN', body: one.body ?? '' })))
     },
     view: async number => {
       const ran = await call('gh', 'issue', 'view', String(number), ...at, '--json', 'number,title,state,url')

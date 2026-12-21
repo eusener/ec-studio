@@ -1,8 +1,12 @@
-// project.ts: coleta identidade, git, linguagens e stack do projeto para a aba Projeto e /ec-projeto.
-import type { System } from './host.ts'
-import type { Overview, OverviewLang } from './types.ts'
+// project/collect.ts: coleta identidade, git, linguagens e stack do projeto para a aba Projeto e /ec-projeto.
+import type { System } from '../host.ts'
+import type { Overview, OverviewLang } from '../types.ts'
 
 export const OVERVIEW_MS = 20_000
+/** O limite de cada comando da leitura. */
+const COMMAND_MS = 10_000
+/** Os commits que o Resumo mostra. */
+const LAST_COMMITS = 3
 
 const LANGS: Record<string, [string, string]> = {
   py: ['Python', '#3572A5'],
@@ -186,15 +190,23 @@ const stackOf = async (system: System, root: string): Promise<{ stack: string[];
   return { stack: [...new Set(stack)], version }
 }
 
-/** Collects project identity, git status, languages and stack for `cwd`. */
+/** A raiz do git da pasta; vazia fora de um repositório. */
+export const gitRootOf = async (system: System, cwd: string): Promise<string> => {
+  const ran = await system.process.run(['git', '--literal-pathspecs', 'rev-parse', '--show-toplevel'], cwd, COMMAND_MS)
+
+  return ran.exitCode === 0 ? ran.stdout.trim() : ''
+}
+
+/** Lê o projeto de `cwd`. O que um comando não responde fica de fora; sem nem a pasta, rejeita. */
 export const collectOverview = async (system: System, cwd: string, nowMs = Date.now()): Promise<Overview> => {
   const runOk = async (argv: readonly string[], from: string): Promise<string | null> => {
-    const ran = await system.process.run(argv, from, 10_000)
+    const ran = await system.process.run(argv, from, COMMAND_MS)
 
     return ran.exitCode === 0 ? ran.stdout : null
   }
-  const top = (await runOk(['git', '--literal-pathspecs', 'rev-parse', '--show-toplevel'], cwd))?.trim()
+  const top = await gitRootOf(system, cwd)
   const root = top || cwd
+  if (top === '') await system.fs.list(cwd)
   const name = root.split('/').filter(Boolean).pop() ?? root
   const base: Overview = {
     name,
@@ -209,18 +221,20 @@ export const collectOverview = async (system: System, cwd: string, nowMs = Date.
     untracked: 0,
     conflicts: 0,
     stashes: 0,
+    isStatusRead: false,
+    commits: [],
     langs: [],
     stack: [],
   }
   const [{ stack, version }, status, log, remote, stash, files] = await Promise.all([
     stackOf(system, root),
     top ? runOk(['git', '--literal-pathspecs', 'status', '--porcelain=v2', '--branch'], cwd) : null,
-    top ? runOk(['git', '--literal-pathspecs', 'log', '-1', '--format=%h%x09%ct%x09%s'], cwd) : null,
+    top ? runOk(['git', '--literal-pathspecs', 'log', `-${LAST_COMMITS}`, '--format=%h%x09%ct%x09%s'], cwd) : null,
     top ? runOk(['git', '--literal-pathspecs', 'remote', 'get-url', 'origin'], cwd) : null,
     top ? runOk(['git', '--literal-pathspecs', 'stash', 'list'], cwd) : null,
     top ? runOk(['git', '--literal-pathspecs', 'ls-files', '--format=%(objectsize) %(path)'], cwd) : null,
   ])
-  const g: Overview = { ...base, stack, version }
+  const g: Overview = { ...base, stack, version, isStatusRead: status !== null }
 
   if (!top) return g
 
@@ -250,9 +264,11 @@ export const collectOverview = async (system: System, cwd: string, nowMs = Date.
     }
   }
   if (log) {
-    const [hash, ct, ...subject] = log.trim().split('\t')
+    g.commits = log.split('\n').filter(Boolean).map(line => {
+      const [hash = '', at, ...subject] = line.split('\t')
 
-    if (hash) g.commit = { hash, subject: subject.join('\t'), age: age(Number(ct), nowMs) }
+      return { hash, subject: subject.join('\t'), age: age(Number(at), nowMs) }
+    })
   }
   if (remote) g.remote = shortRemote(remote)
   g.stashes = stash ? stash.split('\n').filter(Boolean).length : 0
@@ -261,22 +277,29 @@ export const collectOverview = async (system: System, cwd: string, nowMs = Date.
   return g
 }
 
+export const UNREAD = 'Não consegui ler o projeto.'
+
 /** O pedido do /ec-projeto: o agente mostra o resumo no chat. */
-export const projectAsk = (info: Overview): string =>
-  `Apresente exatamente o resumo do projeto abaixo, sem inventar dados:\n\n\`\`\`\n${summary(info)}\n\`\`\``
+export const projectAsk = (info: Overview | undefined): string =>
+  info === undefined
+    ? `Responda só com esta frase: ${UNREAD}`
+    : `Apresente exatamente o resumo do projeto abaixo, sem inventar dados:\n\n\`\`\`\n${summary(info)}\n\`\`\``
 
 /** The /ec-projeto text summary. */
 export const summary = (g: Overview): string => {
+  const [commit] = g.commits
   const lines = [
     `${g.name}${g.version ? ` v${g.version}` : ''} — ${g.root}`,
-    g.isRepo
+    g.isRepo && !g.isStatusRead
+      ? 'git: sem resposta'
+    : g.isRepo
       ? `git: ${g.branch ?? 'HEAD destacado'}${g.hasUpstream ? ` (↑${g.ahead} ↓${g.behind})` : ' (sem upstream)'}` +
         ` · ${g.staged} staged · ${g.modified} modificados · ${g.untracked} novos` +
         (g.conflicts ? ` · ${g.conflicts} conflitos` : '') +
         (g.stashes ? ` · ${g.stashes} stash` : '')
       : 'git: não é um repositório',
     g.remote ? `remoto: ${g.remote}` : '',
-    g.commit ? `último commit: ${g.commit.hash} ${g.commit.subject} (${g.commit.age})` : '',
+    commit ? `último commit: ${commit.hash} ${commit.subject} (${commit.age})` : '',
     g.langs.length
       ? `linguagens: ${g.langs.map(l => `${l.name} ${Math.round(l.share * 100)}%`).join(', ')}`
       : '',

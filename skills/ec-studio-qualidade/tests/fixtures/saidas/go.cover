@@ -1,0 +1,6 @@
+mode: set
+exemplo.local/calc/calc/calc.go:3.27,3.41 1 1
+exemplo.local/calc/calc/calc.go:6.2,6.12 1 1
+exemplo.local/calc/calc/calc.go:7.3,8.1 1 0
+exemplo.local/calc/calc/calc.go:9.2,9.14 1 1
+exemplo.local/calc/calc/calc.go:12.25,12.36 1 0

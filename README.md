@@ -1,6 +1,6 @@
 # ec-studio
 
-Um painel de trabalho para o **OpenCode v2**, ao lado da conversa: arquivos, diffs, git e worktrees, OpenSpec e o resumo do projeto, com teclado no estilo vim, Workbench em tela cheia e abertura no **Helix**.
+Um painel de trabalho para o **OpenCode v2**, ao lado da conversa: arquivos, diffs, git e worktrees, OpenSpec, o projeto e o manual técnico dele, e os testes, com teclado no estilo vim, Workbench em tela cheia e abertura no **Helix**.
 
 ![Painel na aba Git](docs/assets/painel-git.png)
 
@@ -17,7 +17,7 @@ Um painel de trabalho para o **OpenCode v2**, ao lado da conversa: arquivos, dif
 - OpenCode **2.5.1** ou mais novo
 - Git 2.23 ou mais novo
 - Uma Nerd Font no terminal
-- Opcionais: [Helix](https://helix-editor.com) (`hx`) para a tecla `e`; o OpenSpec (`npm i -g @fission-ai/openspec`) para a aba Specs
+- Opcionais: [Helix](https://helix-editor.com) (`hx`) para a tecla `e`; o OpenSpec (`npm i -g @fission-ai/openspec`) para a aba Specs; o `python3` 3.9 ou mais novo para a aba Testes e o manual técnico
 
 ## Instalação
 
@@ -73,8 +73,8 @@ Tudo o que a tecla faz também se faz com um clique. No painel, `0` mostra esta 
 | `l` `→` `Enter` | Aciona a linha |
 | `h` `←` `Backspace` | Volta um nível: pasta, diff, documento, menu ou campo |
 | `g` | Alterna entre a primeira e a última linha |
-| `[` | Sub-aba anterior, nas abas Git e Specs |
-| `]` | Próxima sub-aba, nas abas Git e Specs |
+| `[` | Sub-aba anterior, nas abas Git, Specs, Projeto e Testes |
+| `]` | Próxima sub-aba, nas abas Git, Specs, Projeto e Testes |
 | `PgDn` | Rola o detalhe do Workbench, ou a lista no painel |
 | `PgUp` | Rola de volta |
 | `.` | Abre e fecha o Workbench |
@@ -84,7 +84,7 @@ Tudo o que a tecla faz também se faz com um clique. No painel, `0` mostra esta 
 | `esc` | Devolve o teclado ao prompt; no Workbench, também o fecha |
 | `0` | Abre e fecha a ajuda |
 
-Os números `1` a `5` trocam de aba.
+Os números `1` a `6` trocam de aba.
 
 #### Arquivos
 
@@ -185,6 +185,7 @@ O provedor e o login são os mesmos das Issues. O que cada um não tem aparece c
 | `c` | Comenta na issue; Enter guarda, e o segundo `c` publica |
 | `t` | Escolhe o remoto de onde vêm as issues |
 | `p` | Diz se um host próprio é GitLab ou Gitea |
+| `m` | Nas Issues, os problemas do manual técnico, quando o projeto tem um |
 
 As changes, o detalhe e os documentos se releem sozinhos: a cada 8 segundos com a aba à vista, e até 2 segundos depois de o agente mexer numa change. A edição rápida nunca grava por cima do que mudou no disco sem perguntar, e um documento com mais de 90 000 caracteres só se edita no Helix.
 
@@ -207,6 +208,75 @@ Nada vai ao provedor no primeiro toque: criar, comentar e fechar mostram antes o
 - `tea` antigo sem o comando `api`: a sub-aba pede para atualizar o `tea`;
 - `tea` sem `labels create`: o rótulo é criado por `tea api`;
 - GitLab recusando a criação de uma issue por excesso de pedidos ou por texto inválido.
+
+#### Problemas do manual
+
+Num projeto com manual técnico, `m` na sub-aba Issues lista os problemas que ele registra, do mais urgente ao menos, com a issue de cada um.
+
+| Tecla | Ação |
+| --- | --- |
+| `a` | Abre a issue do problema já preenchida; Enter guarda, e o segundo `a` publica. Num problema com issue, pede um toque a mais |
+| `o` | Abre no navegador a página do módulo |
+| `f` | Filtra por texto, evidência, módulo ou urgência |
+| `m` | Volta às issues, como o `h` |
+| `i` | Cria as issues dos problemas visíveis sem issue (dois toques) |
+
+As issues nascem com os rótulos `manual-tecnico` e o da urgência, criados se faltarem. Uma marca invisível no corpo liga cada uma ao problema, e é a mesma do ec-studio do Claude Code: o que um cria o outro reconhece. Mudar a linha da evidência não perde a ligação; reescrever o texto do problema, sim.
+
+O lote cria uma issue a cada 2 segundos e para no primeiro erro. Se o provedor limitar a criação, ele espera 1 minuto e tenta de novo, até 3 vezes. Depois de uma parada, ou de o OpenCode recarregar o plugin, `i` continua de onde parou, sem repetir. Com mais de 500 issues com o rótulo não dá para conferir as repetidas, e nada é criado.
+
+#### Projeto
+
+São duas sub-abas. **Resumo** mostra o nome, a versão, o remoto, o estado do git, os últimos 3 commits, as linguagens e a stack; ela não tem teclas próprias. **Manual** mostra o manual técnico do projeto: a contagem de problemas por urgência, os módulos com o que mudou desde a análise de cada um, os críticos, o código sem módulo, os benchmarks e a validação. As teclas são as dela:
+
+| Tecla | Ação |
+| --- | --- |
+| `u` | Num módulo, põe no prompt o pedido de atualizá-lo; fora de um, o de atualizar os desatualizados |
+| `n` | Põe no prompt o pedido de um módulo novo |
+| `b` | Põe no prompt o pedido do benchmark de uma change, ativa ou arquivada |
+| `c` | Sem manual, põe no prompt o pedido de criar um |
+| `i` | Regenera o `index.html` (dois toques) |
+| `o` | Abre no navegador a página do cursor, ou o índice |
+
+O painel nunca escreve páginas do manual: ele põe o pedido no prompt, com o tempo e os tokens estimados, e você decide se envia. Quem escreve é o agente, com a skill `ec-studio-manual-tecnico`:
+
+| Pedido | Faz |
+| --- | --- |
+| `use a skill ec-studio-manual-tecnico: criar` | Propõe a configuração e os módulos, e grava só depois de você confirmar |
+| `use a skill ec-studio-manual-tecnico: atualizar 05` | Analisa de novo o módulo 05; `alterados` e `todos` também valem |
+| `use a skill ec-studio-manual-tecnico: status` | Diz o que está desatualizado, sem alterar nada |
+
+O manual fica em `manual_tecnico/`, no seu repositório, no mesmo formato do ec-studio do Claude Code.
+
+#### Testes
+
+| Tecla | Ação |
+| --- | --- |
+| `t` | Roda todos os testes |
+| `a` | Roda os testes do arquivo do cursor, nas sub-abas Execução e Lentos |
+| `x` | Roda só os que falharam na última execução |
+| `c` | Roda todos os testes com cobertura |
+| `f` | Filtra a lista da sub-aba |
+| `e` | Abre no Helix o arquivo do cursor: o teste, o código, na Cobertura, ou o `spec.md`, nas Specs |
+| `y` `@` | Num teste que falhou, põe no prompt o nome, o arquivo e a mensagem inteira, sem enviar |
+
+![Painel na aba Testes](docs/assets/painel-testes.png)
+
+São quatro sub-abas: **Execução** (o último resultado, com as falhas primeiro), **Cobertura** (o total, a diferença para a anterior e os arquivos menos cobertos), **Lentos** (os 10 mais lentos e os instáveis) e **Specs** (quantos cenários do OpenSpec têm um teste cujo título começa com o nome deles).
+
+O runner é detectado pela raiz do projeto, nesta ordem: `claude plugin test`, Pest, PHPUnit, Vitest, Jest, pytest e `go test`. O comando fica em `qualidade/config.json`, que você pode editar; sem um deles, escreva o arquivo à mão:
+
+```json
+{ "runner": "pest", "formato": "junit", "comando": ["vendor/bin/pest", "--parallel"], "args_resultado": ["--log-junit", "{res}"] }
+```
+
+**Um config que o painel não gravou não roda no primeiro toque.** A aba mostra o comando inteiro, e só o segundo toque o aprova, neste computador e para aquele conteúdo. Se o arquivo mudar, ela pergunta de novo.
+
+Roda uma execução por vez no projeto, por até 10 minutos, e ela continua mesmo com o painel ou o OpenCode fechado. O histórico fica em `qualidade/execucoes/`, com as 30 mais recentes, no mesmo formato do ec-studio do Claude Code: o que um grava o outro mostra. A skill `ec-studio-qualidade` responde pelo chat sobre as falhas, a cobertura e os cenários sem teste.
+
+As mensagens de falha e o começo da saída ficam gravados em `qualidade/execucoes/`. Se os seus testes imprimem dados sensíveis, ponha `qualidade/execucoes/` no `.gitignore` do projeto.
+
+No Vitest, a cobertura com um teste falhando depende de `--coverage.reportOnFailure`. O config detectado já a traz; num `qualidade/config.json` gravado pelo ec-studio do Claude Code, acrescente-a em `args_cobertura`.
 
 ## Fluxo do OpenSpec
 

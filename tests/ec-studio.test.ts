@@ -39,7 +39,7 @@ import {
 } from '../src/git/commands.ts'
 import type { Ran } from '../src/exec.ts'
 import type { Git } from '../src/git/commands.ts'
-import { age, languages, shortRemote, summary } from '../src/project.ts'
+import { age, languages, shortRemote, summary } from '../src/project/collect.ts'
 import { cursorOf, ends, step } from '../src/pane/lines.ts'
 import { readPreview } from '../src/repo.ts'
 import {
@@ -231,8 +231,8 @@ describe('ec-studio openspec, 5-tab navigation, overview and ui-kit', () => {
     assert.equal(changeOfCall('edit', { filePath: '/repo/openspec/changes/alpha/tasks.md' }, 100)?.change, 'alpha')
   })
 
-  it('has five tabs with short names, and walks the rows by key', () => {
-    assert.equal(TABS.length, 5)
+  it('has six tabs with short names, and walks the rows by key', () => {
+    assert.equal(TABS.length, 6)
     assert.equal(SPEC_SUBS.length, 5)
     assert.equal(formatChord('<leader>j'), '^x j')
     assert.equal(TABS.every(tab => tab.short.length <= 3), true)
@@ -274,6 +274,8 @@ describe('ec-studio openspec, 5-tab navigation, overview and ui-kit', () => {
       untracked: 0,
       conflicts: 0,
       stashes: 0,
+      isStatusRead: true,
+      commits: [],
       langs,
       stack: ['TypeScript'],
     })

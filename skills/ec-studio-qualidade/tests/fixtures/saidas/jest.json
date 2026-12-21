@@ -1,0 +1,396 @@
+{
+ "numFailedTestSuites": 0,
+ "numFailedTests": 0,
+ "numPassedTestSuites": 2,
+ "numPassedTests": 20,
+ "numPendingTestSuites": 0,
+ "numPendingTests": 0,
+ "numRuntimeErrorTestSuites": 0,
+ "numTodoTests": 0,
+ "numTotalTestSuites": 2,
+ "numTotalTests": 20,
+ "openHandles": [],
+ "snapshot": {
+  "added": 0,
+  "didUpdate": false,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 0,
+  "filesUpdated": 0,
+  "matched": 0,
+  "total": 0,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 0,
+  "updated": 0
+ },
+ "startTime": 1797741675143,
+ "success": false,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "grupo 1"
+     ],
+     "duration": 6,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [
+      "Error: expect(received).toBe(expected)\n\nExpected: 3\nReceived: 2\n    at Object.<anonymous> (src/__tests__/modulo1.test.ts:5:13)"
+     ],
+     "fullName": "grupo 1 caso 1",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 6,
+     "retryReasons": [],
+     "startAt": 1797741676333,
+     "status": "failed",
+     "title": "caso 1"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 1"
+     ],
+     "duration": 1,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 1 caso 2",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryReasons": [],
+     "startAt": 1797741676340,
+     "status": "passed",
+     "title": "caso 2"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 1"
+     ],
+     "duration": 1,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 1 caso 3",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryReasons": [],
+     "startAt": 1797741676341,
+     "status": "passed",
+     "title": "caso 3"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 1"
+     ],
+     "duration": 0,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 1 caso 4",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryReasons": [],
+     "startAt": 1797741676342,
+     "status": "passed",
+     "title": "caso 4"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 1"
+     ],
+     "duration": 2,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 1 caso 5",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 4,
+     "retryReasons": [],
+     "startAt": 1797741676342,
+     "status": "passed",
+     "title": "caso 5"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 1"
+     ],
+     "duration": 0,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 1 caso 6",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryReasons": [],
+     "startAt": 1797741676344,
+     "status": "passed",
+     "title": "caso 6"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 1"
+     ],
+     "duration": 0,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 1 caso 7",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 2,
+     "retryReasons": [],
+     "startAt": 1797741676345,
+     "status": "passed",
+     "title": "caso 7"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 1"
+     ],
+     "duration": 0,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 1 caso 8",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryReasons": [],
+     "startAt": 1797741676345,
+     "status": "passed",
+     "title": "caso 8"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 1"
+     ],
+     "duration": 1,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 1 caso 9",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 5,
+     "retryReasons": [],
+     "startAt": 1797741676345,
+     "status": "passed",
+     "title": "caso 9"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 1"
+     ],
+     "duration": 0,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 1 caso 10",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryReasons": [],
+     "startAt": 1797741676346,
+     "status": "passed",
+     "title": "caso 10"
+    }
+   ],
+   "endTime": 1797741676389,
+   "message": "",
+   "name": "/projeto/src/__tests__/modulo1.test.ts",
+   "startTime": 1797741675772,
+   "status": "passed",
+   "summary": ""
+  },
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "grupo 2"
+     ],
+     "duration": 11,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 2 caso 1",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 50,
+     "retryReasons": [],
+     "startAt": 1797741677253,
+     "status": "passed",
+     "title": "caso 1"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 2"
+     ],
+     "duration": 2,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 2 caso 2",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 50,
+     "retryReasons": [],
+     "startAt": 1797741677266,
+     "status": "passed",
+     "title": "caso 2"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 2"
+     ],
+     "duration": 13,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 2 caso 3",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 50,
+     "retryReasons": [],
+     "startAt": 1797741677268,
+     "status": "passed",
+     "title": "caso 3"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 2"
+     ],
+     "duration": 2,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 2 caso 4",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 50,
+     "retryReasons": [],
+     "startAt": 1797741677281,
+     "status": "passed",
+     "title": "caso 4"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 2"
+     ],
+     "duration": 3,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 2 caso 5",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 50,
+     "retryReasons": [],
+     "startAt": 1797741677283,
+     "status": "passed",
+     "title": "caso 5"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 2"
+     ],
+     "duration": 2,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 2 caso 6",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 50,
+     "retryReasons": [],
+     "startAt": 1797741677286,
+     "status": "passed",
+     "title": "caso 6"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 2"
+     ],
+     "duration": 2,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 2 caso 7",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 50,
+     "retryReasons": [],
+     "startAt": 1797741677288,
+     "status": "passed",
+     "title": "caso 7"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 2"
+     ],
+     "duration": 2,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 2 caso 8",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 50,
+     "retryReasons": [],
+     "startAt": 1797741677290,
+     "status": "passed",
+     "title": "caso 8"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 2"
+     ],
+     "duration": 0,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 2 caso 9",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 9,
+     "retryReasons": [],
+     "startAt": 1797741677292,
+     "status": "passed",
+     "title": "caso 9"
+    },
+    {
+     "ancestorTitles": [
+      "grupo 2"
+     ],
+     "duration": 6,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "grupo 2 caso 10",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryReasons": [],
+     "startAt": 1797741677292,
+     "status": "passed",
+     "title": "caso 10"
+    }
+   ],
+   "endTime": 1797741677353,
+   "message": "",
+   "name": "/projeto/src/__tests__/modulo2.test.ts",
+   "startTime": 1797741675772,
+   "status": "passed",
+   "summary": ""
+  }
+ ],
+ "wasInterrupted": false
+}

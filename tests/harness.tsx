@@ -333,6 +333,12 @@ export const start = async (opts: StartOptions) => {
       await command.run()
       await pause()
     },
+    /** Um comando da paleta. */
+    run: async (id: string) => {
+      const command = layers.flatMap(one => one().commands ?? []).find(one => one.id === id)
+      if (command === undefined) throw new Error(`sem o comando ${id}`)
+      await command.run()
+    },
     /** Desce o cursor até a linha (ou botão) que casa com o texto logo depois de ❯. */
     goTo: async (what: RegExp) => {
       const at = new RegExp(`❯ [^\\n❯]{0,6}?${what.source}`, what.flags)

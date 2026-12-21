@@ -1,0 +1,2 @@
+:root { --cor: #123456; }
+.card { color: var(--cor); }

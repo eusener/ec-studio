@@ -13,6 +13,8 @@ export type System = {
     run: (argv: readonly string[], cwd?: string, timeoutMs?: number, env?: Readonly<Record<string, string>>) => Promise<Ran>
     /** Como `run`, para um programa que fica aberto: sem limite de tempo. */
     spawn: (argv: readonly string[], cwd?: string) => Promise<Ran>
+    /** Como `run`, para um programa que segue sozinho: nem o limite de tempo nem o fim do OpenCode o param. */
+    detached: (argv: readonly string[], cwd: string, timeoutMs: number) => Promise<Ran>
   }
   fs: {
     read: (path: string) => Promise<string>

@@ -5,7 +5,7 @@ import { Plugin } from '@opencode/plugin'
 import { activityFilePath, cleanSessions } from './activity.ts'
 import { nodeSystem } from './exec.ts'
 import { GOLDFISH_DESCRIPTION, GOLDFISH_SYSTEM, extendSkill } from './extensions.ts'
-import { collectOverview, projectAsk } from './project.ts'
+import { collectOverview, projectAsk } from './project/collect.ts'
 import { changeOfCall } from './spec/parse.ts'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -13,7 +13,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 export default Plugin.define({
   id: 'ec-studio',
   async setup(ctx) {
-    const ask = async (): Promise<string> => projectAsk(await collectOverview(nodeSystem, ctx.location?.directory ?? process.cwd()))
+    const ask = async (): Promise<string> => projectAsk(await collectOverview(nodeSystem, ctx.location?.directory ?? process.cwd()).catch(() => undefined))
 
     await ctx.command.transform(editor => {
       editor.add({

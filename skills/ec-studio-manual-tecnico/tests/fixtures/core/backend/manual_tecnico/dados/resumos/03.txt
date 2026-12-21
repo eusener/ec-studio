@@ -1,0 +1,12 @@
+MODULO: 03 · Notificações
+ARQUIVO: 03-notificacoes.html
+DESCRICAO: Envio de notificações por e-mail.
+SUBMODULOS: e-mail
+ACERTOS:
+- Fila separada para envio
+ERROS:
+- Sem reenvio em falha
+PROBLEMAS:
+- Média | Sem reenvio quando o SMTP falha | app/Services/NotificacaoService.php:4
+CORRIGIDOS:
+- Baixa | Assunto sem acento | app/Services/NotificacaoService.php:2

@@ -1,0 +1,11 @@
+MODULO: 01 · Usuários e Perfis
+ARQUIVO: 01-usuarios.html
+DESCRICAO: Cadastro de usuários e edição do perfil.
+SUBMODULOS: cadastro, perfil
+ACERTOS:
+- Validação no FormRequest
+ERROS:
+- Controller faz consulta direta
+PROBLEMAS:
+- Alta | Senha trafega no log de auditoria | app/Http/Controllers/UsuarioController.php:12
+- Baixa | Nome de variável em inglês e português | app/Models/Usuario.php:3

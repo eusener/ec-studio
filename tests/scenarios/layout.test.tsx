@@ -88,15 +88,14 @@ describe('studio-pane-layout', () => {
     await s.until(/Em stage/)
     assert.equal(s.panel()?.name, 'ec-studio')
   })
-  it('studio-pane-layout · Versão sem a aba Testes', async () => {
+  it('uma tecla sem aba não faz nada, e os números param na última', async () => {
     const { s } = await docked({ width: 46 })
     const before = await s.frame()
-    assert.match(before, /1 Arq .*2 Dif.*3 Git.*4 Spc.*5 Prj\s*\n/)
-    assert.doesNotMatch(before, /Tst|Testes/)
-    await s.key('6')
+    assert.match(before, /1 Arq .*2 Dif.*3 Git.*4 Spc.*5 Prj.*6 Tst\s*\n/)
+    await s.key('7')
     assert.equal(await s.frame(), before)
     await s.key('0')
-    assert.match(await s.until(/troca de aba/), /1-5 /)
+    assert.match(await s.until(/troca de aba/), /1-6 /)
   })
   it('studio-pane-layout · Troca de tema', async () => {
     const theme = (color: string) => ({ background: { base: '#101010' }, text: { action: { primary: { base: color } } } })
@@ -123,9 +122,9 @@ describe('studio-pane-layout', () => {
   })
   it('studio-pane-layout · Painel estreito', async () => {
     const { s } = await docked({ width: 46 })
-    assert.match((await rows(s))[1] ?? '', /^\s?1 Arq\s+2 Dif\s+3 Git\s+4 Spc\s+5 Prj$/)
+    assert.match((await rows(s))[1] ?? '', /^\s?1 Arq\s+2 Dif\s+3 Git\s+4 Spc\s+5 Prj\s+6 Tst$/)
     s.setDock(60)
-    await s.until(/1 Arquivos\s+2 Diffs\s+3 Git\s+4 Specs\s+5 Projeto/)
+    await s.until(/1 Arquivos\s+2 Diffs\s+3 Git\s+4 Specs\s+5 Projeto\s+6 Testes/)
   })
   for (const width of [46, 60, 100]) {
     it(`studio-pane-layout · Aba mais alta que a janela (${width} colunas)`, async () => {

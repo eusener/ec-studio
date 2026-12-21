@@ -272,6 +272,7 @@
     .t-git   { background: rgba(192, 132, 252, 0.16); color: var(--git); }
     .t-spec  { background: rgba(74, 222, 128, 0.15); color: var(--ok); }
     .t-prj   { background: rgba(245, 158, 11, 0.16); color: var(--note); }
+    .t-tests { background: rgba(74, 222, 128, 0.16); color: var(--ok); }
     .card h3 { font-size: 16px; margin-bottom: 6px; }
     .card p { font-size: 13.5px; color: var(--dim); }
 
@@ -500,7 +501,7 @@
         <span class="ver">v2.0.0</span>
       </a>
       <div class="nav-links">
-        <a href="#abas">5 Abas</a>
+        <a href="#abas">6 Abas</a>
         <a href="#prints">Prints</a>
         <a href="#atalhos">Atalhos</a>
         <a href="#instalacao">Instalação</a>
@@ -514,8 +515,8 @@
       <h1>Sua <span class="grad">IDE Agêntica</span> completa<br/>dentro do terminal.</h1>
       <p class="subtitle">
         <strong>ec-studio</strong> unifica <strong>Arquivos</strong>, <strong>Diffs</strong>, <strong>Git &amp; Worktrees</strong>,
-        <strong>OpenSpec</strong> (com revisão <em>elephant-goldfish</em>) e <strong>Projeto</strong> em um único plugin de
-        <strong>5 abas</strong> com teclado modal vim e integração direta com o agente e o Helix.
+        <strong>OpenSpec</strong> (com revisão <em>elephant-goldfish</em>), <strong>Projeto</strong> e <strong>Testes</strong> em um único plugin de
+        <strong>6 abas</strong> com teclado modal vim e integração direta com o agente e o Helix.
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#instalacao">Instalar em 1 comando</a>
@@ -532,7 +533,7 @@
       <div class="section-head">
         <div>
           <div class="section-eyebrow">Arquitetura Unificada</div>
-          <h2>Cinco abas ao lado da conversa.</h2>
+          <h2>Seis abas ao lado da conversa.</h2>
         </div>
       </div>
       <div class="tabs-grid">
@@ -559,7 +560,12 @@
         <div class="card">
           <div class="tab-num t-prj">5 · Prj</div>
           <h3>Dashboard do Projeto</h3>
-          <p>Identidade, remoto, saúde Git, barra multicolorida de linguagens, stack em chips e histórico recente de commits da branch ativa.</p>
+          <p>Identidade, remoto, saúde Git, linguagens, stack e os últimos commits. Na sub-aba Manual, o manual técnico do projeto: módulos desatualizados, críticos, benchmarks e validação, com os problemas virando issues pela aba Specs.</p>
+        </div>
+        <div class="card">
+          <div class="tab-num t-tests">6 · Tst</div>
+          <h3>Testes</h3>
+          <p>Roda a suíte do projeto (Pest, PHPUnit, Vitest, Jest, pytest, Go) e mostra falhas, cobertura com a diferença para a anterior, testes lentos e instáveis, e os cenários do OpenSpec sem teste.</p>
         </div>
       </div>
     </section>
@@ -605,6 +611,9 @@
         <button class="filter-chip" data-cat="git">Git &amp; Worktrees</button>
         <button class="filter-chip" data-cat="ci">CI</button>
         <button class="filter-chip" data-cat="spec">OpenSpec</button>
+        <button class="filter-chip" data-cat="problems">Problemas do manual</button>
+        <button class="filter-chip" data-cat="project">Projeto › Manual</button>
+        <button class="filter-chip" data-cat="tests">Testes</button>
       </div>
 
       <div class="shortcuts-grid" id="shortcuts-grid"></div>
@@ -669,6 +678,7 @@
     const PRINTS = [
       { id: 'painel-git', label: 'Painel · Git', src: 'assets/painel-git.png', title: 'Painel · Git', desc: 'Ao lado da conversa: stage, commit, sincronização, branches e worktrees.' },
       { id: 'painel-specs', label: 'Painel · Specs', src: 'assets/painel-specs.png', title: 'Painel · Specs', desc: 'O detalhe de uma change: objetivo, artefatos, revisão e tarefas.' },
+      { id: 'painel-testes', label: 'Painel · Testes', src: 'assets/painel-testes.png', title: 'Painel · Testes', desc: 'O último resultado, com o arquivo que falhou primeiro e a mensagem da falha.' },
       { id: 'workbench-git', label: 'Workbench · Git', src: 'assets/workbench-git.png', title: 'Workbench · Git', desc: 'A lista à esquerda, o diff do arquivo do cursor e os últimos commits à direita.' },
       { id: 'workbench-files', label: 'Workbench · Arquivos', src: 'assets/workbench-files.png', title: 'Workbench · Arquivos', desc: 'As pastas à esquerda e o conteúdo numerado à direita.' },
       { id: 'workbench-spec', label: 'Workbench · Specs', src: 'assets/workbench-spec.png', title: 'Workbench · Specs', desc: 'As changes à esquerda e o detalhe da escolhida à direita.' },
@@ -679,14 +689,14 @@
       { cat: 'global', title: "Abrir e fechar o painel", keys: ["/ec-studio"] },
       { cat: 'global', title: "Abrir e fechar o Workbench", keys: ["/ec-workbench","/ec-wb"] },
       { cat: 'global', title: "Resumo do projeto no chat", keys: ["/ec-projeto"] },
-      { cat: 'nav', title: "Trocar de aba", keys: ["1","2","3","4","5"] },
+      { cat: 'nav', title: "Trocar de aba", keys: ["1","2","3","4","5","6"] },
       { cat: 'nav', title: "Desce o cursor; da última linha, volta à primeira", keys: ["j","↓"] },
       { cat: 'nav', title: "Sobe o cursor", keys: ["k","↑"] },
       { cat: 'nav', title: "Aciona a linha", keys: ["l","→","Enter"] },
       { cat: 'nav', title: "Volta um nível: pasta, diff, documento, menu ou campo", keys: ["h","←","Backspace"] },
       { cat: 'nav', title: "Alterna entre a primeira e a última linha", keys: ["g"] },
-      { cat: 'nav', title: "Sub-aba anterior, nas abas Git e Specs", keys: ["["] },
-      { cat: 'nav', title: "Próxima sub-aba, nas abas Git e Specs", keys: ["]"] },
+      { cat: 'nav', title: "Sub-aba anterior, nas abas Git, Specs, Projeto e Testes", keys: ["["] },
+      { cat: 'nav', title: "Próxima sub-aba, nas abas Git, Specs, Projeto e Testes", keys: ["]"] },
       { cat: 'nav', title: "Rola o detalhe do Workbench, ou a lista no painel", keys: ["PgDn"] },
       { cat: 'nav', title: "Rola de volta", keys: ["PgUp"] },
       { cat: 'nav', title: "Abre e fecha o Workbench", keys: ["."] },
@@ -743,6 +753,25 @@
       { cat: 'spec', title: "Comenta na issue; Enter guarda, e o segundo c publica", keys: ["c"] },
       { cat: 'spec', title: "Escolhe o remoto de onde vêm as issues", keys: ["t"] },
       { cat: 'spec', title: "Diz se um host próprio é GitLab ou Gitea", keys: ["p"] },
+      { cat: 'spec', title: "Nas Issues, os problemas do manual técnico", keys: ["m"] },
+      { cat: 'problems', title: "Abre a issue do problema já preenchida; Enter guarda, e o segundo a publica. Num problema com issue, pede um toque a mais", keys: ["a"] },
+      { cat: 'problems', title: "Abre no navegador a página do módulo", keys: ["o"] },
+      { cat: 'problems', title: "Filtra por texto, evidência, módulo ou urgência", keys: ["f"] },
+      { cat: 'problems', title: "Volta às issues, como o h", keys: ["m"] },
+      { cat: 'problems', title: "Cria as issues dos problemas visíveis sem issue (dois toques)", keys: ["i"] },
+      { cat: 'project', title: "Num módulo, põe no prompt o pedido de atualizá-lo; fora de um, o de atualizar os desatualizados", keys: ["u"] },
+      { cat: 'project', title: "Põe no prompt o pedido de um módulo novo", keys: ["n"] },
+      { cat: 'project', title: "Põe no prompt o pedido do benchmark de uma change, ativa ou arquivada", keys: ["b"] },
+      { cat: 'project', title: "Sem manual, põe no prompt o pedido de criar um", keys: ["c"] },
+      { cat: 'project', title: "Regenera o index.html (dois toques)", keys: ["i"] },
+      { cat: 'project', title: "Abre no navegador a página do cursor, ou o índice", keys: ["o"] },
+      { cat: 'tests', title: "Roda todos os testes", keys: ["t"] },
+      { cat: 'tests', title: "Roda os testes do arquivo do cursor, nas sub-abas Execução e Lentos", keys: ["a"] },
+      { cat: 'tests', title: "Roda só os que falharam na última execução", keys: ["x"] },
+      { cat: 'tests', title: "Roda todos os testes com cobertura", keys: ["c"] },
+      { cat: 'tests', title: "Filtra a lista da sub-aba", keys: ["f"] },
+      { cat: 'tests', title: "Abre no Helix o arquivo do cursor", keys: ["e"] },
+      { cat: 'tests', title: "Num teste que falhou, põe no prompt o nome, o arquivo e a mensagem, sem enviar", keys: ["y","@"] },
     ];
 
     const CAT_LABELS = {
@@ -752,6 +781,9 @@
       git: 'Git & Worktrees',
       ci: 'Git › CI',
       spec: 'OpenSpec',
+      problems: 'Issues › Problemas do manual',
+      project: 'Projeto › Manual',
+      tests: 'Testes',
     };
 
     // Gallery

@@ -10,6 +10,7 @@ export const TABS: readonly TabDef[] = [
   { tab: 'git', label: 'Git', short: 'Git' },
   { tab: 'spec', label: 'Specs', short: 'Spc' },
   { tab: 'project', label: 'Projeto', short: 'Prj' },
+  { tab: 'tests', label: 'Testes', short: 'Tst' },
 ]
 
 export const SPEC_SUBS: readonly { readonly sub: SpecSubTab; readonly label: string }[] = [
@@ -110,8 +111,18 @@ export const TAB_KEYS: Readonly<Record<Tab, readonly KeyDef[]>> = {
     { id: 'comment', keys: ['c'], label: 'comentar', help: 'comenta na issue; o segundo c, depois do Enter, publica' },
     { id: 'remote', keys: ['t'], label: 'remoto', help: 'escolhe o remoto de onde vêm as issues' },
     { id: 'host-kind', keys: ['p'], label: 'tipo do host', help: 'diz se um host próprio é GitLab ou Gitea' },
+    { id: 'problems', keys: ['m'], label: 'problemas do manual', help: 'nas Issues: os problemas do manual técnico, quando o projeto tem um' },
   ],
   project: [],
+  tests: [
+    { id: 'all', keys: ['t'], label: 'todos', help: 'roda todos os testes' },
+    { id: 'file', keys: ['a'], label: 'arquivo', help: 'roda os testes do arquivo do cursor, em Execução e Lentos' },
+    { id: 'failed', keys: ['x'], label: 'falhados', help: 'roda só os que falharam na última execução' },
+    { id: 'coverage', keys: ['c'], label: 'cobertura', help: 'roda todos os testes com cobertura' },
+    { id: 'filter', keys: ['f'], label: 'filtro', help: 'filtra a lista da sub-aba' },
+    { id: 'helix', keys: ['e'], label: 'helix', help: 'abre no Helix o arquivo do cursor' },
+    { id: 'agent', keys: ['y', '@'], label: 'agente', help: 'põe no prompt a falha do cursor, pedindo a causa e a correção' },
+  ],
 }
 
 /** As da sub-aba CI, da aba Git: valem no lugar das da aba. */
@@ -130,6 +141,25 @@ export const CI_KEYS: readonly KeyDef[] = [
   { id: 'host-kind', keys: ['p'], label: 'tipo do host', help: 'diz se um host próprio é GitLab ou Gitea' },
 ]
 
+/** As da sub-aba Manual, da aba Projeto. */
+export const MANUAL_KEYS: readonly KeyDef[] = [
+  { id: 'update', keys: ['u'], label: 'atualizar', help: 'põe no prompt o pedido de atualizar o módulo do cursor; fora de um, os desatualizados' },
+  { id: 'new-module', keys: ['n'], label: 'novo módulo', help: 'põe no prompt o pedido de um módulo novo' },
+  { id: 'benchmark', keys: ['b'], label: 'benchmark', help: 'põe no prompt o pedido do benchmark de uma change' },
+  { id: 'create', keys: ['c'], label: 'criar manual', help: 'sem manual: põe no prompt o pedido de criar um' },
+  { id: 'index', keys: ['i'], label: 'índice', help: 'regenera o index.html (dois toques)' },
+  { id: 'browse', keys: ['o'], label: 'abrir', help: 'abre no navegador a página do cursor, ou o índice' },
+]
+
+/** As da lista de problemas do manual, dentro das Issues. */
+export const PROBLEM_KEYS: readonly KeyDef[] = [
+  { id: 'new-issue', keys: ['a'], label: 'nova issue', help: 'abre a issue do problema; o segundo a, depois do Enter, publica' },
+  { id: 'browse', keys: ['o'], label: 'página', help: 'abre no navegador a página do módulo' },
+  { id: 'filter', keys: ['f'], label: 'filtro', help: 'filtra por texto, evidência, módulo ou urgência' },
+  { id: 'problems', keys: ['m'], label: 'issues', help: 'volta às issues, como o h' },
+  { id: 'bulk', keys: ['i'], label: 'criar em lote', help: 'cria as issues dos problemas visíveis sem issue (dois toques)' },
+]
+
 const KEY_NAMES: Readonly<Record<string, string>> = {
   return: 'Enter', backspace: 'Backspace', escape: 'esc', down: '↓', up: '↑', right: '→', left: '←',
   pagedown: 'PgDn', pageup: 'PgUp',
@@ -142,7 +172,7 @@ export const ALL_KEYS: readonly string[] = [
   ...new Set([
     ...COMMON_KEYS.flatMap(def => def.keys),
     ...TABS.map((_, index) => String(index + 1)),
-    ...[...Object.values(TAB_KEYS), CI_KEYS].flatMap(defs => defs.flatMap(def => def.keys)),
+    ...[...Object.values(TAB_KEYS), CI_KEYS, MANUAL_KEYS, PROBLEM_KEYS].flatMap(defs => defs.flatMap(def => def.keys)),
   ]),
 ]
 

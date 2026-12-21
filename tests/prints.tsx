@@ -48,6 +48,18 @@ const repo = makeRepo({
   'src/pedidos/busca.ts': 'export const busca = async (filtro: string) => []\n',
   'src/tema.css': 'body { color: #222 }\n',
   'tests/lista.test.ts': 'test\n',
+  'qualidade/config.json': '{"runner":"vitest","formato":"junit","comando":["npx","vitest","run"],"args_resultado":["--reporter=junit","--outputFile={res}"]}\n',
+  'qualidade/execucoes/2026-12-21T14-32-08-120.json': JSON.stringify({
+    carimbo: '', runner: 'vitest', tipo: 'todos', comando: [], duracao_ms: 4210, saida: 1, tempo_esgotado: false, saida_inicio: '', sem_resultado: false, aviso: null, cobertura: null,
+    testes: [
+      ['tests/exportar.test.ts', 'escreve o cabeçalho', 'passou', 12, ''],
+      ['tests/exportar.test.ts', 'respeita o filtro ativo', 'falhou', 48, 'AssertionError: esperava 3 linhas, vieram 5'],
+      ['tests/exportar.test.ts', 'escapa aspas e acentos', 'passou', 9, ''],
+      ['tests/lista.test.ts', 'pagina de 20 em 20', 'passou', 31, ''],
+      ['tests/lista.test.ts', 'ordena por data', 'pulado', null, ''],
+      ['tests/tema.test.ts', 'tem contraste no tema claro', 'passou', 840, ''],
+    ].map(([arquivo, nome, estado, ms, mensagem]) => ({ arquivo, nome, id: nome, estado, ms, mensagem })),
+  }),
   'openspec/config.yaml': 'schema: spec-driven\n',
   'openspec/changes/exportar-csv/.openspec.yaml': spec,
   'openspec/changes/exportar-csv/INTENT.md': '---\nchange: exportar-csv\ndepends_on: []\n---\n# Intent: Exportar pedidos\n\n## Objetivo\n\nBaixar a lista de pedidos filtrada em CSV.\n',
@@ -88,6 +100,11 @@ try {
   await s.key('l')
   await s.until(/Artefatos/)
   await shoot(s, 'painel-specs', DOCK, 40)
+  await s.key('6')
+  await s.until(/4 passaram/)
+  await s.key('l')
+  await s.goTo(/✕ respeita/)
+  await shoot(s, 'painel-testes', DOCK, 24)
   await s.key('.')
   await s.key('3')
   await s.goTo(/M src\/pedidos\/lista\.ts/)

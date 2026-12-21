@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage generated="1797741770">
+  <project timestamp="1797741770" name="Clover Coverage">
+    <package name="App">
+      <file name="/projeto/app/Calc.php">
+        <class name="App\Calc" namespace="App">
+          <metrics complexity="2" methods="2" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="2" coveredstatements="1" elements="4" coveredelements="2"/>
+        </class>
+        <line num="6" type="method" name="soma" visibility="public" complexity="1" crap="1" count="2"/>
+        <line num="8" type="stmt" count="2"/>
+        <line num="11" type="method" name="nunca" visibility="public" complexity="1" crap="2" count="0"/>
+        <line num="13" type="stmt" count="0"/>
+        <metrics loc="16" ncloc="16" classes="1" methods="2" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="2" coveredstatements="1" elements="4" coveredelements="2"/>
+      </file>
+    </package>
+    <metrics files="1" loc="16" ncloc="16" classes="1" methods="2" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="2" coveredstatements="1" elements="4" coveredelements="2"/>
+  </project>
+</coverage>

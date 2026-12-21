@@ -4,7 +4,7 @@
 import type { Ran } from '../exec.ts'
 import type { Host } from '../host.ts'
 import { parseJson } from '../spec/parse.ts'
-import { MAX_ISSUES, afterCreate, caller, cleanLine, errorOf, listedOf, repoFailure, sameLabel, statusOf } from './common.ts'
+import { MAX_ISSUES, MAX_LABELLED, afterCreate, caller, cleanLine, errorOf, labelledOf, listedOf, repoFailure, sameLabel, statusOf } from './common.ts'
 import type { Failed, Forge, IssueOps } from './types.ts'
 
 /** O máximo que uma página traz por padrão. */
@@ -83,6 +83,11 @@ export const giteaIssues = (host: Host, cwd: string, forge: Forge): IssueOps => 
         : listedOf(got.map(one => ({
             number: one.number ?? 0, title: one.title ?? '', labels: (one.labels ?? []).map(label => label.name ?? ''), updatedAt: one.updated_at ?? '', url: one.html_url ?? '',
           })))
+    },
+    labelled: async label => {
+      const got = await pages(`state=all&type=issues&labels=${encodeURIComponent(label)}`, MAX_LABELLED + 1)
+
+      return 'error' in got ? got : labelledOf(got.map(one => ({ number: one.number ?? 0, isOpen: one.state === 'open', body: one.body ?? '' })))
     },
     view: async number => {
       const told = await view(number)

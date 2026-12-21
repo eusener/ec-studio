@@ -27,6 +27,8 @@ export type Area = {
   actions: Readonly<Record<string, Action>>
   /** As teclas, quando não são as da aba em TAB_KEYS: as de uma sub-aba. */
   keys?: readonly KeyDef[]
+  /** O lugar dentro da aba a que essas teclas pertencem, para a ajuda. */
+  keysOf?: string
   /** O nível de cima; undefined quando já se está nele. */
   back?: () => (() => unknown) | undefined
   /** Por que não se pode sair da aba agora; vazio quando se pode. */

@@ -1,0 +1,21 @@
+{
+  "versao": 1,
+  "descricao": "Manifesto de teste de um projeto Python.",
+  "repositorios": { "app": "." },
+  "modulos": [
+    {
+      "num": "01",
+      "arquivo": "01-api.html",
+      "titulo": "API",
+      "escopo": { "app": ["src/app/api/*"] },
+      "analisado": { "app": "{{BASE_APP}}", "data": "2026-12-01" }
+    },
+    {
+      "num": "02",
+      "arquivo": "02-jobs.html",
+      "titulo": "Jobs",
+      "escopo": { "app": ["src/app/jobs/*"], "excluir": ["src/app/jobs/agenda.py"] },
+      "analisado": { "app": "{{BASE_APP}}", "data": "2026-12-01" }
+    }
+  ]
+}

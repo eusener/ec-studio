@@ -38,7 +38,7 @@ export const workbench = async (given: Given = {}): Promise<{ s: Studio; dir: st
   const made = await boot({ terminal: 150, height: 60, ...given })
   await made.s.slash('ec-workbench')
   await made.s.until(/CODE/)
-  await made.s.until(/main/)
+  await made.s.until(/❯|nenhum |sem |limpa/)
 
   return made
 }

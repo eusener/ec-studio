@@ -21,7 +21,7 @@ const open = async (files?: Record<string, string>, prepare?: (dir: string) => v
   const s = await start({ dir: repo.dir, terminal: 150, height: 80, ...extra })
   undo.push(repo.remove, s.stop)
   await s.slash('ec-workbench')
-  await s.until(/main/)
+  await s.until(/❯|nenhum |sem |limpa/)
 
   return { s, dir: repo.dir }
 }

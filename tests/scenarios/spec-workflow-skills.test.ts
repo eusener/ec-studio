@@ -46,12 +46,13 @@ describe('spec-workflow-skills', () => {
     assert.match(told, /Não as feche nem comente nelas/)
   })
   it('as skills publicadas têm os nomes novos, e não citam os antigos nem ferramentas de outro agente', () => {
-    assert.deepEqual(readdirSync('skills').sort(), ['ec-studio-intent', 'ec-studio-review'])
+    const skills = readdirSync('skills', { withFileTypes: true }).filter(one => one.isDirectory()).map(one => one.name).sort()
+    assert.deepEqual(skills, ['ec-studio-intent', 'ec-studio-manual-tecnico', 'ec-studio-qualidade', 'ec-studio-review'])
     assert.deepEqual(readdirSync('agents'), ['ec-studio-goldfish.md'])
-    for (const text of [...readdirSync('skills').map(skill), readFileSync('agents/ec-studio-goldfish.md', 'utf8')]) {
+    for (const text of [...skills.map(skill), readFileSync('agents/ec-studio-goldfish.md', 'utf8')]) {
       assert.doesNotMatch(text, /ec-spec|ec-studio:|AskUserQuestion|subagent_type/)
     }
-    for (const name of readdirSync('skills')) assert.match(skill(name), new RegExp(`^---\\nname: ${name}\\n`))
+    for (const name of skills) assert.match(skill(name), new RegExp(`^---\\nname: ${name}\\n`))
   })
   it('o formato que as skills ensinam é o que o painel lê', () => {
     const [, example = ''] = /```markdown\n([^]*?)```/.exec(skill('ec-studio-intent')) ?? []

@@ -5,10 +5,12 @@ import type { Ran } from '../exec.ts'
 import type { System } from '../host.ts'
 import { firstLine } from '../paths.ts'
 import { parseJson } from '../spec/parse.ts'
-import type { Failure, Forge, ForgeKind, Issue, Listed, RepoView } from './types.ts'
+import type { Failure, Forge, ForgeKind, Issue, LabelledIssue, Listed, RepoView } from './types.ts'
 
 /** As issues listadas; pede-se uma a mais, para saber se há mais. */
 export const MAX_ISSUES = 1000
+/** As issues de um rótulo que se conferem; pede-se uma a mais, para saber se há mais. */
+export const MAX_LABELLED = 500
 /** O corpo da issue que vai ao prompt. */
 export const MAX_BODY_CHARS = 8000
 /** O menor dos limites dos três provedores. */
@@ -86,6 +88,12 @@ export const isAmbiguous = (ran: Ran): boolean => {
   return !isMissing(ran) && !/HTTP \d{3}|\b\d{3} \{message/.test(said) && /timed? ?out|timeout|connection|network|EOF|reset by peer|could not resolve|dial tcp/i.test(said)
 }
 
+/** Um erro de tempo esgotado: o pedido pode ter chegado ao servidor. */
+export const isTimeoutText = (error: string): boolean => /timed? ?out|timeout|sem resposta em \d/i.test(error)
+/** O provedor limitando o que se cria, ou sem responder a tempo: vale esperar e tentar de novo. */
+export const isLimitText = (error: string): boolean =>
+  isTimeoutText(error) || /rate limit|submitted too quickly|retry later|HTTP 429|429 too many requests|API error: 429\b/i.test(error)
+
 type Recent = { number: number; title: string; createdAt: string }
 /** A issue aberta com este título criada nos últimos 10 minutos, ou 0. */
 export const madeLately = (found: readonly Recent[], title: string, now: number): number =>
@@ -118,6 +126,11 @@ export const listedOf = (issues: readonly Issue[]): Listed => {
     hasMore: good.length > MAX_ISSUES,
   }
 }
+
+export const labelledOf = (found: readonly LabelledIssue[]): { issues: LabelledIssue[]; hasMore: boolean } => ({
+  issues: found.filter(one => one.number > 0).slice(0, MAX_LABELLED),
+  hasMore: found.length > MAX_LABELLED,
+})
 
 /** Os textos de um valor: a mensagem do GitLab pode ser um objeto de listas. */
 const textsOf = (value: unknown): string[] =>

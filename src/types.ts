@@ -1,6 +1,6 @@
-// types.ts: tipos unificados do ec-studio (Arquivos, Diffs, Git & Worktrees, OpenSpec e Projeto).
-/** As 5 abas principais do ec-studio. */
-export type Tab = 'files' | 'diff' | 'git' | 'spec' | 'project'
+// types.ts: tipos unificados do ec-studio (Arquivos, Diffs, Git & Worktrees, OpenSpec, Projeto e Testes).
+/** As abas principais do ec-studio. */
+export type Tab = 'files' | 'diff' | 'git' | 'spec' | 'project' | 'tests'
 
 /** As sub-abas da aba Specs. */
 export type SpecSubTab = 'changes' | 'detail' | 'docs' | 'deps' | 'issues'
@@ -167,8 +167,11 @@ export type Overview = {
   untracked: number
   conflicts: number
   stashes: number
+  /** Se o `git status` respondeu: sem ele, os números acima não dizem nada. */
+  isStatusRead: boolean
   remote?: string
-  commit?: { hash: string; subject: string; age: string }
+  /** Os últimos, do mais novo ao mais antigo. */
+  commits: CommitEntry[]
   langs: OverviewLang[]
   stack: string[]
 }

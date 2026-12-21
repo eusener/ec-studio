@@ -27,12 +27,16 @@ export type LinkedIssue = { number: number; title: string; state: 'open' | 'clos
 export type Failed = { error: string }
 export type RepoView = { failure: Failure; error: string; repo: string }
 export type Listed = { issues: Issue[]; hasMore: boolean }
+/** Uma issue de um rótulo, com o corpo, em que fica a marca do problema de que ela saiu. */
+export type LabelledIssue = { number: number; isOpen: boolean; body: string }
 export type LabelDef = { readonly name: string; readonly color: string; readonly description: string }
 
 export type IssueOps = {
   repo: () => Promise<RepoView>
   /** As abertas, das criadas por último para as mais antigas. */
   list: () => Promise<Listed | Failed>
+  /** As do rótulo, abertas e fechadas; `hasMore` acima de MAX_LABELLED. */
+  labelled: (label: string) => Promise<{ issues: LabelledIssue[]; hasMore: boolean } | Failed>
   view: (number: number) => Promise<LinkedIssue>
   body: (number: number) => Promise<{ text: string } | Failed>
   /** A página da issue, ou a das issues do repositório. */

@@ -1,0 +1,40 @@
+{
+  "versao": 1,
+  "descricao": "Manifesto de teste no formato do corePlatform.",
+  "repositorios": {
+    "backend": ".",
+    "frontend": "../frontend"
+  },
+  "modulos": [
+    {
+      "num": "01",
+      "arquivo": "01-usuarios.html",
+      "titulo": "Usuários e Perfis",
+      "escopo": {
+        "backend": ["app/Models/Usuario.php", "app/Http/Controllers/UsuarioController.php"],
+        "frontend": ["src/pages/perfil*"]
+      },
+      "analisado": {"backend": "{{BASE_BACKEND}}", "frontend": "{{BASE_FRONTEND}}", "data": "2026-12-01"}
+    },
+    {
+      "num": "03",
+      "arquivo": "03-notificacoes.html",
+      "titulo": "Notificações",
+      "escopo": {
+        "backend": ["app/Services/Notificacao*"]
+      },
+      "analisado": {"backend": "{{BASE_BACKEND}}", "frontend": "{{BASE_FRONTEND}}", "data": "2026-12-01"}
+    },
+    {
+      "num": "05",
+      "arquivo": "05-pagamentos.html",
+      "titulo": "Pagamentos (cobrança e estorno)",
+      "escopo": {
+        "backend": ["app/Services/Pagamento*", "app/Http/Controllers/PagamentoController.php", "routes/api.php"],
+        "frontend": ["src/pages/pagamento*"],
+        "excluir": ["app/Services/PagamentoLegado.php"]
+      },
+      "analisado": {"backend": "{{BASE_BACKEND}}", "frontend": "{{BASE_FRONTEND}}", "data": "2026-12-02"}
+    }
+  ]
+}

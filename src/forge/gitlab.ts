@@ -2,7 +2,7 @@
 // `-R <host>/<caminho>`, que já escolhe o host; o número é o `iid`.
 import type { Ran } from '../exec.ts'
 import type { Host } from '../host.ts'
-import { MAX_ISSUES, afterCreate, caller, cleanLine, errorOf, listIn, listedOf, objectIn, repoFailure, sameLabel } from './common.ts'
+import { MAX_ISSUES, MAX_LABELLED, afterCreate, caller, cleanLine, errorOf, labelledOf, listIn, listedOf, objectIn, repoFailure, sameLabel } from './common.ts'
 import type { Failed, Forge, IssueOps } from './types.ts'
 
 /** O máximo que uma página do GitLab traz. */
@@ -57,6 +57,11 @@ export const gitlabIssues = (host: Host, cwd: string, forge: Forge): IssueOps =>
         : listedOf(got.map(one => ({
             number: one.iid ?? 0, title: one.title ?? '', labels: (one.labels ?? []).filter(label => typeof label === 'string'), updatedAt: one.updated_at ?? '', url: one.web_url ?? '',
           })))
+    },
+    labelled: async label => {
+      const got = await pages(['--label', label, '--all'], MAX_LABELLED + 1)
+
+      return 'error' in got ? got : labelledOf(got.map(one => ({ number: one.iid ?? 0, isOpen: one.state === 'opened', body: one.description ?? '' })))
     },
     view: async number => {
       const ran = await view(number)

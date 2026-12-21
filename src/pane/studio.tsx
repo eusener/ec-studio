@@ -49,20 +49,12 @@ export const StudioView = (props: { studio: Studio; width: number; height?: numb
 
   const tabs = createMemo((): Line => {
     const isLong = width() >= LONG_LABELS
-    const { repo, specs } = studio
-    const running = specs.running()
-    /** No Workbench sobra lugar para dizer onde se está. */
+    const running = studio.specs.running()
+    /** No Workbench sobra lugar para a change em andamento. O git fica na aba Projeto. */
     const where: Cell[] =
-      !win.wide() || !repo.isRepo
+      !win.wide() || running === undefined
         ? []
-        : [
-            cell(
-              seg(`${ICON.branch} ${repo.branch}`, 'git'),
-              ...(repo.hasUpstream ? [seg(` ↑${repo.ahead} ↓${repo.behind}`, 'dim')] : []),
-              ...(repo.stashes.length > 0 ? [seg(` ${ICON.stash} ${repo.stashes.length}`, 'note')] : []),
-              ...(running === undefined ? [] : [seg(` · ${running.name} ${running.completedTasks}/${running.totalTasks}`, 'ok')]),
-            ),
-          ]
+        : [cell(seg(`${ICON.spec} ${running.name} ${running.completedTasks}/${running.totalTasks}`, 'ok'))]
 
     return {
       cells: joined(

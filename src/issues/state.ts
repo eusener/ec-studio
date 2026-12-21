@@ -17,7 +17,13 @@ import { ICON } from '../icons.ts'
 import { addIssue, issueFromIntent } from '../spec/parse.ts'
 import { planningPath, readPlanning } from '../spec/read.ts'
 import type { Specs } from '../spec/state.ts'
-import type { SpecChange } from '../types.ts'
+import { PROBLEM_KEYS, TAB_KEYS } from '../tabs.ts'
+import type { KeyDef } from '../tabs.ts'
+import type { Project } from '../project/state.ts'
+import type { Repo, SpecChange } from '../types.ts'
+import { MARK_ROOM, problemDraft } from './manual-problems.ts'
+import type { ProblemRow } from './manual-problems.ts'
+import { DUPLICATE, createProblems } from './problems.ts'
 import { byUrgency } from './urgency.ts'
 
 /** De quanto em quanto a lista à mostra se relê, e de quanto em quanto se olha se é hora. */
@@ -67,21 +73,29 @@ export const isResolved = (issue: Pick<Issue, 'updatedAt'>, link: IssueLink): bo
   return issue.updatedAt.slice(0, 10) <= latest || local <= latest
 }
 
-/** O rascunho da issue nova: de uma change, ou da sub-aba (`origin` vazio). */
-type Draft = { origin: string; root: string; text: string }
+/** O rascunho da issue nova: de uma change, de um problema do manual, ou da sub-aba (`origin` vazio). */
+type Draft = {
+  origin: string
+  root: string
+  text: string
+  problem?: ProblemRow
+  /** A issue que o problema já tinha quando a pessoa aceitou criar outra. */
+  known?: number
+}
 const NO_DRAFT: Draft = { origin: '', root: '', text: '' }
 /** Uma issue criada cujo número não entrou no INTENT.md, que tinha `before`. */
 type Todo = { number: number; before: number[] }
 
 export type Issues = ReturnType<typeof createIssues>
 
-export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Detect, isOpen: () => boolean) => {
+export const createIssues = (core: Core, git: Repo, specs: Specs, project: Project, agent: Agent, detect: Detect, isOpen: () => boolean) => {
   const { host, ui, busy, notify } = core
   const [state, setState] = createSignal<IssuesState>(EMPTY)
   const patch = (some: Partial<IssuesState>) => setState(was => ({ ...was, ...some }))
   const [closeErrors, setCloseErrors] = createSignal<Readonly<Record<number, string>>>({})
   const [comments, setComments] = createSignal<Readonly<Record<number, string>>>({})
   const [draft, setDraft] = createSignal<Draft>(NO_DRAFT)
+  const [isCreating, setCreating] = createSignal(false)
   const [todos, setTodos] = createSignal<Readonly<Record<string, readonly Todo[]>>>({})
   /** As issues prontas para fechar que o aviso mostra. */
   const [notice, setNotice] = createSignal<readonly number[]>([])
@@ -224,6 +238,9 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
     if (isSeen() && isReady && outside(issues).some(number => linked[number] === undefined)) void read()
   })
 
+  // ── Problemas do manual ──
+  const problems = createProblems(core, git, project, { state, isHere, isSeen, isCreating, read })
+
   // ── Perguntas: o tipo do host e o remoto ──
   const settle = async (save: Promise<unknown>) => {
     await save
@@ -353,7 +370,6 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
   }
 
   // ── Issue nova ──
-  let isCreating = false
   /** O texto do rascunho, com o que ficou digitado num campo abandonado. */
   const drafted = (): string => ui.drafts.get(DRAFT_FIELD) ?? draft().text
   const armKey = (origin: string) => `issue-new:${origin}`
@@ -365,20 +381,23 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
     return now.isReady ? '' : now.failure === '' ? 'as issues ainda não foram lidas' : troubleTitle(now)
   }
   const publishAsk = (): string => {
-    const { origin, text } = draft()
+    const { origin, text, problem } = draft()
     const { title, body } = splitIssueText(text)
     const short = title.length > LABEL_TITLE_CHARS ? `${title.slice(0, LABEL_TITLE_CHARS)}…` : title
-    const people = mentionsOf(`${title}\n${body}`)
+    // O texto do manual vai em blocos de código, em que o provedor não lê menções.
+    const people = mentionsOf(problem === undefined ? `${title}\n${body}` : body.replace(/^(`{3,})[^`\n]*\n[^]*?\n\1$/gm, ''))
 
-    return `publicar issue "${short}" em ${repo()}${origin === '' ? '' : ` e ligar a ${origin}`}? a de novo${people.length === 0 ? '' : ` · menciona ${people.join(', ')}`}`
+    return `publicar issue "${short}" em ${repo()}${origin === '' || problem !== undefined ? '' : ` e ligar a ${origin}`}? a de novo${people.length === 0 ? '' : ` · menciona ${people.join(', ')}`}`
   }
-  const keep = (origin: string, root: string, text: string) => {
-    setDraft({ origin, root, text })
-    ui.moveTo('new-issue')
+  const keep = (kept: Draft) => {
+    const { origin, text, problem } = kept
+    const limit = MAX_ISSUE_BODY_CHARS - (problem === undefined ? 0 : MARK_ROOM)
+    setDraft(kept)
+    ui.moveTo(problem === undefined ? 'new-issue' : `prob:${problem.id}`)
     const { title, body } = splitIssueText(text)
     if (title === '') return warn('falta o título')
     if (title.length > MAX_TITLE_CHARS) return warn(`o título passa de ${MAX_TITLE_CHARS} caracteres (${title.length})`)
-    if (body.length > MAX_ISSUE_BODY_CHARS) return warn(`o corpo passa de ${MAX_ISSUE_BODY_CHARS} caracteres (${body.length})`)
+    if (body.length > limit) return warn(`o corpo passa de ${limit} caracteres (${body.length})`)
     ui.arm(armKey(origin), 'a')
 
     return warn(publishAsk())
@@ -394,23 +413,42 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
     const old = drafted()
     const isSame = draft().origin === origin && old.trim() !== ''
     const text = isSame || change === undefined ? (isSame ? old : '') : issueFromIntent(origin, await readPlanning(host, root, 'INTENT.md'))
-    setDraft({ origin, root, text: isSame ? old : '' })
+    openText({ origin, root, text: isSame ? old : '' }, text, 'new-issue', origin === '' ? `issue nova em ${repo()}` : `issue nova de ${origin}`)
+  }
+  const openText = (one: Draft, text: string, at: string, label: string) => {
+    setDraft(one)
     ui.openField(
-      {
-        id: DRAFT_FIELD,
-        at: 'new-issue',
-        label: origin === '' ? `issue nova em ${repo()}` : `issue nova de ${origin}`,
-        placeholder: 'título na primeira linha, depois o corpo',
-        rows: 10,
-        submit: typed => void keep(origin, root, typed),
-      },
+      { id: DRAFT_FIELD, at, label, placeholder: 'título na primeira linha, depois o corpo', rows: 10, submit: typed => void keep({ ...one, text: typed }) },
       text,
     )
   }
+  /** `a` num problema do manual: nada antes de conferir as issues que já existem. */
+  const problemIssue = (row: ProblemRow) => {
+    const origin = `manual:${row.id}`
+    const why = blocked() || problems.block() || (problems.progress() === '' ? '' : 'um lote está criando as issues: espere ele terminar')
+    if (isCreating()) return undefined
+    if (why !== '') return warn(why)
+    if (ui.state.armed === armKey(origin) && ui.confirmed(armKey(origin))) return publish()
+    const linked = problems.linkOf(row.id)
+    const isOther = draft().origin !== origin && drafted().trim() !== ''
+
+    // Quem está trocando o rascunho já disse que quer outra issue.
+    if (linked !== undefined && ui.state.armed !== replaceKey(origin) && !ui.confirmed(`${DUPLICATE}${row.id}`)) return warn(problems.duplicateAsk(row.id))
+    if (isOther && !ui.confirmed(replaceKey(origin))) return warn(ui.ask(replaceKey(origin), '', 'substituir rascunho'))
+    const isSame = !isOther && drafted().trim() !== ''
+
+    return openText(
+      { origin, root: '', text: isSame ? drafted() : '', problem: row, known: linked?.number ?? 0 },
+      isSame ? drafted() : problemDraft(row),
+      `prob:${row.id}`,
+      `issue do problema em ${repo()}`,
+    )
+  }
   const newIssue = () => {
+    if (problems.isListed()) return problems.current() === undefined ? undefined : problemIssue(problems.current()!)
     const change = isHere() ? undefined : specs.current()
     const origin = change?.name ?? ''
-    if (isCreating || (!isHere() && change === undefined)) return undefined
+    if (isCreating() || (!isHere() && change === undefined)) return undefined
     if (ui.state.armed === armKey(origin) && ui.confirmed(armKey(origin))) return publish()
 
     if (draft().origin !== origin && drafted().trim() !== '' && !ui.confirmed(replaceKey(origin))) {
@@ -436,12 +474,34 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
       return false
     }
   }
+  const publishProblem = async (forge: Forge, { text, known }: Draft, row: ProblemRow) => {
+    setCreating(true)
+    await busy(`criando a issue em ${forge.repo}…`, async () => {
+      try {
+        await problems.readLinks()
+        const why = problems.block()
+        if (why !== '') return warn(why)
+        const linked = problems.linkOf(row.id)
+        if (linked !== undefined && linked.number !== known) return warn(`já tem #${linked.number}`)
+        const { title, body } = splitIssueText(text)
+        const made = await problems.create(ops(forge), forge, row, title, body)
+        if ('error' in made) return warn(`${CLI_OF[forge.kind]}: ${made.error}`)
+        setDraft(NO_DRAFT)
+        ui.drafts.delete(DRAFT_FIELD)
+        notify(`${ICON.check} ${made.number > 0 ? `issue #${made.number} criada` : `issue criada, mas o ${CLI_OF[forge.kind]} não disse o número`}`, 'success')
+      } finally {
+        setCreating(false)
+      }
+      await Promise.all([read(), problems.readLinks()])
+    })
+  }
   const publish = async () => {
-    const { origin, root, text } = draft()
+    const { origin, root, text, problem } = draft()
     const { forge } = state()
     if (forge === undefined) return
+    if (problem !== undefined) return publishProblem(forge, draft(), problem)
     const { title, body } = splitIssueText(text)
-    isCreating = true
+    setCreating(true)
 
     await busy(`criando a issue em ${forge.repo}…`, async () => {
       let number = 0
@@ -461,7 +521,7 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
           warn(`${told}: ${number > 0 ? `#${number} precisa` : 'o número precisa'} entrar em issues do INTENT.md de ${origin} à mão`)
         }
       } finally {
-        isCreating = false
+        setCreating(false)
       }
       await read()
       if (origin !== '' || number === 0 || !isHere() || ui.field() !== undefined || ui.menu() !== undefined) return
@@ -476,6 +536,11 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
       .map(({ number }) => (number > 0 ? `#${number} criada: acrescente ${number} em issues do INTENT.md` : 'issue criada sem número: acrescente-o em issues do INTENT.md'))
 
   const isFree = () => ui.field() === undefined && ui.menu() === undefined
+  const newIssueLabel = () =>
+    ui.state.armed.startsWith('issue-new:') ? 'publicar? a de novo'
+    : ui.state.armed.startsWith('issue-replace:') ? 'substituir rascunho? a de novo'
+    : ui.state.armed.startsWith(DUPLICATE) ? 'nova issue? a de novo'
+    : 'nova issue'
   const onIssue = () => isFree() && current() !== undefined
   const asked = (kind: string, label: string, action?: string) => () => ui.ask(`${kind}:${current()?.number}`, label, action)
 
@@ -494,9 +559,16 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
     setKind,
     blocked,
     todoOf,
-    stop: () => timer.cancel(),
-    /** O `r`, só com a sub-aba à mostra. */
-    reload: () => (isSeen() ? readAfresh() : undefined),
+    problems,
+    /** As teclas da lista de problemas; nas Issues, as da aba, com `m` só quando ele vale. */
+    keys: (): readonly KeyDef[] | undefined =>
+      problems.isListed() ? PROBLEM_KEYS : isHere() && problems.total() > 0 ? undefined : TAB_KEYS.spec.filter(one => one.id !== 'problems'),
+    stop: () => {
+      timer.cancel()
+      problems.stop()
+    },
+    /** O `r`, só com a sub-aba à mostra: na lista de problemas, o manual e as issues ligadas. */
+    reload: () => (!isSeen() ? undefined : problems.isListed() ? problems.reload() : readAfresh()),
     restart: () => {
       detect.forget()
       resolved = undefined
@@ -506,6 +578,7 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
       setCloseErrors({})
       setTodos({})
       setDraft(NO_DRAFT)
+      problems.restart()
       for (const id of [...ui.drafts.keys()]) if (id === DRAFT_FIELD || id.startsWith('issue-comment:')) ui.drafts.delete(id)
       setState(EMPTY)
     },
@@ -520,10 +593,15 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
       const known = state().linked[number]
       if (known?.state === 'closed') return browse(number)
       if (known?.state === 'missing') return warn(`#${number} não existe em ${repo()}`)
+      problems.hide()
 
       return specs.setSub('issues', `issue:${number}`)
     },
-    openNotice: () => specs.setSub('issues', `issue:${notice()[0]}`),
+    openNotice: () => {
+      problems.hide()
+
+      return specs.setSub('issues', `issue:${notice()[0]}`)
+    },
     /** O rascunho desta origem, para a tela: a pergunta armada, ou o título guardado. */
     draftOf: (origin: string): { text: string; isArmed: boolean } | undefined => {
       if (ui.state.armed === replaceKey(origin)) return { text: ui.ask(replaceKey(origin), '', 'substituir rascunho'), isArmed: true }
@@ -533,11 +611,16 @@ export const createIssues = (core: Core, specs: Specs, agent: Agent, detect: Det
 
       return title === '' ? undefined : { text: `rascunho guardado: ${title}`, isArmed: false }
     },
+    problemActions: {
+      ...problems.actions,
+      'new-issue': { when: () => isFree() && problems.current() !== undefined, run: newIssue, label: newIssueLabel },
+    } satisfies Record<string, Action>,
     actions: {
+      problems: { when: () => isFree() && isHere() && problems.total() > 0, run: problems.open },
       'new-issue': {
         when: () => isFree() && (isHere() || ((ui.state.specSub === 'changes' || ui.state.specSub === 'detail') && specs.project.isProject && specs.current() !== undefined && specs.edit() === undefined)),
         run: newIssue,
-        label: () => (ui.state.armed.startsWith('issue-new:') ? 'publicar? a de novo' : ui.state.armed.startsWith('issue-replace:') ? 'substituir rascunho? a de novo' : 'nova issue'),
+        label: newIssueLabel,
       },
       new: {
         when: onIssue,

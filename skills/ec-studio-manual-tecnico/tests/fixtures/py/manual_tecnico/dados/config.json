@@ -1,0 +1,7 @@
+{
+  "repositorios": { "app": "." },
+  "raizes_dominio": ["src/app/"],
+  "stack": "Python 3.13, FastAPI, SQLAlchemy",
+  "proibidos": ["alembic upgrade"],
+  "metricas": [{ "glob": "src/**/*.py", "rotulo": "arquivos Python" }]
+}

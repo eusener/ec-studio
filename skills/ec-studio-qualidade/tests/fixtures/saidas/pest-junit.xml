@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="/projeto/phpunit.xml" tests="4" assertions="3" errors="0" failures="1" skipped="1" time="0.011368">
+    <testsuite name="Feature" tests="3" assertions="2" errors="0" failures="1" skipped="1" time="0.006925">
+      <testsuite name="Tests\Feature\LoginTest" file="tests/Feature/LoginTest.php" tests="3" assertions="2" errors="0" failures="1" skipped="1" time="0.006925">
+        <testcase name="it login com senha certa" file="tests/Feature/LoginTest.php::it login com senha certa" class="Tests\Feature\LoginTest" classname="Tests.Feature.LoginTest" assertions="1" time="0.003191"/>
+        <testcase name="it login com senha errada (regex [x]+)" file="tests/Feature/LoginTest.php::it login com senha errada (regex [x]+)" class="Tests\Feature\LoginTest" classname="Tests.Feature.LoginTest" assertions="1" time="0.003227">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">it login com senha errada (regex [x]+)Failed asserting that 4 is identical to 5.
+at tests/Feature/LoginTest.php:9</failure>
+        </testcase>
+        <testcase name="it pulado por enquanto" file="tests/Feature/LoginTest.php::it pulado por enquanto" class="Tests\Feature\LoginTest" classname="Tests.Feature.LoginTest" assertions="0" time="0.000507">
+          <skipped/>
+        </testcase>
+      </testsuite>
+    </testsuite>
+    <testsuite name="Unit" tests="1" assertions="1" errors="0" failures="0" skipped="0" time="0.004443">
+      <testsuite name="Tests\Unit\CalcTest" file="tests/Unit/CalcTest.php" tests="1" assertions="1" errors="0" failures="0" skipped="0" time="0.004443">
+        <testcase name="soma simples" file="tests/Unit/CalcTest.php::soma simples" class="Tests\Unit\CalcTest" classname="Tests.Unit.CalcTest" assertions="1" time="0.004443"/>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>

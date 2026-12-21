@@ -1,0 +1,16 @@
+Testing the mod in /projeto
+
+tests/a.test.ts:
+(pass) soma passa [1.86ms]
+(fail) divisão falha: dois por dois [0.78ms]
+  AssertionError: expect(received).toBe()
+  
+  Expected: 3
+  Received: 2
+
+tests/b.test.ts:
+(pass) outro arquivo passa [1.95ms]
+
+ 2 pass
+ 1 fail
+Ran 3 tests across 2 files. [0.12s]

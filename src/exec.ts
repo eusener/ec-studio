@@ -2,6 +2,7 @@
 import { execFile, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { access, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
+import type { Socket } from 'node:net'
 import { dirname } from 'node:path'
 
 import type { System } from './host.ts'
@@ -59,8 +60,28 @@ const spawnWait: System['process']['spawn'] = (argv, cwd) =>
     child.on('exit', code => resolve({ exitCode: code ?? 0, stdout: '', stderr }))
   })
 
+/** O limite só encerra a espera. O programa tem sessão própria, e o fim do terminal não chega a ele. */
+const detached: System['process']['detached'] = (argv, cwd, timeoutMs) =>
+  new Promise(resolve => {
+    const [cmd = '', ...args] = argv
+    const child = spawn(cmd, args, { cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    const out = { stdout: '', stderr: '' }
+    for (const name of ['stdout', 'stderr'] as const) child[name].setEncoding('utf8').on('data', (text: string) => void (out[name] += text))
+    const timer = setTimeout(() => resolve({ exitCode: 1, ...out, isLate: true }), timeoutMs)
+    const end = (ran: Ran) => {
+      clearTimeout(timer)
+      resolve(ran)
+    }
+    child.on('error', error => end({ exitCode: (error as NodeJS.ErrnoException).code === 'ENOENT' ? -1 : 1, stdout: '', stderr: error.message }))
+    child.on('close', (code, signal) => end({ exitCode: code ?? 1, stdout: out.stdout, stderr: signal === null ? out.stderr : `o processo foi encerrado (${signal})` }))
+    // Fechar o OpenCode não espera por ele.
+    child.unref()
+    for (const pipe of [child.stdout, child.stderr]) (pipe as Partial<Socket>).unref?.()
+    timer.unref()
+  })
+
 export const nodeSystem: System = {
-  process: { run, spawn: spawnWait },
+  process: { run, spawn: spawnWait, detached },
   fs: {
     read: path => readFile(path, 'utf8'),
     write: async (path, text) => {

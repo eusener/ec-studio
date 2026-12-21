@@ -22,6 +22,7 @@ export const fakeHost = (opts: FakeOptions = {}) => {
   const saved: Record<string, object> = opts.saved ?? {}
   const prompt = { text: opts.draft ?? '' }
   const spawned: { argv: string[]; exit: () => void }[] = []
+  const detached: { argv: string[]; end: (ran?: Partial<Ran>) => void }[] = []
   let now = 0
   let timers: { at: number; every?: number; run: () => void }[] = []
 
@@ -33,6 +34,7 @@ export const fakeHost = (opts: FakeOptions = {}) => {
         return { exitCode: 0, stdout: '', stderr: '', ...opts.run?.(argv) }
       },
       spawn: argv => new Promise(done => void spawned.push({ argv: [...argv], exit: () => done({ exitCode: 0, stdout: '', stderr: '' }) })),
+      detached: argv => new Promise(done => void detached.push({ argv: [...argv], end: ran => done({ exitCode: 0, stdout: '', stderr: '', ...ran }) })),
     },
     fs: {
       read: async path => {
@@ -107,7 +109,7 @@ export const fakeHost = (opts: FakeOptions = {}) => {
   }
 
   return {
-    host, files, ran, toasts, copied, sent, saved, prompt, spawned,
+    host, files, ran, toasts, copied, sent, saved, prompt, spawned, detached,
     /** Passa o tempo, rodando o que vence no caminho. */
     tick: async (ms: number) => {
       const end = now + ms

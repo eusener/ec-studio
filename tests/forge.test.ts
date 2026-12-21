@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
 import {
-  MAX_BODY_CHARS, cleanLine, cleanText, isAmbiguous, issueAsk, issueNumberOf, mentionsOf, splitIssueText, troubleHint, troubleTitle,
+  MAX_BODY_CHARS, cleanLine, cleanText, errorOf, isAmbiguous, isLimitText, isTimeoutText, issueAsk, issueNumberOf, mentionsOf, splitIssueText, troubleHint, troubleTitle,
 } from '../src/forge/common.ts'
 import { createDetect, glabHostsOf, kindOf, teaLoginsOf, whereOf } from '../src/forge/detect.ts'
 import { NO_API } from '../src/forge/gitea.ts'
 import { issuesOf } from '../src/forge/index.ts'
 import type { Forge } from '../src/forge/types.ts'
+import { linksOf } from '../src/issues/manual-problems.ts'
 import { URGENCIES, urgencyOf } from '../src/issues/urgency.ts'
 import { addIssue, issueFromIntent } from '../src/spec/parse.ts'
 import { HUB_LIST, HUB_RECENT, answerOf, api, json, recorded, strictHost } from './forge-base.ts'
@@ -349,5 +350,43 @@ describe('forge: INTENT.md', () => {
     const text = issueFromIntent('add-export', intent)
     assert.equal(text, 'Exportar relatório\n\n## Objetivo\n\nExportar o relatório em CSV.\n\n## Problema\n\nDói.\n\n## Critérios de sucesso\n\n- um\n- dois\n\nChange do OpenSpec: `add-export`')
     assert.equal(issueFromIntent('fix-login', undefined), 'fix-login')
+  })
+})
+
+describe('forge: as issues de um rótulo', () => {
+  const MARKED = '-começa com hífen\n\n<!-- ec-studio:manual-problema 03:7e81f050b9d2 -->'
+  const HUB_LABEL = 'gh issue list -R acme/app --label manual-tecnico --state all --limit 501 --json number,state,body'
+  it('lê abertas e fechadas, com a marca, nas respostas gravadas', async () => {
+    const reads = {
+      github: on('github', [[HUB_LABEL, json([{ number: 1, state: 'OPEN', body: MARKED }, { number: 2, state: 'CLOSED', body: '' }])]]),
+      gitlab: on('gitlab', [asRecorded('gitlab-issue-list-label')]),
+      gitea: on('gitea', [asRecorded('gitea-issue-list-label')]),
+      forgejo: on('gitea', [asRecorded('forgejo-issue-list-label')], { login: 'forgejo-local', repo: 'ecadmin/ec-fixture-7629' }),
+    }
+    for (const [name, { ops }] of Object.entries(reads)) {
+      const told = await ops.labelled('manual-tecnico')
+      assert.ok(!('error' in told), name)
+      assert.equal(told.hasMore, false)
+      assert.deepEqual([told.issues[0]?.body, told.issues[0]?.isOpen], [MARKED, true], name)
+      assert.deepEqual(linksOf(told.issues), { '03:7e81f050b9d2': { number: told.issues[0]?.number, isOpen: true } }, name)
+    }
+  })
+  it('uma leitura que falha, ou que não é uma lista, é um erro e não uma lista vazia', async () => {
+    for (const answer of [{ exitCode: 1, stderr: 'HTTP 502: Bad Gateway\n' }, { stdout: '<html>' }]) assert.ok('error' in (await on('github', [[HUB_LABEL, answer]]).ops.labelled('manual-tecnico')))
+    for (const answer of [{ exitCode: 1, stderr: '502' }, { stdout: '{}' }]) assert.ok('error' in (await on('gitlab', [[recorded('gitlab-issue-list-label').argv, answer]]).ops.labelled('manual-tecnico')))
+    for (const answer of [api({ message: 'x' }, 500), api({})]) assert.ok('error' in (await on('gitea', [[recorded('gitea-issue-list-label').argv, answer]]).ops.labelled('manual-tecnico')))
+  })
+  it('sabe quando há mais de 500', async () => {
+    const many = Array.from({ length: 501 }, (_, at) => ({ number: at + 1, state: 'OPEN', body: '' }))
+    const told = await on('github', [[HUB_LABEL, json(many)]]).ops.labelled('manual-tecnico')
+    assert.ok(!('error' in told))
+    assert.deepEqual([told.issues.length, told.hasMore], [500, true])
+  })
+  it('reconhece o limite de cada CLI, e não o confunde com outro erro', () => {
+    const lab = { ...recorded('sintetico-gitlab-issue-create-429') }
+    assert.ok(isLimitText(errorOf(lab, 'glab')), errorOf(lab, 'glab'))
+    for (const text of ['HTTP 403: You have exceeded a secondary rate limit', 'was submitted too quickly', 'HTTP 429: Too Many Requests', 'unknown API error: 429', 'Post "https://x": net/http: TLS handshake timeout', 'sem resposta em 30 s']) assert.ok(isLimitText(text), text)
+    for (const text of ['HTTP 422: Validation Failed', 'HTTP 403: Resource not accessible', 'connection reset by peer', 'issue #429 não existe']) assert.ok(!isLimitText(text), text)
+    assert.ok(!isTimeoutText('HTTP 429: Too Many Requests'))
   })
 })

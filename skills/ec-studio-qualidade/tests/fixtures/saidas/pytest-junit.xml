@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="1" tests="4" time="0.023" timestamp="2026-12-20T01:42:07.281500-03:00" hostname="xps"><testcase classname="tests.test_calc" name="test_soma_passa" time="0.000" /><testcase classname="tests.test_calc" name="test_soma_falha" time="0.000"><failure message="assert 4 == 5&#10; +  where 4 = soma(2, 2)">def test_soma_falha():
+&gt;       assert soma(2, 2) == 5
+E       assert 4 == 5
+E        +  where 4 = soma(2, 2)
+
+tests/test_calc.py:8: AssertionError</failure></testcase><testcase classname="tests.test_calc" name="test_pulado" time="0.000"><skipped type="pytest.skip" message="ainda não">/projeto/tests/test_calc.py:10: ainda não</skipped></testcase><testcase classname="tests.test_calc.TestGrupo" name="test_dentro_da_classe" time="0.000" /></testsuite></testsuites>

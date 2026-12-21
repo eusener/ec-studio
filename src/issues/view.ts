@@ -9,6 +9,7 @@ import { BLANK, bold, button, cell, filterLine, paragraph, seg, textLine } from 
 import type { Line } from '../pane/lines.ts'
 import type { Ui } from '../pane/ui.ts'
 import type { ToneName } from '../ui-kit.ts'
+import { problemDetail, problemLines } from './problems-view.ts'
 import type { Issues } from './state.ts'
 import { NO_URGENCY, URGENCIES, urgencyOf } from './urgency.ts'
 
@@ -71,6 +72,7 @@ const listLines = (issues: Issues, ui: Ui, width: number): Line[] => {
 }
 
 export const issuesLines = (issues: Issues, ui: Ui, on: DrawContext): Line[] => {
+  if (issues.problems.isListed()) return problemLines(issues, ui, on)
   const state = issues.state()
   const { forge, failure } = state
   const isUsable = failure === '' || (failure === 'failed' && state.isReady)
@@ -100,12 +102,14 @@ export const issuesLines = (issues: Issues, ui: Ui, on: DrawContext): Line[] => 
           BLANK,
           ...draftLines(issues, '', on.width),
           { cells: [button('new-issue', 'nova issue (a)', 'brand', issues.actions['new-issue'].run)] },
+          ...(issues.problems.total() === 0 ? [] : [{ cells: [button('problems', `problemas do manual (${issues.problems.total()}) (m)`, 'link', issues.problems.open)] }]),
         ]),
   ]
 }
 
 /** A coluna direita do Workbench: a issue do cursor. */
 export const issueDetail = (issues: Issues, on: DrawContext): Line[] => {
+  if (issues.problems.isListed()) return problemDetail(issues, on)
   const issue = issues.current()
   if (issue === undefined) return []
   const linked = linkLines(issues, issue.number)

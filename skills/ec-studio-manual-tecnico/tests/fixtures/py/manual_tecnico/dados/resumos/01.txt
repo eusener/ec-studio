@@ -1,0 +1,10 @@
+MODULO: 01 · API
+ARQUIVO: 01-api.html
+DESCRICAO: Rotas HTTP da aplicação.
+SUBMODULOS: rotas, autenticação
+ACERTOS:
+- Rotas pequenas
+ERROS:
+- Autenticação sem expiração
+PROBLEMAS:
+- Alta | Token sem expiração | src/app/api/auth.py:4

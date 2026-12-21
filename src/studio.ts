@@ -10,7 +10,6 @@ import { diffLines, diffText } from './diff/view.ts'
 import { createFiles } from './files/state.ts'
 import { filesLines, previewLines } from './files/view.ts'
 import { createDetect } from './forge/detect.ts'
-import { commitLines } from './git/commits.ts'
 import { createRepo } from './git/parts.ts'
 import { createGitTab } from './git/tab.ts'
 import { GIT_SUBS } from './git/subs.ts'
@@ -25,14 +24,16 @@ import { createUi, withOpen } from './pane/ui.ts'
 import { createWindow } from './pane/window.ts'
 import type { Screen } from './pane/window.ts'
 import { createPrefs } from './prefs.ts'
-import { OVERVIEW_MS, collectOverview } from './project.ts'
+import { createProject } from './project/state.ts'
 import { projectDetail, projectLines } from './project/view.ts'
 import { REFRESH_MS } from './repo.ts'
 import { createSpecs } from './spec/state.ts'
 import { specDetail, specLines } from './spec/view.ts'
-import { TABS, TAB_KEYS, TWO_COLUMNS, areaKey, commonKey, keyName } from './tabs.ts'
+import { MANUAL_KEYS, TABS, TAB_KEYS, TWO_COLUMNS, areaKey, commonKey, keyName } from './tabs.ts'
 import type { KeyDef } from './tabs.ts'
-import type { Overview, Tab } from './types.ts'
+import { createTests } from './tests-tab/state.ts'
+import { testsDetail, testsLines } from './tests-tab/view.ts'
+import type { Tab } from './types.ts'
 
 export type Studio = ReturnType<typeof createStudio>
 export type Hint = { key: string; label: string; run: () => unknown }
@@ -48,33 +49,27 @@ export const createStudio = (host: Host, screen: Screen) => {
   const { repo, load } = createRepo(core)
   const specs = createSpecs(core, repo, agent, helix, win.isOpen)
   const detect = createDetect(host)
-  const issues = createIssues(core, specs, agent, detect, win.isOpen)
+  const project = createProject(core, agent, win.isOpen)
+  const issues = createIssues(core, repo, specs, project, agent, detect, win.isOpen)
   const ci = createCi(core, repo, agent, detect, win.isOpen)
   const git = createGitTab(core, repo, agent, helix, specs.goals, GIT_SUBS.map(make => make({ ci })))
+  const tests = createTests(core, repo, agent, helix, win.isOpen)
   ci.bindCurrent(() => git.current().id === 'ci')
   specs.bindBranches(git.branches)
   const files = createFiles(core, repo, agent, helix)
   const diffs = createDiffs(core, repo, agent, helix, git.file)
   git.bindDiff(diffs.shown)
-  const [overview, setOverview] = createSignal<Overview | undefined>()
   /** O tamanho do desenho, dito por ele. */
   const [size, setSize] = createSignal({ width: 80, height: 24 })
 
   core.onRefresh(load, 'first')
   core.onRefresh(diffs.reload)
   core.onRefresh(git.reload)
-  let overviewAt = 0
-  const readOverview = async () => {
-    overviewAt = host.clock.now()
-    const cwd = host.session.cwd()
-    const fresh = await collectOverview(host, cwd, host.clock.now())
-    if (cwd === host.session.cwd()) setOverview(fresh)
-
-    return fresh
-  }
-  const refreshAll = () => Promise.all([core.refresh(), readOverview()])
+  const refreshAll = () => Promise.all([core.refresh(), project.readOverview()])
   /** O `r`: tudo, e também as issues ou o CI quando são eles que estão à mostra. */
-  const refreshHere = () => Promise.all([refreshAll(), issues.reload(), ci.reload()])
+  const refreshHere = () => Promise.all([tests.clear(), refreshAll(), issues.reload(), ci.reload(), project.reloadManual()])
+  /** O fim de um turno do agente, que pode ter mexido em tudo, também no manual. */
+  const turnEnded = () => Promise.all([refreshAll(), project.reloadManual()])
 
   const home = host.env('HOME')
   const specParts = () => ({ specs, ui, repo, issues })
@@ -103,6 +98,9 @@ export const createStudio = (host: Host, screen: Screen) => {
       get keys() {
         return git.current().keys
       },
+      get keysOf() {
+        return git.current().label
+      },
       back: () => git.current().back?.(),
       locked: () => git.current().locked?.() ?? '',
     },
@@ -111,15 +109,31 @@ export const createStudio = (host: Host, screen: Screen) => {
       detail: at => specDetail(specParts(), at),
       reading: specs.reading,
       get actions() {
-        return ui.state.specSub === 'issues' ? issues.actions : { ...specs.actions, 'new-issue': issues.actions['new-issue'] }
+        return issues.problems.isListed() ? issues.problemActions : ui.state.specSub === 'issues' ? issues.actions : { ...specs.actions, 'new-issue': issues.actions['new-issue'] }
       },
-      back: specs.back,
+      get keys() {
+        return issues.keys()
+      },
+      get keysOf() {
+        return issues.problems.isListed() ? 'problemas do manual' : undefined
+      },
+      back: () => (issues.problems.isListed() ? issues.problems.leave : specs.back()),
       locked: specs.locked,
     },
     project: {
-      lines: at => projectLines(overview(), home, at),
-      detail: at => projectDetail(overview(), commitLines(repo.commits), at.width),
-      actions: {},
+      lines: at => projectLines(project, ui, home, at),
+      detail: at => projectDetail(project, at.width),
+      actions: project.actions,
+      get keys() {
+        return project.sub() === 'manual' ? MANUAL_KEYS : undefined
+      },
+      keysOf: 'Manual',
+    },
+    tests: {
+      lines: at => testsLines(tests, ui, at),
+      detail: at => testsDetail(tests, at.width),
+      actions: tests.actions,
+      back: tests.back,
     },
   }
   const area = () => AREAS[ui.state.tab]
@@ -149,8 +163,8 @@ export const createStudio = (host: Host, screen: Screen) => {
   }
   const lines = createMemo(() => {
     const on: DrawContext = { width: listWidth(), wide: win.wide() }
-    const { keys: own } = area()
-    if (ui.state.help) return helpLines(ui.state.tab, screen.chord(), on.width, own === undefined ? undefined : { label: git.current().label, keys: own })
+    const { keys: own, keysOf } = area()
+    if (ui.state.help) return helpLines(ui.state.tab, screen.chord(), on.width, own === undefined ? undefined : { ...(keysOf === undefined ? {} : { label: keysOf }), keys: own })
     const room = Math.max(1, listHeight() - 3)
 
     return safely(on.width, () =>
@@ -239,13 +253,15 @@ export const createStudio = (host: Host, screen: Screen) => {
   const openHere = () => (ui.state.help ? undefined : stops().find(stop => stop.key === cursor())?.press())
 
   const stepSub = (by: 1 | -1) =>
-    ui.state.tab === 'spec' ? void specs.stepSub(by) : ui.state.tab === 'git' ? guarded(() => git.stepSub(by)) : undefined
+    ui.state.tab === 'spec' ? void specs.stepSub(by) : ui.state.tab === 'git' ? guarded(() => git.stepSub(by)) : ui.state.tab === 'tests' ? tests.stepSub(by) : ui.state.tab === 'project' ? project.stepSub() : undefined
   /** As sub-abas da aba à mostra. */
   const subs = () =>
     ui.state.help ? []
     : ui.state.tab === 'spec'
       ? specs.subs().map(({ sub, label }) => ({ label, isOn: ui.state.specSub === sub, press: () => specs.setSub(sub) }))
     : ui.state.tab === 'git' && repo.isRepo ? git.subs().map(one => ({ ...one, press: () => guarded(one.press) }))
+    : ui.state.tab === 'tests' ? tests.subs()
+    : ui.state.tab === 'project' ? project.subs()
     : []
 
   const COMMON: Readonly<Record<string, () => unknown>> = {
@@ -308,18 +324,20 @@ export const createStudio = (host: Host, screen: Screen) => {
       specs.restart()
       issues.restart()
       ci.restart()
+      tests.restart()
+      project.restart()
       ui.reset()
       void refreshAll()
     }),
   )
   const timer = host.clock.every(REFRESH_MS, () => {
     void core.tick()
-    if (host.clock.now() - overviewAt > OVERVIEW_MS) void readOverview()
+    project.tick()
   })
 
   return {
-    host, ui, win, screen, repo, specs, issues, ci, lines, detail, cursor, hints, subs, setTab, openGitSub, press, click, back, scroll, scrollDetail,
-    refreshAll, refreshHere, readOverview, setSize, isSplit, listWidth, detailWidth, listHeight, detailHeight, total,
+    host, ui, win, screen, repo, specs, issues, ci, project, lines, detail, cursor, hints, subs, setTab, openGitSub, press, click, back, scroll, scrollDetail,
+    refreshAll, refreshHere, turnEnded, setSize, isSplit, listWidth, detailWidth, listHeight, detailHeight, total,
     top: () => Math.min(ui.top(), lastTop()),
     detailTop: () => Math.min(ui.detailTop(), lastDetailTop()),
     stop: () => {
@@ -327,6 +345,7 @@ export const createStudio = (host: Host, screen: Screen) => {
       specs.stop()
       issues.stop()
       ci.stop()
+      tests.stop()
     },
   }
 }

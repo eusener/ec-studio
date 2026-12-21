@@ -50,6 +50,8 @@ describe('studio-distribution', () => {
   })
   it('liga o plugin, as skills e os agentes numa instalação nova', () => {
     const { repo, config, run } = place()
+    // Um arquivo ao lado das skills não é uma.
+    writeFileSync(join(repo, 'skills/ORIGEM.md'), '')
     run()
     assert.deepEqual(linksOf(config), {
       'agents/ec-studio-goldfish.md': join(repo, 'agents/ec-studio-goldfish.md'),

@@ -35,7 +35,8 @@ const CellView = (props: { cell: Cell; tone: ToneMap; isCursor: boolean; onPress
     <Show when={props.cell.key !== undefined}>
       <Text seg={{ text: props.isCursor ? '❯ ' : '  ', tone: 'brand', bold: true }} tone={props.tone} />
     </Show>
-    <For each={props.cell.segs}>{seg => <Text seg={seg} tone={props.tone} />}</For>
+    {/* O OpenTUI dá uma coluna a um texto vazio, e a linha perderia o fim. */}
+    <For each={props.cell.segs.filter(one => one.text !== '')}>{seg => <Text seg={seg} tone={props.tone} />}</For>
   </box>
 )
 

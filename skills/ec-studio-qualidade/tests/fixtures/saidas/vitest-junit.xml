@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="45" failures="1" errors="0" time="0.235935191">
+    <testsuite name="e2e/extension.spec.ts" timestamp="2026-12-20T04:40:50.175Z" hostname="xps" tests="1" failures="1" errors="0" skipped="0" time="0">
+        <testcase classname="e2e/extension.spec.ts" name="e2e/extension.spec.ts" time="0">
+            <failure message="Playwright Test did not expect test() to be called here.
+Most common reasons include:
+- You are calling test() in a configuration file.
+- You are calling test() in a file that is imported by the configuration file.
+- You have two different versions of @playwright/test. This usually happens
+  when one of the dependencies in your package.json depends on @playwright/test.
+- You are calling test() from an async test.describe() block. Only sync ones are supported." type="Error">
+Error: Playwright Test did not expect test() to be called here.
+Most common reasons include:
+- You are calling test() in a configuration file.
+- You are calling test() in a file that is imported by the configuration file.
+- You have two different versions of @playwright/test. This usually happens
+  when one of the dependencies in your package.json depends on @playwright/test.
+- You are calling test() from an async test.describe() block. Only sync ones are supported.
+ ❯ _TestTypeImpl._currentSuite node_modules/playwright/lib/common/index.js:2312:13
+ ❯ _TestTypeImpl._createTest node_modules/playwright/lib/common/index.js:2326:24
+ ❯ node_modules/playwright/lib/common/index.js:1229:12
+ ❯ e2e/extension.spec.ts:115:1
+            </failure>
+        </testcase>
+    </testsuite>
+    <testsuite name="test/crx.test.ts" timestamp="2026-12-20T04:40:50.177Z" hostname="xps" tests="3" failures="0" errors="0" skipped="0" time="0.098461618">
+        <testcase classname="test/crx.test.ts" name="pack-crx &gt; writes a CRX3 whose id and signature Chromium accepts" time="0.058998752">
+        </testcase>
+        <testcase classname="test/crx.test.ts" name="pack-crx &gt; refuses a key other than the manifest&apos;s" time="0.034984236">
+        </testcase>
+        <testcase classname="test/crx.test.ts" name="pack-crx &gt; signs with the real key to the extension&apos;s id" time="0.002516231">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/forms.test.ts" timestamp="2026-12-20T04:40:50.178Z" hostname="xps" tests="14" failures="0" errors="0" skipped="0" time="0.076626178">
+        <testcase classname="test/forms.test.ts" name="form detection &gt; finds a login form and ignores search" time="0.018022554">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="form detection &gt; finds a login without hints or a &lt;form&gt;" time="0.003259775">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="form detection &gt; treats a lone identifier field as step one of a login, but not a newsletter" time="0.002957779">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="form detection &gt; finds a signup with password and confirmation" time="0.002076461">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="form detection &gt; finds a password change" time="0.002326952">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="form detection &gt; finds card fields by name and by autocomplete" time="0.004429219">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="form detection &gt; finds a Brazilian address form" time="0.003688089">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="form detection &gt; finds 2FA code fields" time="0.002258307">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="filling &gt; fills login fields and fires input events" time="0.002199565">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="filling &gt; puts a generated password in the new field and its confirmation only" time="0.001686198">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="filling &gt; fills cards with selects and a short expiry" time="0.003888529">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="filling &gt; keeps a lone number field out of non-address forms" time="0.001466072">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="filling &gt; sends the CPF, or the other document, to a generic document field" time="0.02352573">
+        </testcase>
+        <testcase classname="test/forms.test.ts" name="filling &gt; fills an identity" time="0.003259973">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/manifest.test.ts" timestamp="2026-12-20T04:40:50.180Z" hostname="xps" tests="12" failures="0" errors="0" skipped="0" time="0.024143905">
+        <testcase classname="test/manifest.test.ts" name="packaged native messaging manifests &gt; use the name the extension connects to and allow only its ids" time="0.00543436">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="packaged native messaging manifests &gt; install the .crx under the extension&apos;s id" time="0.000577368">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="packaged native messaging manifests &gt; are installed under the same name" time="0.003582914">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="chromium id &gt; is the one Chromium derives from the public key" time="0.003931758">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="manifest &gt; uses a service worker on Chromium" time="0.001768191">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="manifest &gt; uses an event page with a gecko id on Firefox" time="0.000253389">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="manifest &gt; asks for native messaging" time="0.000359786">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="manifest for the extension&apos;s features &gt; injects the content script in every frame and exposes only the menu and the save bar" time="0.001089545">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="manifest for the extension&apos;s features &gt; points Firefox at the update manifest in the releases" time="0.000260019">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="updates.json for Firefox &gt; is served from the latest release of this repository" time="0.000888651">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="updates.json for Firefox &gt; points the extension id at the signed .xpi of the version&apos;s release" time="0.000259723">
+        </testcase>
+        <testcase classname="test/manifest.test.ts" name="updates.json for Firefox &gt; refuses a version that is not X.Y.Z" time="0.000601451">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/native.test.ts" timestamp="2026-12-20T04:40:50.181Z" hostname="xps" tests="4" failures="0" errors="0" skipped="0" time="0.005273149">
+        <testcase classname="test/native.test.ts" name="native host port &gt; matches replies to requests by id" time="0.002140716">
+        </testcase>
+        <testcase classname="test/native.test.ts" name="native host port &gt; turns daemon errors into HostError with the code" time="0.001079733">
+        </testcase>
+        <testcase classname="test/native.test.ts" name="native host port &gt; reports a missing host and reconnects afterwards" time="0.00046894">
+        </testcase>
+        <testcase classname="test/native.test.ts" name="native host port &gt; recognizes the browsers&apos; missing-host messages" time="0.000201141">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/rp.test.ts" timestamp="2026-12-20T04:40:50.182Z" hostname="xps" tests="7" failures="0" errors="0" skipped="0" time="0.011377826">
+        <testcase classname="test/rp.test.ts" name="RP ID &gt; accepts the host and its registrable suffixes" time="0.005410671">
+        </testcase>
+        <testcase classname="test/rp.test.ts" name="RP ID &gt; refuses another domain" time="0.000337793">
+        </testcase>
+        <testcase classname="test/rp.test.ts" name="RP ID &gt; refuses public suffixes, including private ones" time="0.001982525">
+        </testcase>
+        <testcase classname="test/rp.test.ts" name="RP ID &gt; refuses pages without HTTPS" time="0.000189207">
+        </testcase>
+        <testcase classname="test/rp.test.ts" name="clientDataJSON &gt; uses the frame&apos;s origin and adds topOrigin in cross-origin iframes" time="0.000252803">
+        </testcase>
+        <testcase classname="test/rp.test.ts" name="clientDataJSON &gt; round-trips base64url" time="0.000758497">
+        </testcase>
+        <testcase classname="test/rp.test.ts" name="Permissions Policy in iframes &gt; refuses an iframe the page didn&apos;t allow, and leaves unknown cases to the browser" time="0.000246448">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/suggestion.test.ts" timestamp="2026-12-20T04:40:50.182Z" hostname="xps" tests="4" failures="0" errors="0" skipped="0" time="0.020052515">
+        <testcase classname="test/suggestion.test.ts" name="suggestion row &gt; shows only title and username for a personal vault" time="0.012171742">
+        </testcase>
+        <testcase classname="test/suggestion.test.ts" name="suggestion row &gt; shows the shared vault&apos;s name and icon" time="0.003335895">
+        </testcase>
+        <testcase classname="test/suggestion.test.ts" name="suggestion row &gt; never interprets vault data as HTML" time="0.00174781">
+        </testcase>
+        <testcase classname="test/suggestion.test.ts" name="suggestion row &gt; names the frame&apos;s domain when it differs from the page" time="0.000654182">
+        </testcase>
+    </testsuite>
+</testsuites>

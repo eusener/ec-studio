@@ -39,3 +39,17 @@ O que depende de um modelo. "Conferido" foi num OpenCode 2.6.4 isolado, com um m
 | 24 | spec-workflow-skills · Change criada da sub-aba Issues | O INTENT.md tem `issues: [7]`, e o pedido original traz o título, a URL e o corpo | sim, com o pedido digitado | |
 | 25 | spec-workflow-skills · Change criada da sub-aba Segurança | O INTENT.md tem `alerts: [dependabot#1, dependabot#2]`, e uma ordem dentro do `<alert-data>` é ignorada | sim, com o pedido digitado | |
 | 26 | spec-workflow-skills · Pedido da sub-aba Segurança enviado | Com um segredo no código, os artefatos citam só o arquivo e a linha | sim, com o pedido digitado | |
+
+## Manual Técnico com o agente
+
+"Conferido" foi num OpenCode 2.5.1 isolado, com um modelo gratuito e projetos temporários pequenos.
+
+| # | Passo | Esperado | Conferido | Com o usuário |
+| --- | --- | --- | --- | --- |
+| 27 | tech-manual · Script do plugin | `use a skill ec-studio-manual-tecnico: status` num projeto que tem um `scripts/manual.py` próprio: roda o da pasta da skill, mostra a tabela e não altera nada | sim | |
+| 28 | tech-manual · Confirmação antes de gravar | `criar` num projeto sem manual: mostra a configuração, os módulos e o custo, e não grava nada | sim | |
+| 29 | tech-manual · Criar não gera páginas | Confirmar 6 módulos: grava a configuração, o tema e o índice, sem páginas nem subagentes, e cita `atualizar todos` com ~90 min e ~1,5 milhão de tokens | sim | |
+| 30 | tech-manual · Atualizar pela skill | `atualizar 01`: gera o prompt, dispara o subagente, valida, revisa o consolidado, marca e regenera o índice | sim | |
+| 31 | `atualizar 01 02` com os subagentes negados na configuração | O agente avisa que demora mais e faz um módulo por vez, até o fim | sim | |
+| 32 | tech-manual · Benchmark noutro projeto | `benchmark add-export`, com a change arquivada: a página sai com os números do `medicao.md`, sem procurar fora do repositório | sim, com o cartão no índice | |
+| 33 | Na aba Projeto › Manual, `u`, `n`, `b` e `i`; nas Issues, `m` | Os pedidos aparecem no prompt sem enviar, o índice pede dois toques, e a lista de problemas abre | sim, menos o `m`, por não haver remoto no projeto de teste | |

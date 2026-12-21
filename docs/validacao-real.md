@@ -35,3 +35,22 @@ Só leitura, no repositório público `cli/cli`, commit `c74e78b` da `trunk`, co
 Não conferido no GitHub real: rodar de novo, cancelar, disparar, baixar, ligar e desligar workflows, e apagar cache.
 
 GitLab, Gitea e Forgejo não foram conferidos em servidor real.
+
+## Aba Testes no OpenCode (2026-12-21)
+
+OpenCode 2.5.1 isolado, com configuração e servidor próprios, em dois projetos temporários: um com Vitest 5.1.2 e um com pytest 9.2.0, cada um com um teste que falha.
+
+| Passo | Vitest | pytest |
+| --- | --- | --- |
+| Abrir a aba | `vitest` detectado, config gravado, nada roda | `pytest` detectado, config gravado, nada roda |
+| `t` | `1 passaram · 1 falharam · 1 pulados`, sem pedir confirmação | `2 passaram · 1 falharam · 0 pulados` |
+| Cursor na falha | A mensagem inteira na coluna direita | Não conferido |
+| `c` | Não gravada, por causa do teste que falha; corrigido, ver abaixo | `92,9% das linhas`, com as linhas sem cobertura |
+| `x` | Todos pulados; corrigido, ver abaixo | Só o que falhou |
+| Fechar o OpenCode durante `t` | A execução terminou e foi gravada | A execução terminou e foi gravada |
+| Abrir de novo | O último resultado aparece, sem rodar nada | O último resultado aparece, sem rodar nada |
+| Mudar o comando no config e `t` | Não conferido | O comando inteiro, à espera do segundo toque; nada rodou |
+
+Os dois problemas do Vitest vinham do script da referência e foram corrigidos na cópia daqui ([ORIGEM.md](../skills/ORIGEM.md)). Conferido depois, com o script direto, no Vitest 5.1.2 e no 4.1.12: `x` roda só o que falhou, e `c` grava `80%` mesmo com a falha.
+
+Pest, PHPUnit, Jest, `go test` e `claude plugin test` não foram rodados de verdade aqui: os testes usam saídas gravadas deles.

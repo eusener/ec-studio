@@ -100,6 +100,8 @@ link "" "$TARGET/plugins/ec-studio"
 for kind in skills agents; do
   for from in "$ROOT/$kind"/*; do
     [[ -e "$from" ]] || continue
+    # Uma skill é uma pasta: o ORIGEM.md, ao lado delas, não é uma.
+    [[ "$kind" == skills && ! -d "$from" ]] && continue
     link "$kind/$(basename "$from")" "$TARGET/$kind/$(basename "$from")"
   done
 done

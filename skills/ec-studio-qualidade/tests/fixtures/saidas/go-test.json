@@ -1,0 +1,18 @@
+{"Time":"2026-12-20T01:41:33.924330053-03:00","Action":"start","Package":"exemplo.local/calc/calc"}
+{"Time":"2026-12-20T01:41:33.926431414-03:00","Action":"run","Package":"exemplo.local/calc/calc","Test":"TestSoma"}
+{"Time":"2026-12-20T01:41:33.926516257-03:00","Action":"output","Package":"exemplo.local/calc/calc","Test":"TestSoma","Output":"=== RUN   TestSoma\n","OutputType":"frame"}
+{"Time":"2026-12-20T01:41:33.926713611-03:00","Action":"output","Package":"exemplo.local/calc/calc","Test":"TestSoma","Output":"--- PASS: TestSoma (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-20T01:41:33.926722775-03:00","Action":"pass","Package":"exemplo.local/calc/calc","Test":"TestSoma","Elapsed":0}
+{"Time":"2026-12-20T01:41:33.926731027-03:00","Action":"run","Package":"exemplo.local/calc/calc","Test":"TestDivideFalha"}
+{"Time":"2026-12-20T01:41:33.926734606-03:00","Action":"output","Package":"exemplo.local/calc/calc","Test":"TestDivideFalha","Output":"=== RUN   TestDivideFalha\n","OutputType":"frame"}
+{"Time":"2026-12-20T01:41:33.926738605-03:00","Action":"output","Package":"exemplo.local/calc/calc","Test":"TestDivideFalha","Output":"    calc_test.go:13: esperava 3, veio 2\n","OutputType":"error"}
+{"Time":"2026-12-20T01:41:33.926746251-03:00","Action":"output","Package":"exemplo.local/calc/calc","Test":"TestDivideFalha","Output":"--- FAIL: TestDivideFalha (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-20T01:41:33.926750262-03:00","Action":"fail","Package":"exemplo.local/calc/calc","Test":"TestDivideFalha","Elapsed":0}
+{"Time":"2026-12-20T01:41:33.926754559-03:00","Action":"run","Package":"exemplo.local/calc/calc","Test":"TestPulado"}
+{"Time":"2026-12-20T01:41:33.926757797-03:00","Action":"output","Package":"exemplo.local/calc/calc","Test":"TestPulado","Output":"=== RUN   TestPulado\n","OutputType":"frame"}
+{"Time":"2026-12-20T01:41:33.926761235-03:00","Action":"output","Package":"exemplo.local/calc/calc","Test":"TestPulado","Output":"    calc_test.go:18: ainda não\n"}
+{"Time":"2026-12-20T01:41:33.926766-03:00","Action":"output","Package":"exemplo.local/calc/calc","Test":"TestPulado","Output":"--- SKIP: TestPulado (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-20T01:41:33.926769779-03:00","Action":"skip","Package":"exemplo.local/calc/calc","Test":"TestPulado","Elapsed":0}
+{"Time":"2026-12-20T01:41:33.926772947-03:00","Action":"output","Package":"exemplo.local/calc/calc","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-20T01:41:33.926985046-03:00","Action":"output","Package":"exemplo.local/calc/calc","Output":"FAIL\texemplo.local/calc/calc\t0.002s\n","OutputType":"frame"}
+{"Time":"2026-12-20T01:41:33.927014759-03:00","Action":"fail","Package":"exemplo.local/calc/calc","Elapsed":0.003}

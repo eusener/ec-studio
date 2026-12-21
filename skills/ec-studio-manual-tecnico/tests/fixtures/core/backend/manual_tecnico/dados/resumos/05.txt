@@ -1,0 +1,11 @@
+MODULO: 05 · Pagamentos
+ARQUIVO: 05-pagamentos.html
+DESCRICAO: Cobrança, estorno e recibos.
+SUBMODULOS: cobrança, estorno, recibo
+ACERTOS:
+- Valores em centavos
+ERROS:
+- Estorno sem trava
+PROBLEMAS:
+- Crítica | Estorno pode ser pedido duas vezes | app/Services/PagamentoService.php:3
+- Alta | Rota de pagamentos sem permissão | routes/api.php:3
