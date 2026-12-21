@@ -1,7 +1,7 @@
 {
   "name": "ec-studio",
-  "version": "1.0.0",
-  "description": "IDE agêntica unificada para OpenCode v2: 5 abas (Arquivos, Diffs, Git & Worktrees, OpenSpec e Projeto), Workbench em 2 colunas, commits com IA, revisão elephant-goldfish e abertura no Helix.",
+  "version": "2.0.0",
+  "description": "IDE agêntica unificada para OpenCode v2: painel nativo ao lado da conversa com 5 abas (Arquivos, Diffs, Git e worktrees, OpenSpec e Projeto), Workbench em 2 colunas, commits com IA, revisão elephant-goldfish e abertura no Helix.",
   "type": "module",
   "license": "Apache-2.0",
   "author": "Eusener Castilho",
@@ -13,7 +13,6 @@
     "index.ts",
     "tui.tsx",
     "src",
-    "types",
     "skills",
     "agents",
     "scripts",
@@ -21,14 +20,23 @@
     "README.md"
   ],
   "scripts": {
-    "test": "node --test tests/*.test.ts"
-  },
-  "dependencies": {
-    "@opencode/plugin": "latest"
+    "check": "tsc --noEmit",
+    "test": "node --import ./tests/setup.mjs --test 'tests/**/*.test.ts' 'tests/**/*.test.tsx'"
   },
   "peerDependencies": {
+    "@opencode/plugin": ">=2.5.1",
     "@opentui/core": ">=0.8.0",
     "@opentui/solid": ">=0.8.0",
-    "solid-js": ">=1.9.0"
+    "solid-js": ">=1.9.0 <2"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.5.1",
+    "@opencode/client": "2.5.1",
+    "@opencode/theme": "2.5.1",
+    "@opentui/core": "0.9.19",
+    "@opentui/solid": "0.9.19",
+    "solid-js": "1.9.21",
+    "typescript": "7.1.2",
+    "@types/node": "26.6.12"
   }
 }

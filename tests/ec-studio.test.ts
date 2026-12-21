@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
+import { nodeSystem } from '../src/exec.ts'
 import { extensionForSkill } from '../src/extensions.ts'
 import {
   addWorktree,
@@ -36,7 +37,8 @@ import {
   switchBranch,
   trackBranch,
 } from '../src/git.ts'
-import type { Git, Ran } from '../src/git.ts'
+import type { Ran } from '../src/exec.ts'
+import type { Git } from '../src/git.ts'
 import {
   EMPTY_SPEC_PROJECT,
   bar,
@@ -57,34 +59,12 @@ import {
   toSave,
 } from '../src/openspec.ts'
 import { age, languages, shortRemote, summary } from '../src/project.ts'
-import { EMPTY_REPO, EMPTY_VIEW, readFilePreview } from '../src/repo.ts'
-import {
-  addReconcileFile,
-  clearReconcileChange,
-  cursorBranch,
-  cursorFile,
-  cursorUnstagedPath,
-  filesOfArtifact,
-  pruneReconcile,
-  resolveCursor,
-  rowKeysForTab,
-  sortSpecChanges,
-  stepCursor,
-  switchTabState,
-  toggleEnds,
-} from '../src/state.ts'
-import { ENTER_CHORD, SIDEBAR_CHORD, SPEC_SUBS, TABS, WORKBENCH_CHORD, formatChord } from '../src/tabs.ts'
+import { cursorOf, ends, step } from '../src/pane/lines.ts'
+import { readPreview } from '../src/repo.ts'
+import { filesOfArtifact, sortChanges } from '../src/spec/state.ts'
+import { SPEC_SUBS, TABS, formatChord } from '../src/tabs.ts'
 import type { SpecChange } from '../src/types.ts'
-import {
-  DEFAULT_TONE,
-  chip,
-  compactHomePath,
-  modeLabel,
-  resolveTone,
-  tabLabel,
-  truncate,
-  truncatePath,
-} from '../src/ui-kit.ts'
+import { homePath, truncate, truncatePath } from '../src/ui-kit.ts'
 
 const ok = (stdout = ''): Ran => ({ exitCode: 0, stdout, stderr: '' })
 const fail = (stderr = 'err', exitCode = 1): Ran => ({ exitCode, stdout: '', stderr })
@@ -212,12 +192,12 @@ describe('ec-studio git, branches, worktrees, stash and previews', () => {
       await writeFile(join(dir, 'code.ts'), 'export const ok = true\n')
       await writeFile(join(dir, 'img.bin'), Buffer.from([0x00, 0xff]))
 
-      const text = await readFilePreview(dir, 'code.ts')
-      assert.equal(text?.isBinary, false)
+      const text = await readPreview(nodeSystem, dir, 'code.ts')
+      assert.equal(text?.kind, 'text')
       assert.equal(text?.lines[0], 'export const ok = true')
 
-      const bin = await readFilePreview(dir, 'img.bin')
-      assert.equal(bin?.isBinary, true)
+      const bin = await readPreview(nodeSystem, dir, 'img.bin')
+      assert.equal(bin?.kind, 'binary')
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
@@ -262,68 +242,30 @@ describe('ec-studio openspec, 5-tab navigation, overview and ui-kit', () => {
     assert.ok(extensionForSkill('openspec-propose')?.includes('INTENT.md'))
   })
 
-  it('enforces max 5 tabs, <leader> chords, integrated worktrees in Git, and Spec sub-tabs', () => {
+  it('has five tabs with short names, and walks the rows by key', () => {
     assert.equal(TABS.length, 5)
     assert.equal(SPEC_SUBS.length, 4)
-    assert.equal(ENTER_CHORD, '<leader>0')
-    assert.equal(WORKBENCH_CHORD, '<leader>w')
-    assert.equal(SIDEBAR_CHORD, '<leader>i')
-    assert.equal(formatChord('<leader>w'), '^x w')
-    assert.equal(TABS.every(t => t.short.length <= 3), true)
+    assert.equal(formatChord('<leader>j'), '^x j')
+    assert.equal(TABS.every(tab => tab.short.length <= 3), true)
 
-    const repo = {
-      ...EMPTY_REPO,
-      isRepo: true,
-      branch: 'main',
-      branches: ['feat/a'],
-      stashes: 1,
-      worktrees: [
-        { path: '/repo', branch: 'main', isCurrent: true, isMain: true },
-        { path: '/repo-wt', branch: 'feat/wt', isCurrent: false, isMain: false },
-      ],
-      changes: [{ path: 'a.ts', x: ' ', y: 'M', added: 2, removed: 1 }],
-    }
-    const gitKeys = rowKeysForTab({ ...EMPTY_VIEW, tab: 'git' }, repo)
-    assert.ok(gitKeys.includes('br-switch:feat/a'))
-    assert.ok(gitKeys.includes('br-merge:feat/a'))
-    assert.ok(gitKeys.includes('br-ops:feat/a'))
-    assert.ok(gitKeys.includes('br-del:feat/a'))
-    assert.ok(gitKeys.includes('wt-new'))
-    assert.ok(gitKeys.includes('wt-rm:/repo-wt'))
-    assert.equal(cursorBranch({ tab: 'git', cursor: 'br-merge:feat/a' }), 'feat/a')
-    assert.equal(cursorFile({ tab: 'git', dir: '', diffPath: '', cursor: 'tree:a.ts' }), 'a.ts')
-    assert.equal(cursorUnstagedPath({ tab: 'git', cursor: 'tree:a.ts' }), 'a.ts')
+    const alpha = makeSpecChange({ name: 'alpha' })
+    const other = makeSpecChange({ name: 'other', lastModified: '2026-02-01T00:00:00Z' })
+    assert.deepEqual(filesOfArtifact(alpha, 'specs'), ['specs/auth/spec.md'])
+    assert.equal(sortChanges([other, alpha], { change: 'alpha', what: 'editando', at: 10 }, 20)[0]?.name, 'alpha')
+    assert.equal(sortChanges([alpha, other], { change: '', what: '', at: 0 }, 20)[0]?.name, 'other')
 
-    const ch = makeSpecChange({ name: 'alpha' })
-    const sp = { ...EMPTY_SPEC_PROJECT, isProject: true, changes: [ch] }
-    const specKeys = rowKeysForTab({ ...EMPTY_VIEW, tab: 'spec', specSub: 'detail' }, repo, sp, [ch], ch, false)
-    assert.ok(specKeys.includes('spec-artifact:intent'))
-    assert.deepEqual(filesOfArtifact(ch, 'specs'), ['specs/auth/spec.md'])
-    assert.equal(sortSpecChanges([ch], { change: 'alpha', what: 'editando', at: 10 }, 20)[0]!.name, 'alpha')
-
-    let rec = addReconcileFile({}, 'alpha', 'INTENT.md')
-    rec = pruneReconcile(rec, new Set(['alpha']))
-    assert.deepEqual(rec.alpha, ['INTENT.md'])
-    rec = clearReconcileChange(rec, 'alpha')
-    assert.equal(rec.alpha, undefined)
-
-    const rows = gitKeys.map(key => ({ key }))
-    assert.equal(resolveCursor(rows, '').key, gitKeys[0])
-    assert.equal(stepCursor(rows, gitKeys[0]!, -1), gitKeys[gitKeys.length - 1])
-    assert.equal(toggleEnds(rows, gitKeys[0]!), gitKeys[gitKeys.length - 1])
-    assert.equal(switchTabState({ ...EMPTY_VIEW, filter: 'x' }, 'spec').filter, '')
+    const stops = ['a', 'b', 'c'].map((key, line) => ({ key, line, press: () => undefined }))
+    assert.equal(cursorOf(stops, ''), 'a')
+    assert.equal(cursorOf(stops, 'sumiu'), 'a')
+    assert.equal(step(stops, 'a', 1), 'b')
+    assert.equal(ends(stops, 'a'), 'c')
+    assert.equal(ends(stops, 'c'), 'a')
   })
 
   it('formats project overview and ui-kit tokens/truncation', () => {
-    const tone = resolveTone({ text: { accent: '#38bdf8' }, background: { raised: '#222233' } })
-    assert.equal(tone.brand, '#38bdf8')
-    assert.equal(tone.surface, '#222233')
-    assert.equal(tone.git, DEFAULT_TONE.git)
-    assert.equal(chip(modeLabel('ec-studio', 'code')).text, ' CODE · ec-studio ')
-    assert.equal(tabLabel(1, 'Arq', true).bold, true)
     assert.equal(truncate('abcdefgh', 5), 'abcd…')
     assert.equal(truncatePath('src/pane/workbench.tsx', 18), '…/workbench.tsx')
-    assert.equal(compactHomePath('/home/dev/app', 20, '/home/dev'), '~/app')
+    assert.equal(homePath('/home/dev/app', '/home/dev'), '~/app')
     assert.equal(age(1000, 1020 * 1000), 'agora')
     assert.equal(shortRemote('git@github.com:eusener/ec-studio.git'), 'eusener/ec-studio')
 

@@ -1,36 +1,127 @@
-// tabs.ts: as 5 abas unificadas do ec-studio e seus atalhos <leader>.
+// tabs.ts: as abas, as sub-abas e o mapa único de teclas. Daqui saem as camadas de teclas do
+// OpenCode, o rodapé, a ajuda e a tabela do README.
 import type { SpecSubTab, Tab } from './types.ts'
 
-export type TabDef = {
-  readonly tab: Tab
-  readonly label: string
-  readonly short: string
-  readonly chord: string
-  readonly digit: string
-}
+export type TabDef = { readonly tab: Tab; readonly label: string; readonly short: string }
 
 export const TABS: readonly TabDef[] = [
-  { tab: 'files', label: 'Arquivos', short: 'Arq', chord: '<leader>1', digit: '1' },
-  { tab: 'diff', label: 'Diffs', short: 'Dif', chord: '<leader>2', digit: '2' },
-  { tab: 'git', label: 'Git', short: 'Git', chord: '<leader>3', digit: '3' },
-  { tab: 'spec', label: 'Specs', short: 'Spc', chord: '<leader>4', digit: '4' },
-  { tab: 'project', label: 'Projeto', short: 'Prj', chord: '<leader>5', digit: '5' },
+  { tab: 'files', label: 'Arquivos', short: 'Arq' },
+  { tab: 'diff', label: 'Diffs', short: 'Dif' },
+  { tab: 'git', label: 'Git', short: 'Git' },
+  { tab: 'spec', label: 'Specs', short: 'Spc' },
+  { tab: 'project', label: 'Projeto', short: 'Prj' },
 ]
 
-export const SPEC_SUBS: readonly { readonly sub: SpecSubTab; readonly label: string; readonly short: string }[] = [
-  { sub: 'changes', label: 'Changes', short: 'Chg' },
-  { sub: 'detail', label: 'Detalhe', short: 'Det' },
-  { sub: 'docs', label: 'Docs', short: 'Doc' },
-  { sub: 'deps', label: 'Deps', short: 'Dep' },
+export const SPEC_SUBS: readonly { readonly sub: SpecSubTab; readonly label: string }[] = [
+  { sub: 'changes', label: 'Changes' },
+  { sub: 'detail', label: 'Detalhe' },
+  { sub: 'docs', label: 'Docs' },
+  { sub: 'deps', label: 'Deps' },
 ]
 
-export const ENTER_CHORD = '<leader>0'
-export const WORKBENCH_CHORD = '<leader>w'
-export const SIDEBAR_CHORD = '<leader>i'
+/** A partir daqui, a linha das abas mostra os rótulos longos. */
+export const LONG_LABELS = 60
+/** Abaixo disto, o Workbench empilha a lista e o detalhe. */
+export const TWO_COLUMNS = 100
+/** O painel abre sozinho a partir desta largura do terminal. */
+export const AUTO_OPEN = 144
+/** Abaixo disto, o OpenCode mostra qualquer painel em tela cheia. */
+export const DOCKABLE = 108
+
+/** O único acorde do prompt. A pessoa o troca pela opção `enterKey` do plugin. */
+export const ENTER_COMMAND = 'ec-studio.enter'
+export const ENTER_BIND = '<leader>j'
 
 export const TAB_DIGITS = `1-${TABS.length}`
-export const RUN_CHORDS = `<leader>1-${TABS.length}`
-export const labelsOf = (defs: readonly TabDef[]): string => defs.map(def => def.label).join(' · ')
 
-/** Formats `<leader>x` into a compact human hint (`^x x`). */
-export const formatChord = (chord: string): string => chord.replace(/^<leader>/, '^x ')
+/** `<leader>j` ou `ctrl+x j` como `^x j`. */
+export const formatChord = (chord: string): string => chord.replace('<leader>', '^x ').replace(/ctrl\+/g, '^')
+
+export type KeyDef = {
+  readonly id: string
+  /** A primeira é a que os textos mostram; as outras são sinônimos. */
+  readonly keys: readonly string[]
+  readonly label: string
+}
+
+export const COMMON_KEYS: readonly KeyDef[] = [
+  { id: 'down', keys: ['j', 'down'], label: 'desce' },
+  { id: 'up', keys: ['k', 'up'], label: 'sobe' },
+  { id: 'open', keys: ['l', 'right', 'return'], label: 'aciona' },
+  { id: 'back', keys: ['h', 'left', 'backspace'], label: 'volta' },
+  { id: 'ends', keys: ['g'], label: 'topo/fim' },
+  { id: 'sub-prev', keys: ['['], label: 'sub-aba anterior' },
+  { id: 'sub-next', keys: [']'], label: 'próxima sub-aba' },
+  { id: 'page-down', keys: ['pagedown'], label: 'rola o texto' },
+  { id: 'page-up', keys: ['pageup'], label: 'rola de volta' },
+  { id: 'workbench', keys: ['.'], label: 'workbench' },
+  { id: 'refresh', keys: ['r'], label: 'atualiza' },
+  { id: 'collapse', keys: ['-'], label: 'recolhe' },
+  { id: 'quit', keys: ['q'], label: 'fecha o workbench' },
+  { id: 'leave', keys: ['escape'], label: 'volta ao prompt' },
+  { id: 'help', keys: ['0'], label: 'ajuda' },
+]
+
+const FILE_KEYS: readonly KeyDef[] = [
+  { id: 'filter', keys: ['f'], label: 'filtro' },
+  { id: 'helix', keys: ['e'], label: 'helix' },
+  { id: 'agent', keys: ['y', '@'], label: 'agente' },
+]
+
+export const TAB_KEYS: Readonly<Record<Tab, readonly KeyDef[]>> = {
+  files: FILE_KEYS,
+  diff: FILE_KEYS,
+  git: [
+    { id: 'discard', keys: ['x'], label: 'descartar' },
+    { id: 'continue', keys: ['o'], label: 'continuar' },
+    { id: 'abort', keys: ['z'], label: 'abortar/remover' },
+    { id: 'commit', keys: ['c'], label: 'commit' },
+    { id: 'message', keys: ['i'], label: 'mensagem' },
+    { id: 'generate', keys: ['m'], label: 'gerar' },
+    { id: 'stage-all', keys: ['a'], label: 'stage' },
+    { id: 'unstage-all', keys: ['u'], label: 'unstage' },
+    { id: 'push', keys: ['s'], label: 'push' },
+    { id: 'fetch', keys: ['t'], label: 'fetch' },
+    { id: 'pull', keys: ['p'], label: 'pull' },
+    { id: 'stash', keys: ['w'], label: 'stash' },
+    { id: 'new', keys: ['n'], label: 'nova branch' },
+    { id: 'switch', keys: ['b'], label: 'trocar' },
+    { id: 'merge', keys: ['v'], label: 'merge/rebase' },
+    { id: 'delete', keys: ['d'], label: 'deletar branch' },
+    { id: 'helix', keys: ['e'], label: 'helix' },
+    { id: 'agent', keys: ['y', '@'], label: 'agente' },
+  ],
+  spec: [
+    { id: 'edit', keys: ['i'], label: 'editar' },
+    { id: 'helix', keys: ['e'], label: 'helix' },
+    { id: 'reconcile', keys: ['s'], label: 'reconciliar' },
+    { id: 'apply', keys: ['x'], label: 'executar' },
+    { id: 'review', keys: ['v'], label: 'revisar' },
+    { id: 'validate', keys: ['y'], label: 'validar' },
+    { id: 'archive', keys: ['z'], label: 'arquivar' },
+    { id: 'branch', keys: ['b'], label: 'branch' },
+    { id: 'new', keys: ['n'], label: 'nova change' },
+    { id: 'filter', keys: ['f'], label: 'filtro' },
+  ],
+  project: [],
+}
+
+const KEY_NAMES: Readonly<Record<string, string>> = {
+  return: 'Enter', backspace: 'Backspace', escape: 'esc', down: '↓', up: '↑', right: '→', left: '←',
+  pagedown: 'PgDn', pageup: 'PgUp',
+}
+
+export const keyName = (key: string): string => KEY_NAMES[key] ?? key
+
+/** Todas as teclas soltas do painel, sem repetir. */
+export const ALL_KEYS: readonly string[] = [
+  ...new Set([
+    ...COMMON_KEYS.flatMap(def => def.keys),
+    ...TABS.map((_, index) => String(index + 1)),
+    ...Object.values(TAB_KEYS).flatMap(defs => defs.flatMap(def => def.keys)),
+  ]),
+]
+
+const hit = (defs: readonly KeyDef[], key: string): KeyDef | undefined => defs.find(def => def.keys.includes(key))
+export const commonKey = (key: string): KeyDef | undefined => hit(COMMON_KEYS, key)
+export const tabKey = (tab: Tab, key: string): KeyDef | undefined => hit(TAB_KEYS[tab], key)

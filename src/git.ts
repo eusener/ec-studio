@@ -1,14 +1,13 @@
 // git.ts: everything the pane asks of git, and what it reads back.
-// Pure functions and runner-injected operations are tested directly in tests/git.test.ts.
-import { run } from './exec.ts'
+// Pure functions and runner-injected operations, tested directly.
 import type { Ran } from './exec.ts'
+import type { System } from './host.ts'
 import { join } from './paths.ts'
 import type { Change, CommitEntry, MergeMode, Operation, Repo, StashEntry, Worktree } from './types.ts'
 
 export type { Ran }
 
 export const MAX_BRANCHES = 12
-export const MAX_DIFF_LINES = 400
 export const MAX_PROMPT_DIFF = 14_000
 
 /** Runs `git <args>` in one folder. */
@@ -16,10 +15,21 @@ export type Git = (args: readonly string[], timeoutMs?: number) => Promise<Ran>
 /** Whether a path exists. */
 export type Exists = (path: string) => Promise<boolean>
 
-export const git = (cwd: string, args: readonly string[], timeoutMs?: number): Promise<Ran> =>
-  run(['git', ...args], cwd, timeoutMs)
+export const gitIn = (system: System, root: string): Git => (args, timeoutMs) =>
+  system.process.run(['git', ...args], root, timeoutMs)
 
-export const gitIn = (root: string): Git => (args, timeoutMs) => git(root, args, timeoutMs)
+/** A árvore vazia: a base da comparação num repositório ainda sem commits. */
+export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
+/** As contagens de `git diff --numstat -z`, por caminho; de um binário, zero. */
+export const parseNumstat = (stdout: string): Map<string, readonly [number, number]> =>
+  new Map(
+    stdout.split('\0').flatMap(line => {
+      const [added, removed, path] = line.split('\t')
+
+      return path === undefined ? [] : [[path, [Number(added) || 0, Number(removed) || 0] as const] as const]
+    }),
+  )
 
 export const isStaged = (change: Change): boolean => change.x !== ' ' && change.x !== '?'
 export const isUnstaged = (change: Change): boolean => change.y !== ' '
@@ -101,17 +111,15 @@ export const readOperation = async (runGit: Git, exists: Exists, root: string): 
   return ''
 }
 
-export const readDiff = async (runGit: Git, change: Change | undefined, path: string): Promise<string> => {
-  if (path === '') {
-    return ''
-  }
-  const ran =
-    change !== undefined && change.x === '?'
-      ? await runGit(['diff', '--no-color', '--no-index', '--', '/dev/null', path])
-      : await runGit(['diff', '--no-color', 'HEAD', '--', path])
-  const lines = ran.stdout.split('\n')
+/** O diff de um arquivo contra o último commit; de um não rastreado, contra nada. */
+export const readDiff = async (runGit: Git, base: string, change: Change): Promise<string[]> => {
+  const ran = await runGit(
+    change.x === '?'
+      ? ['diff', '--no-color', '--no-index', '--', '/dev/null', change.path]
+      : ['diff', '--no-color', base, '--', change.path],
+  )
 
-  return lines.length > MAX_DIFF_LINES ? `${lines.slice(0, MAX_DIFF_LINES).join('\n')}\n` : ran.stdout
+  return ran.stdout === '' ? [] : ran.stdout.replace(/\n$/, '').split('\n')
 }
 
 // ── Commit message ──────────────────────────────────────────────────────────

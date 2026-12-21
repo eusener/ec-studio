@@ -1,7 +1,5 @@
 // project.ts: coleta identidade, git, linguagens e stack do projeto para a aba Projeto e /ec-projeto.
-import { readdir, readFile } from 'node:fs/promises'
-
-import { run } from './exec.ts'
+import type { System } from './host.ts'
 import type { Overview, OverviewLang } from './types.ts'
 
 export const OVERVIEW_MS = 20_000
@@ -109,19 +107,12 @@ export const languages = (listing: string): OverviewLang[] => {
   return rest > 0 ? [...top, { name: 'outros', share: rest / total, color: OTHER_COLOR }] : top
 }
 
-const readText = async (path: string): Promise<string | null> => {
-  try {
-    return await readFile(path, 'utf8')
-  } catch {
-    return null
-  }
-}
-
-const stackOf = async (root: string): Promise<{ stack: string[]; version?: string }> => {
+const stackOf = async (system: System, root: string): Promise<{ stack: string[]; version?: string }> => {
+  const readText = (path: string): Promise<string | null> => system.fs.read(path).catch(() => null)
   let names: Set<string>
 
   try {
-    names = new Set(await readdir(root))
+    names = new Set((await system.fs.list(root)).map(entry => entry.name))
   } catch {
     return { stack: [] }
   }
@@ -195,14 +186,13 @@ const stackOf = async (root: string): Promise<{ stack: string[]; version?: strin
   return { stack: [...new Set(stack)], version }
 }
 
-const runOk = async (argv: readonly string[], cwd: string): Promise<string | null> => {
-  const ran = await run(argv, cwd, 10_000)
-
-  return ran.exitCode === 0 ? ran.stdout : null
-}
-
 /** Collects project identity, git status, languages and stack for `cwd`. */
-export const collectOverview = async (cwd: string, nowMs = Date.now()): Promise<Overview> => {
+export const collectOverview = async (system: System, cwd: string, nowMs = Date.now()): Promise<Overview> => {
+  const runOk = async (argv: readonly string[], from: string): Promise<string | null> => {
+    const ran = await system.process.run(argv, from, 10_000)
+
+    return ran.exitCode === 0 ? ran.stdout : null
+  }
   const top = (await runOk(['git', 'rev-parse', '--show-toplevel'], cwd))?.trim()
   const root = top || cwd
   const name = root.split('/').filter(Boolean).pop() ?? root
@@ -223,7 +213,7 @@ export const collectOverview = async (cwd: string, nowMs = Date.now()): Promise<
     stack: [],
   }
   const [{ stack, version }, status, log, remote, stash, files] = await Promise.all([
-    stackOf(root),
+    stackOf(system, root),
     top ? runOk(['git', 'status', '--porcelain=v2', '--branch'], cwd) : null,
     top ? runOk(['git', 'log', '-1', '--format=%h%x09%ct%x09%s'], cwd) : null,
     top ? runOk(['git', 'remote', 'get-url', 'origin'], cwd) : null,
@@ -270,6 +260,10 @@ export const collectOverview = async (cwd: string, nowMs = Date.now()): Promise<
 
   return g
 }
+
+/** O pedido do /ec-projeto: o agente mostra o resumo no chat. */
+export const projectAsk = (info: Overview): string =>
+  `Apresente exatamente o resumo do projeto abaixo, sem inventar dados:\n\n\`\`\`\n${summary(info)}\n\`\`\``
 
 /** The /ec-projeto text summary. */
 export const summary = (g: Overview): string => {

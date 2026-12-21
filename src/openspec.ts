@@ -1,21 +1,17 @@
 // openspec.ts: parsers, planning-file resolution, dependency graph, and CLI readers for OpenSpec inside ec-studio.
-import { readdir, readFile, writeFile } from 'node:fs/promises'
-
-import { run } from './exec.ts'
+import { isMissing } from './exec.ts'
 import type { Ran } from './exec.ts'
+import type { DirEntry, System } from './host.ts'
 import { ICON } from './icons.ts'
 import { basename, firstLine } from './paths.ts'
-import type { Activity, Artifact, Review, SpecChange, SpecDoc, SpecProject, SpecTask } from './types.ts'
+import type { Activity, Artifact, Review, SpecChange, SpecProject, SpecTask } from './types.ts'
 import type { ToneName } from './ui-kit.ts'
 
-export const SPEC_REFRESH_MS = 8000
 export const RUNNING_MS = 5 * 60 * 1000
-export const MAX_TASK_ROWS = 40
 export const MAX_OPEN_QUESTIONS = 4
 export const BAR = 10
 export const MAX_DOC_CHARS = 90_000
 
-export const EMPTY_SPEC_DOC: SpecDoc = { change: '', file: '', text: '', hash: '' }
 export const EMPTY_SPEC_PROJECT: SpecProject = {
   isProject: false,
   root: '',
@@ -30,9 +26,8 @@ export const stripDate = (name: string): string => name.replace(/^\d{4}-\d{2}-\d
 
 export const classifyFailure = (ran: Ran): { kind: 'missing' | 'failed'; detail: string } => {
   const said = firstLine(ran.stderr || ran.stdout).slice(0, 200)
-  const isMissing = ran.exitCode === 127 || ran.exitCode === -1
 
-  return { kind: isMissing ? 'missing' : 'failed', detail: said || `saiu com ${ran.exitCode}` }
+  return { kind: isMissing(ran) ? 'missing' : 'failed', detail: said || `saiu com ${ran.exitCode}` }
 }
 
 const parseJson = (text: string): unknown => {
@@ -43,17 +38,8 @@ const parseJson = (text: string): unknown => {
   }
 }
 
-export const readTextFile = async (path: string): Promise<string | undefined> => {
-  try {
-    return await readFile(path, 'utf8')
-  } catch {
-    return undefined
-  }
-}
-
-export const writeTextFile = async (path: string, content: string): Promise<void> => {
-  await writeFile(path, content, 'utf8')
-}
+const readText = (system: System, path: string): Promise<string | undefined> =>
+  system.fs.read(path).catch(() => undefined)
 
 const frontmatter = (text: string): string => /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? ''
 
@@ -157,7 +143,7 @@ export const buildOrder = (changes: readonly SpecChange[]): { order: string[]; c
   return { order, cycle: [] }
 }
 
-export type FsEntry = { name: string; kind: 'file' | 'dir' | 'other'; isLink?: boolean }
+export type FsEntry = Omit<DirEntry, 'isLink'> & { isLink?: boolean }
 
 const CAPABILITY = /^[a-z0-9][a-z0-9._-]*$/
 const isPlainFile = (entries: readonly FsEntry[], name: string): boolean =>
@@ -223,21 +209,8 @@ export const fileLabel = (file: string): string => {
   return capability === undefined ? file : `spec · ${capability}`
 }
 
-const listDirEntries = async (path: string): Promise<FsEntry[]> => {
-  try {
-    const listed = await readdir(path, { withFileTypes: true })
-
-    return listed.map(entry => ({
-      name: entry.name,
-      kind: entry.isDirectory() ? 'dir' : entry.isFile() ? 'file' : 'other',
-      isLink: entry.isSymbolicLink(),
-    }))
-  } catch {
-    return []
-  }
-}
-
-export const listPlanningFiles = async (root: string): Promise<string[]> => {
+export const listPlanningFiles = async (system: System, root: string): Promise<string[]> => {
+  const listDirEntries = (path: string): Promise<FsEntry[]> => system.fs.list(path).catch(() => [])
   const top = await listDirEntries(root)
   const hasSpecs = top.some(entry => entry.name === 'specs' && isPlainDir(entry))
   const specs = hasSpecs ? await listDirEntries(`${root}/specs`) : []
@@ -328,7 +301,8 @@ type Status = {
   artifactPaths?: Record<string, { existingOutputPaths?: string[] }>
 }
 
-export const readSpecProjectState = async (cwd: string): Promise<SpecProject> => {
+export const readSpecProjectState = async (system: System, cwd: string): Promise<SpecProject> => {
+  const { run } = system.process
   const ranList = await run(['openspec', 'list', '--json'], cwd)
   const listed = parseJson(ranList.stdout) as
     | { changes?: Listed[]; root?: { path?: string } | null }
@@ -369,10 +343,10 @@ export const readSpecProjectState = async (cwd: string): Promise<SpecProject> =>
       const told = statuses.get(name)
       const root = told?.changeRoot ?? `${fresh.root}/openspec/changes/${name}`
       const [intent, review, tasks, files] = await Promise.all([
-        readTextFile(`${root}/INTENT.md`),
-        readTextFile(`${root}/REVIEW.md`),
-        readTextFile(`${root}/tasks.md`),
-        listPlanningFiles(root),
+        readText(system, `${root}/INTENT.md`),
+        readText(system, `${root}/REVIEW.md`),
+        readText(system, `${root}/tasks.md`),
+        listPlanningFiles(system, root),
       ])
       const artifacts: Artifact[] = (told?.artifacts ?? []).map(artifact => ({
         id: artifact.id ?? '',
@@ -408,10 +382,11 @@ export const readSpecProjectState = async (cwd: string): Promise<SpecProject> =>
 }
 
 export const validateChange = async (
+  system: System,
   root: string,
   changeName: string,
 ): Promise<{ ok: boolean; message: string }> => {
-  const ran = await run(['openspec', 'validate', changeName, '--json'], root)
+  const ran = await system.process.run(['openspec', 'validate', changeName, '--json'], root)
   const told = parseJson(ran.stdout) as
     | { items?: { valid?: boolean; issues?: { level?: string; message?: string }[] }[] }
     | undefined

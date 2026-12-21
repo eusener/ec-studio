@@ -497,7 +497,7 @@
       <a class="brand" href="#">
         <span class="brand-dot">⚡</span>
         <span>ec-studio</span>
-        <span class="ver">v1.0.0</span>
+        <span class="ver">v2.0.0</span>
       </a>
       <div class="nav-links">
         <a href="#abas">5 Abas</a>
@@ -510,7 +510,7 @@
 
   <main class="container">
     <section class="hero">
-      <div class="pill"><span class="pulse"></span> OpenCode v2 · Sidebar HUD + Workbench 2 Colunas</div>
+      <div class="pill"><span class="pulse"></span> OpenCode 2.5.1+ · Painel nativo + Workbench</div>
       <h1>Sua <span class="grad">IDE Agêntica</span> completa<br/>dentro do terminal.</h1>
       <p class="subtitle">
         <strong>ec-studio</strong> unifica <strong>Arquivos</strong>, <strong>Diffs</strong>, <strong>Git &amp; Worktrees</strong>,
@@ -523,7 +523,7 @@
         <a class="btn btn-ghost" href="#prints">Ver prints do Workbench</a>
       </div>
       <div class="install-bar">
-        <code id="hero-cmd">./ec-studio/scripts/install.sh --replace-legacy</code>
+        <code id="hero-cmd">./ec-studio/scripts/install.sh</code>
         <button class="copy-btn" data-copy="hero-cmd">Copiar</button>
       </div>
     </section>
@@ -532,14 +532,14 @@
       <div class="section-head">
         <div>
           <div class="section-eyebrow">Arquitetura Unificada</div>
-          <h2>Máximo de 5 abas. Zero poluição na sidebar.</h2>
+          <h2>Cinco abas ao lado da conversa.</h2>
         </div>
       </div>
       <div class="tabs-grid">
         <div class="card">
           <div class="tab-num t-files">1 · Arq</div>
           <h3>Arquivos + Preview</h3>
-          <p>Navegador com ícones Nerd Font, filtro instantâneo, badges Git, abertura no Helix (<code>e</code>) e preview numerado com sintaxe no Workbench.</p>
+          <p>Navegador com ícones Nerd Font, filtro instantâneo, badges Git, abertura no Helix (<code>e</code>) e conteúdo numerado.</p>
         </div>
         <div class="card">
           <div class="tab-num t-diff">2 · Dif</div>
@@ -568,14 +568,14 @@
       <div class="section-head">
         <div>
           <div class="section-eyebrow">Galeria Visual</div>
-          <h2>Sidebar HUD enxuta + Workbench em 2 colunas</h2>
+          <h2>Painel ao lado da conversa e Workbench em 2 colunas</h2>
         </div>
       </div>
 
       <div class="gallery-tabs" id="gallery-tabs"></div>
 
       <div class="stage">
-        <img id="stage-img" src="assets/workbench-git.png" alt="Print do ec-studio" />
+        <img id="stage-img" src="assets/painel-git.png" alt="Print do ec-studio" />
         <div class="stage-caption">
           <div><strong id="stage-title"></strong> — <span id="stage-desc"></span></div>
           <div style="font-family: var(--mono); font-size: 12px;">Clique na imagem para ampliar</div>
@@ -624,8 +624,8 @@
             <button class="copy-btn" data-copy="code-install-1">Copiar</button>
           </div>
           <p>Liga o plugin <code>ec-studio</code>, as skills <code>ec-spec-*</code> e o agente <code>ec-spec-goldfish</code> em <code>~/.config/opencode</code>.</p>
-          <pre id="code-install-1">chmod +x opencode/ec-studio/scripts/install.sh
-./opencode/ec-studio/scripts/install.sh --replace-legacy</pre>
+          <pre id="code-install-1">git clone https://github.com/eusener/ec-studio.git
+./ec-studio/scripts/install.sh</pre>
         </div>
 
         <div class="card">
@@ -634,19 +634,21 @@
             <button class="copy-btn" data-copy="code-install-2">Copiar</button>
           </div>
           <p>Instala o plugin de forma isolada dentro da pasta <code>.opencode/</code> do repositório atual.</p>
-          <pre id="code-install-2">./opencode/ec-studio/scripts/install.sh --project /caminho/do/repo</pre>
+          <pre id="code-install-2">./ec-studio/scripts/install.sh --project /caminho/do/repo</pre>
         </div>
 
         <div class="card">
           <div class="card-top">
-            <h3>3. Registro em opencode.jsonc</h3>
+            <h3>3. Opções, em cli.json</h3>
             <button class="copy-btn" data-copy="code-install-3">Copiar</button>
           </div>
-          <p>Alternativa declarativa para carregar servidor + TUI diretamente pelo caminho local.</p>
+          <p>Troca o atalho de entrada e desliga o tema do Omarchy.</p>
           <pre id="code-install-3">{
-  "$schema": "https://opencode.ai/config.json",
   "plugins": [
-    "/caminho/para/claude-mods/opencode/ec-studio"
+    {
+      "package": "./plugins/ec-studio",
+      "options": { "enterKey": "&lt;leader&gt;k", "omarchyTheme": false }
+    }
   ]
 }</pre>
         </div>
@@ -659,98 +661,70 @@
   </div>
 
   <footer>
-    ec-studio v1.0.0 · Plugin unificado para OpenCode v2 · Apache-2.0
+    ec-studio v2.0.0 · Plugin unificado para OpenCode v2 · Apache-2.0
   </footer>
 
   <script>
     const PRINTS = [
-      {
-        id: 'workbench-git',
-        label: 'Workbench · Git Studio',
-        src: 'assets/workbench-git.png',
-        title: 'Workbench 2 Colunas — Git Studio & Worktrees',
-        desc: 'Stage, alterações e compositor de commit à esquerda; diff ao vivo, sync, stash, branches, worktrees e histórico recente à direita.'
-      },
-      {
-        id: 'workbench-files',
-        label: 'Workbench · Arquivos',
-        src: 'assets/workbench-files.png',
-        title: 'Workbench 2 Colunas — Arquivos + Preview',
-        desc: 'Explorador de arquivos à esquerda com preview numerado e destaque sintático à direita, além de ações rápidas para Helix (e) e agente (y).'
-      },
-      {
-        id: 'workbench-spec',
-        label: 'Workbench · OpenSpec',
-        src: 'assets/workbench-spec.png',
-        title: 'Workbench 2 Colunas — OpenSpec Master-Detail',
-        desc: 'Changes com chips IPSDT e ActionBar à esquerda; objetivo, artefatos, revisão elephant-goldfish e tarefas ao vivo à direita.'
-      },
-      {
-        id: 'sidebar-git',
-        label: 'Sidebar · Git HUD',
-        src: 'assets/sidebar-git.png',
-        title: 'Sidebar HUD — Aba 3 Git',
-        desc: 'Alinhada nativamente ao Context e MCP do OpenCode em 32 colunas, sem quebras nem texto colado na scrollbar.'
-      },
-      {
-        id: 'sidebar-spec',
-        label: 'Sidebar · OpenSpec HUD',
-        src: 'assets/sidebar-spec.png',
-        title: 'Sidebar HUD — Aba 4 OpenSpec',
-        desc: 'Sub-abas Chg/Det/Doc/Dep alternáveis com [ / ], chips IPSDT coloridos e botão direto ⎇ branch (b) para o Git.'
-      }
+      { id: 'painel-git', label: 'Painel · Git', src: 'assets/painel-git.png', title: 'Painel · Git', desc: 'Ao lado da conversa: stage, commit, sincronização, branches e worktrees.' },
+      { id: 'painel-specs', label: 'Painel · Specs', src: 'assets/painel-specs.png', title: 'Painel · Specs', desc: 'O detalhe de uma change: objetivo, artefatos, revisão e tarefas.' },
+      { id: 'workbench-git', label: 'Workbench · Git', src: 'assets/workbench-git.png', title: 'Workbench · Git', desc: 'A lista à esquerda, o diff do arquivo do cursor e os últimos commits à direita.' },
+      { id: 'workbench-files', label: 'Workbench · Arquivos', src: 'assets/workbench-files.png', title: 'Workbench · Arquivos', desc: 'As pastas à esquerda e o conteúdo numerado à direita.' },
+      { id: 'workbench-spec', label: 'Workbench · Specs', src: 'assets/workbench-spec.png', title: 'Workbench · Specs', desc: 'As changes à esquerda e o detalhe da escolhida à direita.' },
     ];
 
     const SHORTCUTS = [
-      // Globais
-      { cat: 'global', title: 'Entrar no modo CODE', keys: ['<leader>0'], leader: true },
-      { cat: 'global', title: 'Abrir / fechar Workbench (2 colunas)', keys: ['<leader>w', '/ec-wb'], leader: true },
-      { cat: 'global', title: 'Abrir / fechar Sidebar', keys: ['<leader>i', '/ec-studio'], leader: true },
-      { cat: 'global', title: 'Ir direto para aba 1–5 (Arq, Dif, Git, Spc, Prj)', keys: ['<leader>1', '…', '<leader>5'], leader: true },
-      { cat: 'global', title: 'Resumo completo do projeto', keys: ['/ec-projeto'], leader: false },
-
-      // Navegação
-      { cat: 'nav', title: 'Descer / subir cursor', keys: ['j', 'k'] },
-      { cat: 'nav', title: 'Acionar linha sob o cursor', keys: ['l', 'Enter'] },
-      { cat: 'nav', title: 'Voltar um nível', keys: ['h', 'Backspace'] },
-      { cat: 'nav', title: 'Alternar topo / fim da lista', keys: ['g'] },
-      { cat: 'nav', title: 'Trocar entre as 5 abas', keys: ['1', '2', '3', '4', '5'] },
-      { cat: 'nav', title: 'Abrir / fechar Workbench (dentro do CODE)', keys: ['Tab', 'Shift+W'] },
-      { cat: 'nav', title: 'Fechar Workbench e voltar à sessão / sair do CODE', keys: ['q', 'Esc'] },
-      { cat: 'nav', title: 'Atualizar estado manualmente', keys: ['r'] },
-      { cat: 'nav', title: 'Abrir / fechar ajuda contextual', keys: ['0'] },
-      { cat: 'nav', title: 'Recolher sidebar', keys: ['-'] },
-
-      // Arquivos & Diffs
-      { cat: 'files', title: 'Filtrar arquivos ou diffs', keys: ['f'] },
-      { cat: 'files', title: 'Abrir arquivo no Helix', keys: ['e'] },
-      { cat: 'files', title: 'Enviar arquivo / diff para o agente', keys: ['y', '@'] },
-
-      // Git & Worktrees
-      { cat: 'git', title: 'Stage tudo / Unstage tudo', keys: ['a', 'u'] },
-      { cat: 'git', title: 'Editar mensagem de commit', keys: ['i'] },
-      { cat: 'git', title: 'Gerar mensagem com IA (consciente do OpenSpec)', keys: ['m'] },
-      { cat: 'git', title: 'Fazer commit / Push', keys: ['c', 's'] },
-      { cat: 'git', title: 'Fetch / Pull', keys: ['t', 'p'] },
-      { cat: 'git', title: 'Stash push / pop inteligente', keys: ['w'] },
-      { cat: 'git', title: 'Criar nova branch', keys: ['n'] },
-      { cat: 'git', title: 'Trocar branch (local ou remota)', keys: ['b'] },
-      { cat: 'git', title: 'Menu Merge / Rebase (--no-ff, --squash, --ff-only)', keys: ['v'] },
-      { cat: 'git', title: 'Deletar branch (-d seguro com fallback -D)', keys: ['d'] },
-      { cat: 'git', title: 'Descartar alteração unstaged (x2)', keys: ['x'] },
-      { cat: 'git', title: 'Continuar / Abortar operação interrompida', keys: ['o', 'z'] },
-      { cat: 'git', title: 'Remover worktree selecionada (x2)', keys: ['z'] },
-
-      // OpenSpec
-      { cat: 'spec', title: 'Alternar sub-aba (Changes / Detalhe / Docs / Deps)', keys: ['[', ']'] },
-      { cat: 'spec', title: 'Executar change (openspec-apply-change)', keys: ['x'] },
-      { cat: 'spec', title: 'Revisar change (elephant-goldfish)', keys: ['v'] },
-      { cat: 'spec', title: 'Validar change (openspec validate)', keys: ['y'] },
-      { cat: 'spec', title: 'Arquivar change (x2)', keys: ['z'] },
-      { cat: 'spec', title: 'Criar / trocar branch Git da change (feat/<nome>)', keys: ['b'] },
-      { cat: 'spec', title: 'Propor nova change (INTENT.md + proposta)', keys: ['n'] },
-      { cat: 'spec', title: 'Reconciliar artefatos editados à mão', keys: ['s'] },
-      { cat: 'spec', title: 'Editar documento no Helix ou inline', keys: ['e', 'i'] },
+      { cat: 'global', title: "Abrir o painel e entrar nele", keys: ["<leader>j"] },
+      { cat: 'global', title: "Abrir e fechar o painel", keys: ["/ec-studio"] },
+      { cat: 'global', title: "Abrir e fechar o Workbench", keys: ["/ec-workbench","/ec-wb"] },
+      { cat: 'global', title: "Resumo do projeto no chat", keys: ["/ec-projeto"] },
+      { cat: 'nav', title: "Trocar de aba", keys: ["1","2","3","4","5"] },
+      { cat: 'nav', title: "Desce o cursor; da última linha, volta à primeira", keys: ["j","↓"] },
+      { cat: 'nav', title: "Sobe o cursor", keys: ["k","↑"] },
+      { cat: 'nav', title: "Aciona a linha", keys: ["l","→","Enter"] },
+      { cat: 'nav', title: "Volta um nível: pasta, diff, documento, menu ou campo", keys: ["h","←","Backspace"] },
+      { cat: 'nav', title: "Alterna entre a primeira e a última linha", keys: ["g"] },
+      { cat: 'nav', title: "Sub-aba anterior, na aba Specs", keys: ["["] },
+      { cat: 'nav', title: "Próxima sub-aba, na aba Specs", keys: ["]"] },
+      { cat: 'nav', title: "Rola o detalhe do Workbench, ou a lista no painel", keys: ["PgDn"] },
+      { cat: 'nav', title: "Rola de volta", keys: ["PgUp"] },
+      { cat: 'nav', title: "Abre e fecha o Workbench", keys: ["."] },
+      { cat: 'nav', title: "Atualiza tudo", keys: ["r"] },
+      { cat: 'nav', title: "Recolhe o painel", keys: ["-"] },
+      { cat: 'nav', title: "Fecha o Workbench", keys: ["q"] },
+      { cat: 'nav', title: "Devolve o teclado ao prompt; no Workbench, também o fecha", keys: ["esc"] },
+      { cat: 'nav', title: "Abre e fecha a ajuda", keys: ["0"] },
+      { cat: 'files', title: "Filtra a pasta atual; vazio limpa", keys: ["f"] },
+      { cat: 'files', title: "Abre no Helix", keys: ["e"] },
+      { cat: 'files', title: "Põe no prompt a referência do arquivo, ou o pedido de revisão do diff", keys: ["y","@"] },
+      { cat: 'git', title: "Descarta as alterações do arquivo (dois toques)", keys: ["x"] },
+      { cat: 'git', title: "Continua o merge, rebase ou cherry-pick parado", keys: ["o"] },
+      { cat: 'git', title: "Aborta a operação, ou remove a worktree do cursor (dois toques)", keys: ["z"] },
+      { cat: 'git', title: "Faz o commit; sem mensagem, gera uma para revisar", keys: ["c"] },
+      { cat: 'git', title: "Edita a mensagem do commit", keys: ["i"] },
+      { cat: 'git', title: "Gera a mensagem com o modelo atual", keys: ["m"] },
+      { cat: 'git', title: "Põe tudo em stage", keys: ["a"] },
+      { cat: 'git', title: "Tira tudo do stage", keys: ["u"] },
+      { cat: 'git', title: "Push, criando o upstream quando falta", keys: ["s"] },
+      { cat: 'git', title: "Fetch", keys: ["t"] },
+      { cat: 'git', title: "Pull", keys: ["p"] },
+      { cat: 'git', title: "Guarda no stash; com a árvore limpa, restaura", keys: ["w"] },
+      { cat: 'git', title: "Nova branch; na seção Worktrees, nova worktree", keys: ["n"] },
+      { cat: 'git', title: "Troca de branch, local ou remota", keys: ["b"] },
+      { cat: 'git', title: "Opções da branch: merge, --no-ff, --squash, --ff-only, rebase", keys: ["v"] },
+      { cat: 'git', title: "Deleta a branch do cursor (dois toques)", keys: ["d"] },
+      { cat: 'git', title: "Abre no Helix", keys: ["e"] },
+      { cat: 'git', title: "Pede ao agente a revisão do diff, ou a resolução do conflito", keys: ["y","@"] },
+      { cat: 'spec', title: "Edição rápida do documento", keys: ["i"] },
+      { cat: 'spec', title: "Abre o documento no Helix", keys: ["e"] },
+      { cat: 'spec', title: "Pede ao agente para reconciliar os artefatos com o que você editou", keys: ["s"] },
+      { cat: 'spec', title: "Executa a change (dois toques se ela depende de outra pendente)", keys: ["x"] },
+      { cat: 'spec', title: "Pede a revisão elephant-goldfish", keys: ["v"] },
+      { cat: 'spec', title: "Roda openspec validate", keys: ["y"] },
+      { cat: 'spec', title: "Arquiva a change (dois toques)", keys: ["z"] },
+      { cat: 'spec', title: "Cria ou troca para feat/<change>", keys: ["b"] },
+      { cat: 'spec', title: "Propõe uma nova change", keys: ["n"] },
+      { cat: 'spec', title: "Filtra as changes", keys: ["f"] },
     ];
 
     const CAT_LABELS = {

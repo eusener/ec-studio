@@ -1,12 +1,8 @@
 // types.ts: tipos unificados do ec-studio (Arquivos, Diffs, Git & Worktrees, OpenSpec e Projeto).
-import type { ModeName } from './ui-kit.ts'
-
-export type { ModeName }
-
 /** As 5 abas principais do ec-studio. */
 export type Tab = 'files' | 'diff' | 'git' | 'spec' | 'project'
 
-/** Sub-visões dentro da aba OpenSpec (na sidebar; no Workbench aparecem em 2 colunas). */
+/** As sub-abas da aba Specs. */
 export type SpecSubTab = 'changes' | 'detail' | 'docs' | 'deps'
 
 // ── Git & Repo ──────────────────────────────────────────────────────────────
@@ -52,15 +48,17 @@ export type Repo = {
   ahead: number
   behind: number
   changes: Change[]
+  /** Os caminhos que o git ignora; uma pasta termina em `/`. */
+  ignored: string[]
   worktrees: Worktree[]
-  entries: Entry[]
-  diff: string
   branches: string[]
   mergedBranches: string[]
   stashes: number
   commits: CommitEntry[]
   operation: Operation
   gitError: '' | 'missing' | 'not-repo'
+  /** Contra o que os diffs comparam: HEAD, ou a árvore vazia antes do primeiro commit. */
+  base: string
 }
 
 // ── OpenSpec ────────────────────────────────────────────────────────────────
@@ -114,20 +112,11 @@ export type SpecProject = {
   errorKind: '' | 'missing' | 'failed'
 }
 
-export type SpecDoc = {
-  change: string
-  file: string
-  text: string
-  hash: string
-}
-
 export type Activity = {
   change: string
   what: string
   at: number
 }
-
-export type ReconcileMap = Record<string, string[]>
 
 // ── Project Overview ────────────────────────────────────────────────────────
 
@@ -152,35 +141,4 @@ export type Overview = {
   commit?: { hash: string; subject: string; age: string }
   langs: OverviewLang[]
   stack: string[]
-}
-
-// ── Unified View State ──────────────────────────────────────────────────────
-
-export type View = {
-  tab: Tab
-  /** Relative folder shown in Arquivos; '' is root. */
-  dir: string
-  /** Open file in Diffs (sidebar mode); '' shows list. */
-  diffPath: string
-  /** Commit message draft. */
-  message: string
-  /** Active spinner status line; '' when idle. */
-  busy: string
-  /** Action key waiting for double-press confirmation; '' when none. */
-  armed: string
-  /** Active cursor row key; '' when none. */
-  cursor: string
-  /** Help overlay (`0`). */
-  help: boolean
-  /** Case-insensitive filter for Arquivos, Diffs, and OpenSpec changes. */
-  filter: string
-  // OpenSpec state
-  specSub: SpecSubTab
-  specSelected: string
-  specFile: string
-  specEditing: boolean
-  specEditBase: string
-  specEditConflict: boolean
-  specDraft: string
-  reconcile: ReconcileMap
 }

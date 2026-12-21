@@ -1,6 +1,9 @@
 // extensions.ts: textos de extensão das skills openspec-* e definições do agente goldfish
 // e das skills ec-spec-intent e ec-spec-review no OpenCode.
 
+/** O que toda extensão traz: diz que ela já foi posta. */
+export const EXTENSION_MARK = 'Extensão do mod ec-spec'
+
 export const PROPOSE_EXTENSION = `
 
 ---

@@ -1,89 +1,72 @@
-// helix.ts: opens a file in Helix (`hx`), in a zoomed herdr pane when running inside
-// herdr, or in the desktop default terminal (`xdg-terminal-exec`) otherwise.
-import { run, spawnWait } from './exec.ts'
+// helix.ts: abre um arquivo no Helix: num pane do herdr em zoom, ou no terminal padrão fora dele.
+import type { Core } from './core.ts'
+import { isMissing } from './exec.ts'
 import { ICON } from './icons.ts'
-import { firstLine, join, shellQuote } from './paths.ts'
+import { join, shellQuote } from './paths.ts'
 
-const HELIX_POLL_MS = 1500
-const HELIX_MAX_MS = 12 * 60 * 60 * 1000
+const POLL_MS = 1500
 
-export type Notify = (message: string, variant?: 'info' | 'success' | 'warning' | 'error') => void
+export type OpenHelix = (root: string, path: string, onClose?: () => Promise<void>) => Promise<void>
 
-/**
- * Opens `relPath` (relative to `root`, or absolute if `relPath` starts with `/`)
- * in Helix and calls `onClosed` once the editor exits.
- */
-export async function openHelix(
-  root: string,
-  relPath: string,
-  notify: Notify,
-  onClosed: () => void | Promise<void>,
-): Promise<void> {
-  const file = relPath.startsWith('/') ? relPath : join(root, relPath)
-  const hasHx = await run(['sh', '-c', 'command -v hx'], root)
+export const createHelix = (core: Core): OpenHelix => {
+  const { host, notify, fail, refresh } = core
+  const { run, spawn } = host.process
+  /** O mesmo arquivo nunca abre duas vezes. */
+  const open = new Set<string>()
 
-  if (hasHx.exitCode !== 0) {
-    notify(`${ICON.warn} Helix (hx) não encontrado no PATH`, 'warning')
+  return async (root, path, onClose) => {
+    const file = join(root, path)
 
-    return
+    if (open.has(file)) {
+      notify(`${ICON.warn} ${path} já está aberto no Helix`, 'warning')
+
+      return
+    }
+    open.add(file)
+    const closed = async () => {
+      open.delete(file)
+      await onClose?.()
+      await refresh()
+    }
+
+    if (isMissing(await run(['hx', '--version'], root, 5000))) {
+      open.delete(file)
+      notify(`${ICON.warn} Helix não encontrado: instale o hx para abrir arquivos`, 'warning')
+
+      return
+    }
+    const herdr = host.env('HERDR_PANE_ID') ?? ''
+
+    if (herdr === '') {
+      void spawn(['xdg-terminal-exec', 'hx', file], root)
+        .catch((error: unknown) => notify(`${ICON.warn} Helix: ${String(error)}`, 'error'))
+        .then(closed)
+
+      return
+    }
+    const split = await run(['herdr', 'pane', 'split', herdr, '--direction', 'right', '--cwd', root, '--focus'], root)
+    const id = /"pane_id":"([^"]+)"/.exec(split.stdout)?.[1]
+
+    if (fail('herdr', split) || id === undefined) {
+      open.delete(file)
+      if (split.exitCode === 0) notify(`${ICON.warn} herdr não disse qual pane abriu`, 'warning')
+
+      return
+    }
+    await run(['herdr', 'pane', 'zoom', id, '--on'], root)
+
+    if (fail('herdr', await run(['herdr', 'pane', 'run', id, `hx ${shellQuote(file)}; exit`], root))) {
+      open.delete(file)
+      await run(['herdr', 'pane', 'close', id], root)
+
+      return
+    }
+    const watch = host.clock.every(POLL_MS, () => {
+      void run(['herdr', 'pane', 'get', id], root).then(alive => {
+        if (alive.exitCode === 0 || !open.has(file)) return
+        watch.cancel()
+        void closed()
+      })
+    })
   }
-
-  const herdrPane = process.env.HERDR_PANE_ID ?? ''
-
-  if (herdrPane === '') {
-    void (async () => {
-      try {
-        await spawnWait(['xdg-terminal-exec', 'hx', file], root)
-      } catch (error) {
-        notify(`${ICON.warn} Helix: ${String(error)}`, 'error')
-      }
-      await onClosed()
-    })()
-
-    return
-  }
-
-  const split = await run(
-    ['herdr', 'pane', 'split', herdrPane, '--direction', 'right', '--cwd', root, '--focus'],
-    root,
-  )
-
-  if (split.exitCode !== 0) {
-    notify(`${ICON.warn} herdr: ${firstLine(split.stderr || split.stdout) || `saiu com ${split.exitCode}`}`, 'error')
-
-    return
-  }
-  const id = /"pane_id":"([^"]+)"/.exec(split.stdout)?.[1]
-
-  if (id === undefined) {
-    notify(`${ICON.warn} herdr não disse qual pane abriu`, 'warning')
-
-    return
-  }
-  await run(['herdr', 'pane', 'zoom', id, '--on'], root)
-  const started = await run(['herdr', 'pane', 'run', id, `hx ${shellQuote(file)}; exit`], root)
-
-  if (started.exitCode !== 0) {
-    await run(['herdr', 'pane', 'close', id], root)
-    notify(`${ICON.warn} herdr: ${firstLine(started.stderr || started.stdout) || `saiu com ${started.exitCode}`}`, 'error')
-
-    return
-  }
-
-  const startedAt = Date.now()
-  const timer = setInterval(() => {
-    void (async () => {
-      if (Date.now() - startedAt > HELIX_MAX_MS) {
-        clearInterval(timer)
-
-        return
-      }
-      const alive = await run(['herdr', 'pane', 'get', id], root)
-
-      if (alive.exitCode !== 0) {
-        clearInterval(timer)
-        await onClosed()
-      }
-    })()
-  }, HELIX_POLL_MS)
 }

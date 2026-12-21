@@ -1,139 +1,187 @@
-# ⚡ ec-studio — IDE Agêntica Unificada para OpenCode v2
+# ec-studio
 
-**ec-studio** unifica os plugins `ec-ide` e `ec-spec` em uma única experiência de IDE agêntica dentro do **OpenCode CLI/TUI v2**: **5 abas** na sidebar HUD (alinhada nativamente ao `Context` e `MCP`), **Workbench em 2 colunas** em tela cheia, gestão completa de **Git & Worktrees**, fluxo **OpenSpec** com revisão *elephant-goldfish*, commits gerados por IA e abertura direta no **Helix**.
+Um painel de trabalho para o **OpenCode v2**, ao lado da conversa: arquivos, diffs, git e worktrees, OpenSpec e o resumo do projeto, com teclado no estilo vim, Workbench em tela cheia e abertura no **Helix**.
 
-> Página interativa com galeria de prints e mapa buscável de atalhos: abra [docs/index.html](docs/index.html) no navegador.
+![Painel na aba Git](docs/assets/painel-git.png)
 
----
+## O que mudou na 2.0
 
-## Prints da Interface
+- O ec-studio saiu da sidebar e agora é um **painel nativo** ao lado da conversa. A sidebar fica com um resumo de poucas linhas.
+- **Os atalhos mudaram.** O único acorde do prompt é `<leader>j` (`ctrl+x`, depois `j`). `<leader>0` a `<leader>5`, `<leader>w` e `<leader>i` não são mais do ec-studio: no OpenCode, eles já trocam de sessão e fecham abas.
+- O Workbench abre com `.` dentro do painel; `Tab` e `W` saíram.
+- Mensagem de commit, nomes de branch, filtro e edição de documento são campos no próprio painel, não janelas.
+- As ações sem volta pedem dois toques da mesma tecla.
 
-### Workbench em 2 Colunas — Git Studio & Worktrees (`3 Git`)
-![Workbench Git Studio](docs/assets/workbench-git.png)
+## Requisitos
 
-### Workbench em 2 Colunas — Arquivos + Preview com Numeração (`1 Arquivos`)
-![Workbench Arquivos](docs/assets/workbench-files.png)
-
-### Workbench em 2 Colunas — OpenSpec Master-Detail (`4 Specs`)
-![Workbench OpenSpec](docs/assets/workbench-spec.png)
-
-### Sidebar HUD Compacta (32 colunas — `3 Git` e `4 Specs`)
-| Sidebar · Git & Branches | Sidebar · OpenSpec (`IPSDT` + Branch) |
-| :---: | :---: |
-| ![Sidebar Git](docs/assets/sidebar-git.png) | ![Sidebar OpenSpec](docs/assets/sidebar-spec.png) |
-
----
-
-## As 5 Abas Unificadas
-
-| # | Aba | Sidebar | Recursos principais |
-| :-: | --- | --- | --- |
-| **1** | **Arquivos** | `1 Arq` | Explorador de pastas com ícones Nerd Font, filtro (`f`), badges Git, abertura no Helix (`e`), envio ao agente (`y`/`@`) e **preview numerado ao vivo** no Workbench. |
-| **2** | **Diffs** | `2 Dif` | Arquivos modificados com `+N -M`, filtro (`f`), diff colorido ao vivo no Workbench e revisão direta com o agente (`y`/`@`). |
-| **3** | **Git** | `3 Git` | Stage/unstage, descartar alteração (`x` x2), commit com IA consciente da change OpenSpec (`m`/`c`), `push` (`s`), `fetch` (`t`), `pull` (`p`), **stash** (`w`, `pop`, `lista`), **branches** (`nova`, `trocar` local/remota, `renomear`, `merge` padrão/`--no-ff`/`--squash`/`--ff-only`, `rebase`, `deletar` `-d` seguro com fallback `-D`), resolução de conflitos (`helix`, `nosso`, `deles`, `ok`, `agente`, `continuar`, `pular`, `abortar`), **Worktrees integradas** e **últimos commits**. |
-| **4** | **Specs** | `4 Spc` | Sub-abas `Changes`, `Detalhe`, `Docs` e `Deps` (`[` / `]`), chips coloridos `IPSDT`, barra de progresso, execução (`x`), revisão *elephant-goldfish* (`v`), validação (`y`), arquivamento (`z` x2), edição com detecção de conflito em disco, reconciliação (`s`) e **ponte nativa `⎇ branch (b)`** para criar/trocar para `feat/<change>`. |
-| **5** | **Projeto** | `5 Prj` | Identidade do projeto, caminho compacto, remoto, saúde Git, barra multicolorida de linguagens, chips de stack e últimos commits. |
-
----
+- OpenCode **2.5.1** ou mais novo
+- Git 2.23 ou mais novo
+- Uma Nerd Font no terminal
+- Opcionais: [Helix](https://helix-editor.com) (`hx`) para a tecla `e`; o OpenSpec (`npm i -g @fission-ai/openspec`) para a aba Specs
 
 ## Instalação
 
-### Requisitos
-- **OpenCode v2** (CLI/TUI)
-- **Git** (`>= 2.23`, para `git switch` e `git restore`)
-- **Opcional**: **Helix** (`hx`) para edição externa (`e`), **OpenSpec CLI** (`npm i -g @fission-ai/openspec`) para a aba `4 Specs`, e uma **Nerd Font** no terminal.
-
-### Opção 1 — Symlink global (recomendado)
-Instala o plugin `ec-studio`, as skills `ec-spec-intent` e `ec-spec-review` e o agente somente-leitura `ec-spec-goldfish` em `~/.config/opencode`:
-
 ```bash
-chmod +x ec-studio/scripts/install.sh
+git clone https://github.com/eusener/ec-studio.git
 ./ec-studio/scripts/install.sh
 ```
 
-Se você já tinha `ec-ide` e/ou `ec-spec` instalados via symlink e quer substituí-los pelo `ec-studio` sem duplicar painéis na sidebar:
+O script liga, por links, o plugin, as skills e o agente em `~/.config/opencode`. Rodar de novo não muda nada, links quebrados de uma pasta antiga são trocados, e nenhum arquivo ou pasta real é sobrescrito.
 
-```bash
-./ec-studio/scripts/install.sh --replace-legacy
-```
+| Opção | Faz |
+| --- | --- |
+| `--project <pasta>` | Instala em `<pasta>/.opencode`, só para aquele projeto |
+| `--replace-legacy` | Remove os links dos plugins antigos `ec-ide` e `ec-spec` |
 
-### Opção 2 — Instalação por projeto
-Instala isoladamente dentro de `<pasta-do-projeto>/.opencode/`:
+Reinicie o OpenCode e tecle `<leader>j`.
 
-```bash
-./ec-studio/scripts/install.sh --project /caminho/do/seu/projeto
-```
+## Como usar
 
-### Opção 3 — Registro explícito em `opencode.jsonc` (servidor + TUI)
-Adicione em `~/.config/opencode/opencode.jsonc`:
+O teclado tem três modos, e a régua do painel mostra em qual se está:
 
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "plugins": [
-    "/caminho/para/claude-mods/opencode/ec-studio"
-  ]
-}
-```
+- **NORMAL**: o teclado é do prompt.
+- **CODE**: o teclado é do painel. `<leader>j` entra, `esc` sai.
+- **INSERT**: um campo do painel está aberto. Enter confirma; `esc` vai ao prompt e o texto fica guardado.
 
-### Opção 4 — Somente TUI (`cli.json`)
-Para usar apenas a interface TUI (ex.: conectado a servidor remoto), adicione em `~/.config/opencode/cli.json`:
+O painel abre sozinho ao entrar numa sessão quando o terminal tem 144 colunas ou mais, sem tirar o teclado do prompt. `-` ou `[-]` o recolhe naquela sessão. Abaixo de 108 colunas, o OpenCode mostra qualquer painel em tela cheia.
+
+| Comando | Faz |
+| --- | --- |
+| `<leader>j` | Abre o painel e entra nele |
+| `/ec-studio` | Abre e fecha o painel |
+| `/ec-workbench`, `/ec-wb` | Abre e fecha o Workbench |
+| `/ec-projeto` | Resumo do projeto no chat |
+
+### Workbench
+
+A janela inteira, com a lista à esquerda e o detalhe do cursor à direita.
+
+![Workbench na aba Git](docs/assets/workbench-git.png)
+![Workbench na aba Arquivos](docs/assets/workbench-files.png)
+![Workbench na aba Specs](docs/assets/workbench-spec.png)
+
+### Teclas
+
+Tudo o que a tecla faz também se faz com um clique. No painel, `0` mostra esta lista.
+
+#### Em todas as abas
+
+| Tecla | Ação |
+| --- | --- |
+| `j` `↓` | Desce o cursor; da última linha, volta à primeira |
+| `k` `↑` | Sobe o cursor |
+| `l` `→` `Enter` | Aciona a linha |
+| `h` `←` `Backspace` | Volta um nível: pasta, diff, documento, menu ou campo |
+| `g` | Alterna entre a primeira e a última linha |
+| `[` | Sub-aba anterior, na aba Specs |
+| `]` | Próxima sub-aba, na aba Specs |
+| `PgDn` | Rola o detalhe do Workbench, ou a lista no painel |
+| `PgUp` | Rola de volta |
+| `.` | Abre e fecha o Workbench |
+| `r` | Atualiza tudo |
+| `-` | Recolhe o painel |
+| `q` | Fecha o Workbench |
+| `esc` | Devolve o teclado ao prompt; no Workbench, também o fecha |
+| `0` | Abre e fecha a ajuda |
+
+Os números `1` a `5` trocam de aba.
+
+#### Arquivos
+
+| Tecla | Ação |
+| --- | --- |
+| `f` | Filtra a pasta atual; vazio limpa |
+| `e` | Abre no Helix |
+| `y` `@` | Põe `@arquivo` ou `@pasta/` no prompt |
+
+#### Diffs
+
+| Tecla | Ação |
+| --- | --- |
+| `f` | Filtra pelo caminho; vazio limpa |
+| `e` | Abre no Helix |
+| `y` `@` | Põe no prompt o pedido de revisão do diff |
+
+#### Git
+
+| Tecla | Ação |
+| --- | --- |
+| `x` | Descarta as alterações do arquivo (dois toques) |
+| `o` | Continua o merge, rebase ou cherry-pick parado |
+| `z` | Aborta a operação, ou remove a worktree do cursor (dois toques) |
+| `c` | Faz o commit; sem mensagem, gera uma para revisar |
+| `i` | Edita a mensagem do commit |
+| `m` | Gera a mensagem com o modelo atual |
+| `a` | Põe tudo em stage |
+| `u` | Tira tudo do stage |
+| `s` | Push, criando o upstream quando falta |
+| `t` | Fetch |
+| `p` | Pull |
+| `w` | Guarda no stash; com a árvore limpa, restaura |
+| `n` | Nova branch; na seção Worktrees, nova worktree |
+| `b` | Troca de branch, local ou remota |
+| `v` | Opções da branch: merge, `--no-ff`, `--squash`, `--ff-only`, rebase |
+| `d` | Deleta a branch do cursor (dois toques) |
+| `e` | Abre no Helix |
+| `y` `@` | Pede ao agente a revisão do diff, ou a resolução do conflito |
+
+#### Specs
+
+| Tecla | Ação |
+| --- | --- |
+| `i` | Edição rápida do documento |
+| `e` | Abre o documento no Helix |
+| `s` | Pede ao agente para reconciliar os artefatos com o que você editou |
+| `x` | Executa a change (dois toques se ela depende de outra pendente) |
+| `v` | Pede a revisão elephant-goldfish |
+| `y` | Roda `openspec validate` |
+| `z` | Arquiva a change (dois toques) |
+| `b` | Cria ou troca para `feat/<change>` |
+| `n` | Propõe uma nova change |
+| `f` | Filtra as changes |
+
+## Pedidos ao agente
+
+`y` e `@` só **põem o pedido no prompt**: você revisa e envia. As ações de uma change (executar, revisar, reconciliar, arquivar e nova change) **enviam direto** à sessão.
+
+## Cores
+
+O painel usa as cores do tema do OpenCode e corrige o contraste do que ficar ilegível. Com o tema `system` e o [Omarchy](https://omarchy.org), ele acompanha a paleta do tema do Omarchy em até 2 segundos.
+
+## Opções
+
+Em `~/.config/opencode/cli.json`:
 
 ```json
 {
   "plugins": [
-    "/caminho/para/claude-mods/opencode/ec-studio"
+    {
+      "package": "./plugins/ec-studio",
+      "options": { "enterKey": "<leader>k", "omarchyTheme": false }
+    }
   ]
 }
 ```
 
-> Após instalar, **reinicie o OpenCode**. Você pode validar que o plugin carregou abrindo a paleta (`Ctrl+P`) e buscando `ec-studio`.
+| Opção | Padrão | Faz |
+| --- | --- | --- |
+| `enterKey` | `<leader>j` | O atalho que abre o painel e entra nele |
+| `omarchyTheme` | `true` | Acompanha o tema do Omarchy |
 
----
+O modo atual fica em `$XDG_RUNTIME_DIR/opencode-ec-studio/<sessão>/ec-studio.mode`, para outros plugins lerem.
 
-## Tabela Completa de Atalhos
-
-> `<leader>` usa a tecla leader configurada no OpenCode (padrão: **`ctrl+x`** — pressione e solte `ctrl+x`, depois pressione a tecla seguinte).
-
-### Globais (pelo prompt — modo `NORMAL`)
-
-| Atalho / Comando | Ação |
-| --- | --- |
-| `<leader>0` | Entra no modo `CODE` |
-| `<leader>w` ou `/ec-workbench` (`/ec-wb`) | **Abre / fecha o Workbench em 2 colunas** |
-| `<leader>i` ou `/ec-studio` | Abre / recolhe a sidebar |
-| `<leader>1` – `<leader>5` | Abre direto a aba **1 Arq · 2 Dif · 3 Git · 4 Spc · 5 Prj** |
-| `/ec-projeto` | Exibe o resumo completo do projeto |
-
-### Navegação comum (modo `CODE` e Workbench)
-
-| Tecla | Ação |
-| --- | --- |
-| `j` / `k` | Desce / sobe cursor |
-| `l` / `Enter` | Aciona item selecionado |
-| `h` / `Backspace` | Volta um nível (pasta acima / sai do diff / volta da sub-aba) |
-| `g` | Alterna entre topo e fim da lista |
-| `1` – `5` | Alterna entre as 5 abas |
-| `[` / `]` | Alterna sub-abas dentro de `4 Specs` (`Chg`, `Det`, `Doc`, `Dep`) |
-| `Tab` ou `Shift+W` | **Alterna entre Sidebar HUD e Workbench 2 colunas** |
-| `q` ou `Esc` | **Fecha o Workbench e volta à sessão ativa** (ou sai do modo `CODE`) |
-| `r` / `0` / `-` | Atualiza tudo / Abre ou fecha ajuda / Recolhe sidebar |
-
-### Por aba (modo `CODE`)
-
-- **1 Arquivos / 2 Diffs**: `f` filtro · `e` abrir no Helix · `y` ou `@` enviar arquivo/diff para o agente.
-- **3 Git & Worktrees**:
-  - Stage & commit: `a` stage tudo · `u` unstage tudo · `i` editar mensagem · `m` gerar mensagem IA · `c` commit · `s` push.
-  - Sync & stash: `t` fetch · `p` pull · `w` stash/pop.
-  - Branches & merge: `n` nova branch · `b` trocar branch (local/remota) · `v` menu merge/rebase (`padrão`, `--no-ff`, `--squash`, `--ff-only`, `rebase`) · `d` deletar branch (`-d` seguro com fallback `-D`).
-  - Arquivos & conflitos: `e` Helix · `y`/`@` agente · `x` (x2) descartar unstaged · `o` continuar · `z` (x2) abortar operação / deletar branch / remover worktree.
-- **4 Specs (OpenSpec)**:
-  - `x` executar change · `v` revisar (*elephant-goldfish*) · `y` validar · `z` (x2) arquivar · `b` criar/trocar branch Git `feat/<change>` · `n` nova change · `s` reconciliar · `f` filtro · `e` Helix · `i` editar documento inline.
-
----
-
-## Testes
+## Desenvolvimento
 
 ```bash
-node --test ec-studio/tests/ec-studio.test.ts
+npm install
+npm run check                                            # tipos
+npm test                                                 # testes, com o OpenCode simulado
+node scripts/check-scenarios.mjs <change>                # cenários do OpenSpec sem teste
+./scripts/prints.sh                                      # refaz as imagens de docs/assets
 ```
+
+O que o plugin usa da API do OpenCode está em [docs/opencode-api.md](docs/opencode-api.md), e a conferência à mão em [docs/roteiro-manual.md](docs/roteiro-manual.md).
+
+## Licença
+
+Apache-2.0

@@ -1,10 +1,4 @@
-// ui-kit.ts: cores, glifos e pedaços de desenho comuns aos plugins OpenCode
-// ec-ide e ec-spec.
-// Origem: opencode/ec-ide/src/ui-kit.ts. A cópia em opencode/ec-spec/src/ui-kit.ts
-// é mantida idêntica byte a byte.
-import type { TuiTheme } from '@opencode/plugin/tui'
-
-/** Papéis de cor resolvidos contra o tema ativo do OpenCode + os 3 acentos comuns. */
+// ui-kit.ts: os papéis de cor, os glifos e as contas de texto do painel.
 export type ToneMap = {
   /** Identidade, cursor, aba ativa. */
   brand: string
@@ -22,22 +16,21 @@ export type ToneMap = {
   bad: string
   /** Git e branch. */
   git: string
-  /** Commits, links, dependências. */
+  /** Links, issues, dependências. */
   link: string
-  /** Stack, revisão, avisos neutros. */
+  /** Revisão e avisos neutros. */
   note: string
-  /** Fundo elevado sutil para chips e cartões. */
-  surface: string
-  /** Linha divisória sutil. */
-  border: string
 }
 
 export type ToneName = keyof ToneMap
 
-/** Fallback de paleta caso algum token semântico não exista no tema ativo. */
-export const DEFAULT_TONE: ToneMap = {
+/** O fundo escuro e o claro de quando o tema não diz o seu. */
+const GROUND = { dark: '#0b0b10', light: '#ffffff' } as const
+
+/** Um papel que falte no tema cai aqui, antes da correção de contraste. */
+const BASE: ToneMap = {
   brand: '#38bdf8',
-  dim: '#71717a',
+  dim: '#8b8b94',
   fg: '#e4e4e7',
   onBrand: '#09090b',
   ok: '#4ade80',
@@ -46,146 +39,182 @@ export const DEFAULT_TONE: ToneMap = {
   git: '#c084fc',
   link: '#60a5fa',
   note: '#f59e0b',
-  surface: '#2a273f',
-  border: '#3f3d56',
 }
 
-const pick = (...candidates: Array<unknown>): string => {
-  for (const one of candidates) {
-    if (typeof one === 'string' && one.trim() !== '') {
-      return one
-    }
+export const MIN_CONTRAST = 4.5
+
+const channels = (hex: string): number[] => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16))
+
+export const luminance = (hex: string): number => {
+  const [r = 0, g = 0, b = 0] = channels(hex).map(value => {
+    const part = value / 255
+
+    return part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+  })
+
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+export const contrast = (one: string, other: string): number => {
+  const [high = 0, low = 0] = [luminance(one), luminance(other)].sort((a, b) => b - a)
+
+  return (high + 0.05) / (low + 0.05)
+}
+
+const mix = (from: string, to: string, part: number): string => {
+  const end = channels(to)
+
+  return `#${channels(from)
+    .map((value, at) => Math.round(value + ((end[at] ?? 0) - value) * part).toString(16).padStart(2, '0'))
+    .join('')}`
+}
+
+/** A cor, clareada ou escurecida só o que falta para ser lida sobre o fundo. */
+export const legible = (color: string, ground: string): string => {
+  const end = contrast('#ffffff', ground) > contrast('#000000', ground) ? '#ffffff' : '#000000'
+
+  for (let part = 0; part < 1; part += 0.05) {
+    const made = mix(color, end, part)
+
+    if (contrast(made, ground) >= MIN_CONTRAST) return made
   }
 
-  return ''
+  return end
 }
 
-/** Resolve os papéis de cor a partir de `context.theme` do OpenCode. */
-export const resolveTone = (theme?: TuiTheme): ToneMap => {
-  const t = theme ?? {}
-  const text = t.text ?? {}
-  const bg = t.background ?? {}
-  const fb = t.feedback ?? {}
-  const bd = t.border ?? {}
-  const cur = t.current ?? {}
+export type Paint = Partial<ToneMap> & { ground?: string; isDark?: boolean }
+
+/** Os papéis prontos para desenhar: faltas preenchidas e contraste corrigido. */
+export const makeTones = (paint: Paint): ToneMap => {
+  const ground = paint.ground ?? (paint.isDark === false ? GROUND.light : GROUND.dark)
+  const role = (name: ToneName): string => legible(paint[name] ?? BASE[name], ground)
+  const brand = role('brand')
 
   return {
-    brand: pick(text.accent, bg.accent, cur.primary, cur.accent, DEFAULT_TONE.brand),
-    dim: pick(text.muted, text.faint, cur.textMuted, DEFAULT_TONE.dim),
-    fg: pick(text.base, cur.text, DEFAULT_TONE.fg),
-    onBrand: pick(text.inverse, bg.base, cur.background, DEFAULT_TONE.onBrand),
-    ok: pick(fb.success, text.success, cur.success, DEFAULT_TONE.ok),
-    warn: pick(fb.warning, text.warning, cur.warning, DEFAULT_TONE.warn),
-    bad: pick(fb.danger, fb.error, text.danger, text.error, cur.error, DEFAULT_TONE.bad),
-    git: DEFAULT_TONE.git,
-    link: DEFAULT_TONE.link,
-    note: DEFAULT_TONE.note,
-    surface: pick(bg.raised, bg.selection, cur.backgroundElement, cur.backgroundPanel, DEFAULT_TONE.surface),
-    border: pick(bd.subtle, bd.base, cur.borderSubtle, cur.border, DEFAULT_TONE.border),
+    brand,
+    dim: role('dim'),
+    fg: role('fg'),
+    onBrand: legible(ground, brand),
+    ok: role('ok'),
+    warn: role('warn'),
+    bad: role('bad'),
+    git: role('git'),
+    link: role('link'),
+    note: role('note'),
   }
 }
 
-/** Glifos usados por mais de um plugin. Os Nerd Font vão como escapes. */
-export const ICON = {
-  refresh: '\u{f021}',
-  check: '\u{f00c}',
-  dot: '\u{f111}',
-  warn: '\u{f071}',
-  spin: '\u{f110}',
-  folder: '\u{f07b}',
-  file: '\u{f15b}',
-  git: '\u{e725}',
-  plus: '\u{f067}',
-  back: '\u{f060}',
-  edit: '\u{f044}',
-  cross: '\u{f00d}',
-  lock: '\u{f023}',
-  link: '\u{f0c1}',
-  identity: '◆',
-  branch: '±',
-  stack: '◈',
-  commit: '◔',
-  remote: '⌂',
-} as const
+/** `#rrggbb` de uma cor do OpenCode (objeto com `toInts`) ou de um texto; nada quando é transparente. */
+const hexOf = (color: unknown): string | undefined => {
+  if (typeof color === 'string') return /^#[0-9a-f]{6}$/i.test(color) ? color : undefined
+  if (typeof color !== 'object' || color === null || !('toInts' in color) || typeof color.toInts !== 'function') return undefined
+  const [r, g, b, a] = color.toInts() as number[]
 
-/** Um pedaço de texto com o seu estilo. */
-export type Seg = {
-  text: string
-  tone?: ToneName
-  bgTone?: ToneName
-  bold?: boolean
+  return a === 0 ? undefined : `#${[r, g, b].map(part => (part ?? 0).toString(16).padStart(2, '0')).join('')}`
 }
 
-/**
- * A régua de título: `── nome v1.2.3 ─────`, até `width` colunas. `reserve`
- * deixa colunas livres no fim para o que vai à direita (chip, botões).
- */
-export const rule = (label: string, version: string, width: number, reserve = 0): Seg[] => {
-  const head: Seg[] = [
-    { text: '──', tone: 'dim' },
-    { text: ` ${label} `, tone: 'brand' },
-    ...(version === '' ? [] : [{ text: `v${version} `, tone: 'dim' as const }]),
-  ]
-  const used = head.reduce((sum, seg) => sum + seg.text.length, 0)
+/** Lê `text.feedback.success.base` de um tema, sem confiar na forma dele. */
+const at = (theme: unknown, path: string): string | undefined => {
+  let here: unknown = theme
 
-  return [...head, { text: '─'.repeat(Math.max(0, width - reserve - used)), tone: 'dim' }]
+  for (const step of path.split('.')) {
+    if (typeof here !== 'object' || here === null) return undefined
+    here = (here as Record<string, unknown>)[step]
+  }
+
+  return hexOf(here)
 }
 
-/** Uma etiqueta em destaque: `CODE · ec-spec`. */
-export const chip = (text: string): Seg => ({
-  text: ` ${text} `,
-  tone: 'onBrand',
-  bgTone: 'brand',
-  bold: true,
+/** As cores do tema ativo do OpenCode. Git, links e avisos são acentos fixos do ec-studio. */
+export const themePaint = (theme: unknown, mode: 'dark' | 'light' | undefined): Paint => ({
+  ground: at(theme, 'background.base'),
+  isDark: mode !== 'light',
+  brand: at(theme, 'text.action.primary.base') ?? at(theme, 'hue.accent.500'),
+  dim: at(theme, 'text.muted'),
+  fg: at(theme, 'text.base'),
+  ok: at(theme, 'text.feedback.success.base'),
+  warn: at(theme, 'text.feedback.warning.base'),
+  bad: at(theme, 'text.feedback.error.base'),
 })
 
-/** O rótulo de uma aba: o número da posição e o nome; a ativa em destaque. */
-export const tabLabel = (position: number, label: string, isActive: boolean): Seg =>
-  isActive
-    ? { text: ` ${position} ${label} `, tone: 'onBrand', bgTone: 'brand', bold: true }
-    : { text: `${position} ${label}`, tone: 'dim' }
+// ── Texto ───────────────────────────────────────────────────────────────────
 
-/** As colunas que os pedaços ocupam. */
-export const segWidth = (segs: readonly Seg[]): number =>
-  segs.reduce((sum, seg) => sum + seg.text.length, 0)
+const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{1f300}-\u{1faff}\u{20000}-\u{3fffd}]/u
+const ZERO = /[\u0300-\u036f\u200b-\u200f\ufe00-\ufe0f]/u
 
-export type ModeName = 'normal' | 'code' | 'insert'
+const charWidth = (char: string): number => (ZERO.test(char) ? 0 : WIDE.test(char) ? 2 : 1)
 
-/** O texto do chip e da linha de status: `CODE · ec-ide`. */
-export const modeLabel = (mod: string, mode: Exclude<ModeName, 'normal'>): string =>
-  `${mode.toUpperCase()} · ${mod}`
+/** As colunas que o texto ocupa no terminal. */
+export const textWidth = (text: string): number => {
+  let sum = 0
 
-/** Corta um texto longo ao final com reticências para caber na largura disponível. */
-export const truncate = (text: string, max: number): string => {
-  if (max <= 1) return text.slice(0, Math.max(0, max))
+  for (const char of text) sum += charWidth(char)
 
-  return text.length <= max ? text : `${text.slice(0, max - 1)}…`
+  return sum
 }
 
-/** Encurta caminhos preservando o nome final (arquivo/pasta) quando exceder `max`. */
-export const truncatePath = (path: string, max: number): string => {
-  if (path.length <= max || max <= 3) return truncate(path, max)
-  const parts = path.split('/').filter(Boolean)
+/** Texto de fora (arquivo, git, CLI) sem os caracteres que mexem no terminal. */
+export const plain = (text: string): string => text.replace(/\t/g, '  ').replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
 
-  if (parts.length <= 1) return truncate(path, max)
-  const tail = parts[parts.length - 1]!
+/** Corta no fim, com `…`. */
+export const truncate = (text: string, max: number): string => {
+  if (textWidth(text) <= max) return text
+  if (max <= 0) return ''
+  let kept = ''
+  let used = 0
 
-  if (tail.length + 2 >= max) return `…/${truncate(tail, max - 2)}`
-  let acc = tail
-
-  for (let i = parts.length - 2; i >= 0; i--) {
-    const candidate = `${parts[i]}/${acc}`
-
-    if (candidate.length + 2 > max) break
-    acc = candidate
+  for (const char of text) {
+    used += charWidth(char)
+    if (used > max - 1) break
+    kept += char
   }
 
-  return `…/${acc}`
+  return `${kept}…`
 }
 
-/** Troca o prefixo do diretório HOME por `~` e encorta se necessário. */
-export const compactHomePath = (fullPath: string, max: number, home = process.env.HOME ?? ''): string => {
-  const short = home !== '' && fullPath.startsWith(home) ? `~${fullPath.slice(home.length)}` : fullPath
+/** Corta um caminho no começo, para o nome do arquivo ficar. */
+export const truncatePath = (path: string, max: number): string => {
+  if (textWidth(path) <= max) return path
+  const parts = path.split('/')
 
-  return truncatePath(short, max)
+  for (let from = 1; from < parts.length; from++) {
+    const short = `…/${parts.slice(from).join('/')}`
+
+    if (textWidth(short) <= max) return short
+  }
+
+  return truncate(parts.at(-1) ?? path, max)
+}
+
+/** `~` no lugar da pasta pessoal. */
+export const homePath = (path: string, home: string | undefined): string =>
+  home !== undefined && home !== '' && (path === home || path.startsWith(`${home}/`)) ? `~${path.slice(home.length)}` : path
+
+/** Quebra um texto em linhas de até `width` colunas, nas palavras. */
+export const wrapText = (text: string, width: number): string[] => {
+  if (textWidth(text) <= width || width < 2) return [text]
+  const lines: string[] = []
+  let line = ''
+
+  for (const word of text.split(/(?<= )/)) {
+    if (textWidth(line + word.trimEnd()) <= width) {
+      line += word
+      continue
+    }
+    if (line.trim() !== '') lines.push(line.trimEnd())
+    line = word
+    while (textWidth(line.trimEnd()) > width) {
+      let cut = ''
+
+      for (const char of line) {
+        if (textWidth(cut + char) > width) break
+        cut += char
+      }
+      lines.push(cut)
+      line = line.slice(cut.length)
+    }
+  }
+  if (line.trim() !== '') lines.push(line.trimEnd())
+
+  return lines
 }
