@@ -14,6 +14,6 @@
 
 ## 3. Manual do projeto
 
-- [ ] 3.1 Mostrar ao usuário a estimativa e, com a confirmação, criar `manual_tecnico/` com a skill; verificar que a validação passa e que `manual.py status` não lista módulo desatualizado.
+- [x] 3.1 Mostrar ao usuário a estimativa e, com a confirmação, criar `manual_tecnico/` com a skill; verificar que a validação passa e que `manual.py status` não lista módulo desatualizado.
 - [ ] 3.2 Rodar `manual.py status`, atualizar o que estiver desatualizado, mostrar o `--dry-run`, pedir autorização e publicar a primeira release com `release.sh`; verificar a tag, a página e o `update.sh` numa cópia limpa do repositório.
 - [ ] 3.3 Rodar `node scripts/check-scenarios.mjs release-and-own-manual`; verificar que nenhum cenário fica sem teste ou passo manual.
