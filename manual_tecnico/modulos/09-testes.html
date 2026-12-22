@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Aba Testes — Manual Técnico</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="../assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>Módulo 09</small></div>
+  <nav><a href="../index.html">← Índice</a><a href="../index.html#consolidado">Consolidado</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Nesta página</h4>
+    <ol>
+      <li><a href="#visao-geral">1. Visão geral</a></li>
+      <li><a href="#componentes">2. Componentes</a></li>
+      <li><a href="#fluxos">3. Fluxos</a></li>
+      <li><a href="#regras">4. Regras de negócio</a></li>
+      <li><a href="#exemplos">5. Exemplos práticos</a></li>
+      <li><a href="#decisoes">6. Por que está assim</a></li>
+      <li><a href="#analise">7. Análise crítica</a></li>
+      <li><a href="#resumo">8. Resumo e urgências</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <h1>Aba Testes</h1>
+    <p class="lead">Mostra dentro do painel do OpenCode o resultado da suíte do projeto aberto — falhas, cobertura, testes lentos e instáveis e cenários do OpenSpec com teste — guardando o histórico em <code>qualidade/</code> e só executando comandos de teste depois de o config ter sido detectado pelo painel ou aprovado explicitamente pela pessoa.</p>
+    <p class="meta">Escopo: <code>src/tests-tab/*</code> · Interface com a skill <code>ec-studio-qualidade</code> (módulo 10) e com o painel/host (módulo 01)</p>
+
+    <h2 id="visao-geral">1. Visão geral</h2>
+
+    <p>A aba Testes resolve um problema prático de quem desenvolve com o OpenCode e o ec-studio: ver e agir sobre o estado dos testes sem sair do painel e sem perder o histórico entre sessões, editores e computadores. O módulo não é um executor de testes nativo: ele orquestra a ferramenta externa <code>skills/ec-studio-qualidade/scripts/qualidade.py</code> (que pertence ao módulo 10, Skills e agentes instalados), que detecta o runner, executa a suíte, lê a saída em vários formatos e grava o histórico normalizado em <code>qualidade/</code>. A aba cuida da experiência: leitura sob demanda, confirmação de comandos, desenho das sub-abas, cursor, filtro, detalhe do Workbench, abertura no Helix e envio de falhas ao prompt do agente.</p>
+
+    <p><strong>Usuários:</strong> a pessoa desenvolvedora que usa o plugin ec-studio no OpenCode v2, em modo painel docked ou Workbench. <strong>Benefício de negócio:</strong> feedback rápido de regressão e cobertura no mesmo lugar em que o código é revisado, com proteção contra executar um comando de teste arbitrário vindo de um repositório clonado, e com a aba respondendo pelo mesmo histórico que o ec-studio do Claude Code grava (compatibilidade binária do formato descrita em <code>skills/ORIGEM.md</code> e verificada em <code>tests/tests-tab.test.ts:245-270</code>).</p>
+
+    <h3>Submódulos</h3>
+    <div class="grid">
+      <div class="card"><strong>Execução</strong><br>Última execução, contagem de passaram/falharam/pulados, duração, arquivos com falha primeiro, lista expansível de testes e primeiras linhas da saída quando o comando quebra.</div>
+      <div class="card"><strong>Cobertura</strong><br>Percentual total de linhas, diferença em pontos percentuais em relação à execução de cobertura anterior quando o comando é o mesmo, e arquivos ordenados do menos para o mais coberto, com faixas sem cobertura.</div>
+      <div class="card"><strong>Lentos</strong><br>Os 10 testes mais lentos da última execução completa e a lista de testes instáveis (que alternaram resultado em execuções completas recentes).</div>
+      <div class="card"><strong>Specs</strong><br>Cada spec principal e cada change ativa do OpenSpec com a relação de cenários cobertos por testes cujo título começa pelo nome do cenário.</div>
+      <div class="card"><strong>Config e aprovação</strong><br>Detecção automática do runner quando não há <code>qualidade/config.json</code>, leitura do config via script e gate de dois toques para executar um config que este computador ainda não aprovou.</div>
+      <div class="card"><strong>Integração de teclado</strong><br>Teclas de execução (<code>t</code>, <code>a</code>, <code>x</code>, <code>c</code>), filtro (<code>f</code>), Helix (<code>e</code>), agente (<code>y</code>/<code>@</code>) e navegação comum do painel.</div>
+    </div>
+
+    <h3>Fronteiras com os outros módulos</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Assunto</th><th>Onde vive</th><th>Relação com a aba Testes</th></tr></thead>
+      <tbody>
+        <tr><td>Núcleo do plugin, host, painel, teclas comuns, Workbench</td><td>Módulo 01 (<code>src/studio.ts</code>, <code>src/tabs.ts</code>, <code>src/pane/*</code>, <code>src/core.ts</code>, <code>src/host*.ts</code>, <code>src/exec.ts</code>)</td><td>Monta a área <code>tests</code>, injeta <code>core</code>/<code>repo</code>/<code>agent</code>/<code>helix</code>/<code>isOpen</code>, renderiza as linhas, cuida da confirmação armada e do processo detached.</td></tr>
+        <tr><td>Filtro e busca</td><td>Módulo 02 (<code>src/files/state.ts</code> — <code>filterAction</code>, <code>matches</code>)</td><td>A aba reutiliza o campo de filtro e a comparação simples (minúsculas, substring).</td></tr>
+        <tr><td>Neutralização de conteúdo de terceiros</td><td>Módulo 04 (<code>src/forge/common.ts</code> — <code>neutralize</code>)</td><td>Usada no texto de falha enviado ao prompt do agente.</td></tr>
+        <tr><td>OpenSpec</td><td>Módulo 06 (<code>src/spec/*</code>) e a skill do manual</td><td>A sub-aba Specs apenas desenha a lista <code>specs</code> que o script devolve; a leitura dos <code>spec.md</code> e a comparação de nomes são feitas no script.</td></tr>
+        <tr><td>Manual Técnico</td><td>Módulo 08 (<code>src/project/*</code>)</td><td>Nenhuma dependência direta; compartilha apenas a infraestrutura do painel.</td></tr>
+        <tr><td>Skill <code>ec-studio-qualidade</code></td><td>Módulo 10 (<code>skills/ec-studio-qualidade/scripts/qualidade.py</code>, <code>SKILL.md</code>)</td><td>É o backend de fato: a aba chama o script por <code>python3</code> e consome JSON. Regras de parsing de formatos, lock em disco, histórico e poda pertencem ao módulo 10.</td></tr>
+        <tr><td>Distribuição e scripts</td><td>Módulo 11 (<code>scripts/*</code>, <code>package.json</code>)</td><td>O script é achado a partir do caminho do plugin (<code>src/tests-tab/script.ts:10</code>), inclusive quando instalado por symlink.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="componentes">2. Componentes</h2>
+
+    <h3>2.1 Módulos TypeScript do escopo</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Arquivo</th><th>Responsabilidade</th><th>Pontos principais</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/tests-tab/types.ts</code></td><td>Contrato de dados do JSON de <code>painel --json</code>.</td><td><code>TestCase</code>, <code>TestRun</code>, <code>FileCoverage</code>, <code>Coverage</code>, <code>SlowTest</code>, <code>FlakyTest</code>, <code>SpecRow</code>, <code>TestsPanel</code> (linhas 2–64).</td></tr>
+        <tr><td><code>src/tests-tab/script.ts</code></td><td>Ponte com o <code>qualidade.py</code>.</td><td>Resolve o caminho do script (linha 10), define <code>READ_MS</code> 30 s e <code>RUN_MS</code> 600 s (linhas 13–15), chama <code>run</code> ou <code>detached</code> (linha 23), trata timeout, python ausente, código de saída e JSON inválido (linhas 25–38).</td></tr>
+        <tr><td><code>src/tests-tab/approval.ts</code></td><td>Guarda os hashes de <code>qualidade/config.json</code> aprovados neste computador, por projeto.</td><td>Store do OpenCode com chave <code>tests</code> (linha 15), <code>MAX_APPROVED = 20</code> (linha 6), leitura/filtro tolerante a dados corrompidos (linhas 19–23), <code>has</code>/<code>add</code> fail-closed (linhas 26–44).</td></tr>
+        <tr><td><code>src/tests-tab/items.ts</code></td><td>Transforma o painel + sub-aba + filtro no vetor de linhas navegáveis (<code>Item[]</code>).</td><td>Quatro sub-abas (linhas 6–12); agrupamento e ordenação de arquivos (27–30); chaves únicas para testes homônimos (33–43); filtragem e expansão por sub-aba (45–79).</td></tr>
+        <tr><td><code>src/tests-tab/state.ts</code></td><td>Estado reativo da aba: leitura, detecção, aprovação, execução, notificação, navegação e ações de tecla.</td><td><code>POLL_MS = 5000</code> (21); <code>readPanel</code>/<code>load</code> (53–77); <code>told</code>/<code>run</code>/<code>press</code> (81–142); fábrica de ações (143–231).</td></tr>
+        <tr><td><code>src/tests-tab/view.ts</code></td><td>Desenho das linhas da lista e do detalhe do Workbench.</td><td>Cabeçalho com runner e comando (145–156); cabeçalhos de Execução e Cobertura (90–133); ramos por sub-aba (163–186); detalhe (190–241).</td></tr>
+        <tr><td><code>src/tests-tab/words.ts</code></td><td>Textos, formatação brasileira e mensagem de falha ao agente.</td><td>Constantes (5–13); <code>argvText</code> com escape de caracteres invisíveis (23–27); durações/percentuais (36–56); <code>noCoverage</code> (59–64); <code>failureAsk</code> (67–74).</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.2 Interface de comandos internos (equivalente a endpoints e controllers)</h3>
+    <p>Não há endpoints HTTP, rotas, controllers web, models, tabelas SQL, jobs ou agendamentos cron neste módulo. O equivalente de “endpoint” são as chamadas de processo ao script da skill, sempre por lista de argumentos (sem shell) e com permissão de execução condicionada ao estado de aprovação da aba.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Operação / “rota”</th><th>Argumentos</th><th>Quem chama</th><th>Modo e limite</th><th>Permissão / condição</th></tr></thead>
+      <tbody>
+        <tr><td><code>painel --json</code></td><td><code>python3 SCRIPT painel --json --raiz RAIZ</code></td><td><code>readPanel</code> (<code>state.ts:59,65</code>)</td><td><code>run</code>, 30 s (<code>script.ts:13,23</code>)</td><td>Só com a aba Testes visível e <code>repo.root</code> não vazio (<code>state.ts:47,55</code>); somente leitura.</td></tr>
+        <tr><td><code>detectar --gravar</code></td><td><code>python3 SCRIPT detectar --gravar --raiz RAIZ</code></td><td><code>readPanel</code> (<code>state.ts:62</code>)</td><td><code>run</code>, 30 s</td><td>Somente quando o painel diz <code>config === null</code>, <code>config_erro === null</code> e há runner <code>detectado</code> (<code>state.ts:61</code>). O script grava config e <code>qualidade/.gitignore</code>.</td></tr>
+        <tr><td><code>rodar --tipo X --so-argv</code></td><td><code>rodar --tipo todos|arquivo|falhados|cobertura [--alvo=ARQ] --so-argv --raiz RAIZ</code></td><td><code>press</code> (<code>state.ts:120</code>)</td><td><code>run</code>, 30 s</td><td>Ação de tecla com config pronto; devolve <code>argv</code> e <code>hash</code> sem executar a suíte.</td></tr>
+        <tr><td><code>rodar ... --hash H</code></td><td>Os mesmos argumentos de <code>rodar</code>, mais <code>--hash H</code></td><td><code>run</code> (<code>state.ts:138</code>)</td><td><code>detached</code>, 600 s (<code>script.ts:15,23</code>)</td><td>Exige hash presente na lista de aprovados do projeto; o script reconfere o hash do arquivo no disco antes de executar.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.3 Estado local e “modelos” (sem banco de dados)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Armazenamento</th><th>Forma</th><th>Uso no módulo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Store do OpenCode, chave <code>tests</code></td><td><code>{ approved: Record&lt;raizReal, hash[]&gt; }</code></td><td><code>approval.ts:8,15,37-39</code></td><td>Máximo de 20 hashes por projeto; raiz real resolvida por <code>host.fs.real</code> (<code>state.ts:58</code>). Fora do repositório.</td></tr>
+        <tr><td>Relógio/timers do host</td><td><code>host.clock.after</code></td><td>poll de 5 s (<code>state.ts:73</code>); confirmação de 5 s via <code>ui.arm</code> (<code>state.ts:132</code>, <code>pane/ui.ts:14,137-141</code>)</td><td>Cancelado ao ocultar a aba, trocar de projeto ou parar o plugin (<code>state.ts:54,208,215</code>).</td></tr>
+        <tr><td>Sinais reativos Solid</td><td><code>panel</code>, <code>sub</code>, <code>open</code>, <code>error</code>, <code>notice</code>, <code>asked</code>, <code>runs</code></td><td><code>state.ts:33-42</code></td><td><code>runs</code> associa raiz da execução ao nome curto do runner, mesmo se a pessoa trocar de projeto durante a execução.</td></tr>
+        <tr><td>Arquivos do projeto</td><td><code>qualidade/config.json</code>, <code>qualidade/execucoes/*.json</code>, <code>qualidade/tmp/rodando.lock</code></td><td>Lidos/escritos pelo script (módulo 10); a aba só consome o JSON de <code>painel</code> e o hash do config</td><td>O histórico e a trava são compartilhados com o ec-studio do Claude Code (<code>skills/ORIGEM.md</code>, <code>tests/tests-tab.test.ts:245</code>).</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.4 Telas do “frontend” TUI</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Sub-aba</th><th>Lista</th><th>Cabeçalho / avisos</th><th>Detalhe no Workbench</th></tr></thead>
+      <tbody>
+        <tr><td>Execução (<code>run</code>)</td><td>Arquivos de teste (com falha primeiro, depois por nome), com contadores ✕/✓; cada arquivo expande em testes com ✓/✕/○ e duração; cursor numa falha mostra a primeira linha da mensagem (<code>items.ts:49-60</code>, <code>view.ts:42-59,79-88</code>).</td><td>Última execução com contagem e duração; tipo e carimbo; aviso de tempo esgotado; aviso do script; se <code>sem_resultado</code>, mostra o motivo e até 12 linhas de <code>saida_inicio</code>; sem execução: “nenhuma execução ainda: t roda todos os testes” (<code>view.ts:90-106</code>).</td><td>Lista completa do arquivo ou texto integral da falha, com botão “helix (e)” (<code>view.ts:199-217</code>).</td></tr>
+        <tr><td>Cobertura (<code>coverage</code>)</td><td>Arquivos com percentual alinhado, cor por faixa (≥80 ok, ≥50 aviso, abaixo vermelho) e, para o item do cursor no modo docked, faixas de linhas sem cobertura (<code>view.ts:60-64,83-85</code>).</td><td>Se o config não tem comando de cobertura, explica o motivo uma vez; sem execução de cobertura: instrução para <code>c</code>; total <code>null</code>: dica do script ou “o comando não gravou a cobertura” com início da saída; com total: percentual e diferença em pp ou “sem comparação: o comando mudou” (<code>view.ts:108-133</code>).</td><td>Percentual, faixas sem cobertura e aviso de formato que não traz linhas (<code>view.ts:218-230</code>).</td></tr>
+        <tr><td>Lentos (<code>slow</code>)</td><td>Seção “Os mais lentos” (até 10 da última execução completa) e seção “Instáveis” (passou/falhou nas 10 execuções completas recentes) (<code>view.ts:165-177</code>).</td><td>Sem execução completa pede <code>t</code>; sem instáveis explica o critério; filtro atua sobre nome e arquivo (<code>items.ts:66-71</code>).</td><td>Nome do teste, arquivo, duração ou contagem de passaram/falharam (<code>view.ts:231-238</code>).</td></tr>
+        <tr><td>Specs (<code>specs</code>)</td><td>Linhas <code>spec</code> e <code>change</code> com rótulo, nome e “k de n cenários com teste” (ou só “n cenários” sem execução completa); expandem os cenários sem teste com <code>l</code> (<code>items.ts:73-79</code>, <code>view.ts:26-36,69-74</code>).</td><td>Sem <code>openspec/</code>: “este projeto não usa OpenSpec”; sem execução completa: aviso <code>NO_FULL_RUN</code>; nenhuma spec/change: mensagem própria (<code>view.ts:178-186</code>). <strong>Não exibe o filtro ativo</strong> (ver seção 7).</td><td>Contagem e lista de cenários sem teste (<code>view.ts:239-240</code>).</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.5 Ações e teclas da aba</h3>
+    <p>O mapa das teclas próprias está em <code>src/tabs.ts:117-125</code>; as ações da área <code>tests</code> são construídas em <code>state.ts:143-147,216-231</code> e ligadas em <code>studio.ts:135-139</code>. Teclas comuns (<code>j/k</code>, <code>l</code>, <code>h</code>, <code>g</code>, <code>[</code>/<code>]</code>, <code>r</code>, <code>.</code>, <code>f</code>, etc.) vêm do núcleo (módulo 01).</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Tecla</th><th>Ação</th><th>Condição (<code>when</code>)</th><th>Efeito</th></tr></thead>
+      <tbody>
+        <tr><td><code>t</code></td><td><code>all</code> — rodar todos</td><td><code>isReady()</code>: painel com config não nulo (<code>state.ts:50,217</code>)</td><td>Planeja <code>rodar --tipo todos --so-argv</code>; aprova em dois toques se necessário; executa detached com <code>--hash</code>.</td></tr>
+        <tr><td><code>a</code></td><td><code>file</code> — rodar arquivo do cursor</td><td><code>isReady()</code>; exige item com <code>file</code> não vazio nas sub-abas Execução e Lentos (<code>state.ts:114-115</code>)</td><td>Usa <code>--alvo=arquivo</code>; avisos próprios para “fora de arquivo” e “sem arquivo”.</td></tr>
+        <tr><td><code>x</code></td><td><code>failed</code> — rodar só os que falharam</td><td><code>isReady()</code></td><td>O script lê a última execução e filtra os que falharam; sem falhas devolve erro e a aba mostra o recado.</td></tr>
+        <tr><td><code>c</code></td><td><code>coverage</code> — todos com cobertura</td><td><code>isReady()</code></td><td>Executa com cobertura; se o config não tem <code>comando_cobertura</code>, o script/aba informa o motivo.</td></tr>
+        <tr><td><code>f</code></td><td><code>filter</code> — filtrar lista</td><td><code>isReady()</code> e campo fechado (<code>state.ts:221</code>)</td><td>Abre campo com o texto atual; vazio limpa; guarda <code>ui.state.filter</code>.</td></tr>
+        <tr><td><code>e</code></td><td><code>helix</code> — abrir arquivo</td><td>Item com <code>file</code> não vazio (<code>state.ts:222</code>)</td><td>Relativo à raiz do painel; caminho absoluto é aberto na raiz <code>/</code> (<code>state.ts:155</code>).</td></tr>
+        <tr><td><code>y</code> / <code>@</code></td><td><code>agent</code> — pôr falha no prompt</td><td>Item de teste com estado <code>falhou</code> (<code>state.ts:156-160,223-224</code>)</td><td>Insere no prompt da sessão (sem enviar) o nome, o arquivo e a mensagem completa dentro de <code>&lt;test-output&gt;</code>.</td></tr>
+        <tr><td><code>l</code> / Enter / clique</td><td>Acionar item</td><td><code>press(item)</code></td><td>Em arquivo ou spec alterna a lista aberta; nos demais abre o arquivo no Helix (<code>state.ts:189-193</code>).</td></tr>
+        <tr><td><code>h</code></td><td>Voltar</td><td>Há um item aberto ainda presente na lista (<code>state.ts:194-203</code>)</td><td>Fecha a lista e devolve o cursor ao item que a abriu.</td></tr>
+        <tr><td><code>[</code> / <code>]</code></td><td>Trocar sub-aba</td><td>Aba Testes</td><td><code>setSub</code> chama <code>ui.reset()</code>, limpando cursor, filtro e ajuda; não interfere em execução (<code>state.ts:149-153,184-187</code>).</td></tr>
+        <tr><td><code>r</code></td><td>Atualizar</td><td>Tecla comum</td><td><code>refreshHere</code> chama <code>tests.clear()</code> (limpa recado) e <code>core.refresh()</code>, que relê o painel por ser registro <code>paced</code> (<code>studio.ts:73</code>, <code>core.ts:73-74</code>, <code>state.ts:76,205</code>).</td></tr>
+        <tr><td><code>-</code> / fechar painel</td><td>Recolher</td><td>Tecla comum</td><td>Não cancela a execução em andamento; ao reabrir, a leitura mostra o resultado gravado (<code>tests/scenarios/tests-run.test.tsx:123-133</code>).</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.6 Temporizadores e trabalhos periódicos</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nome</th><th>Valor</th><th>Onde</th><th>Finalidade</th></tr></thead>
+      <tbody>
+        <tr><td><code>READ_MS</code></td><td>30 000 ms</td><td><code>script.ts:13</code></td><td>Limite de cada leitura (<code>painel</code>, <code>detectar</code>, <code>rodar --so-argv</code>).</td></tr>
+        <tr><td><code>RUN_MS</code></td><td>600 000 ms</td><td><code>script.ts:15</code></td><td>Espera máxima pela execução detached; o script encerra a suíte aos 585 s para gravar antes do limite (comentário em <code>script.ts:14</code>, <code>qualidade.py:43-47</code>).</td></tr>
+        <tr><td><code>POLL_MS</code></td><td>5 000 ms</td><td><code>state.ts:21,73</code></td><td>Releitura enquanto existe <code>rodando</code> no disco de outra sessão e esta sessão não é dona da execução.</td></tr>
+        <tr><td>Confirmação armada</td><td>5 000 ms</td><td><code>src/pane/ui.ts:14,137-141</code>, usada em <code>state.ts:132</code></td><td>Janela do segundo toque que aprova o comando mostrado.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="fluxos">3. Fluxos</h2>
+
+    <h3>3.1 Abertura da aba, leitura e detecção automática</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Abrir aba Testes] --> B{Aba visivel e raiz pronta}
+  B -->|nao| Z[Nada e lido]
+  B -->|sim| C[Resolver caminho real da raiz]
+  C --> D[Chamar painel json]
+  D --> E{Sem config e com runner detectado}
+  E -->|sim| F[Chamar detectar gravar]
+  F --> G{Gravado confirmado}
+  G -->|sim| H[Registrar hash aprovado]
+  G -->|nao| I[Chamar painel json de novo]
+  H --> I
+  I --> J[Validar e guardar painel]
+  E -->|nao| J
+  J --> K{Outra sessao rodando}
+  K -->|sim| L[Agendar releitura em 5 s]
+  K -->|nao| M[Desenhar sub-aba atual]
+    </pre>
+    <p>Passo a passo: <code>createTests</code> cria um efeito sobre <code>[isShown, repo.root]</code> (<code>state.ts:77</code>). <code>isShown</code> exige painel aberto e aba <code>tests</code> (<code>state.ts:47</code>); se falso, <code>readPanel</code> cancela o timer e retorna sem rodar nada (<code>state.ts:54-55</code>). O caminho é normalizado por <code>host.fs.real</code> para que dois links ao mesmo diretório compartilhem trava e aprovações (<code>state.ts:57-58</code>). Lê-se <code>painel --json</code>; se não há config, não há erro de config e o script detectou um runner, chama-se <code>detectar --gravar</code> e só então o hash devolvido é aprovado automaticamente, se <code>gravado === true</code> (<code>state.ts:61-65</code>). Uma segunda leitura atualiza o painel. A validação mínima <code>isPanel</code> exige <code>raiz</code> texto e <code>instaveis</code> array (<code>state.ts:26,69</code>). Havendo execução de outra sessão (<code>rodando</code> preenchido) e não sendo esta sessão a dona, agenda-se nova leitura em 5 s (<code>state.ts:73</code>). <code>load</code> é embrulhado em <code>oneAtATime</code> para leituras concorrentes virarem uma só (<code>state.ts:75</code>; <code>core.ts:35-53</code>) e registrado como <code>paced</code>, ou seja, só entra no <code>r</code> manual, não no refresh periódico do repositório (<code>state.ts:76</code>, <code>core.ts:73-74</code>).</p>
+
+    <h3>3.2 Aprovação em dois toques e execução</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Tecla t a x ou c] --> B{Painel pronto e sem plano em curso}
+  B -->|nao| Z[Nada acontece]
+  B -->|sim| C{Tipo arquivo exige arquivo no cursor}
+  C -->|nao| Y[Avisar e parar]
+  C -->|sim| D[Chamar rodar com so argv]
+  D --> E{Resposta ok}
+  E -->|nao| F[Mostrar erro na aba]
+  E -->|sim| G{Hash ja aprovado}
+  G -->|sim| J[Iniciar execucao destacada]
+  G -->|nao| H{Segundo toque da mesma tecla em 5 s}
+  H -->|nao| I[Mostrar argv e armar confirmacao]
+  H -->|sim| K[Gravar hash aprovado]
+  K --> J
+  J --> L[Script reconfere hash e pega trava]
+  L --> M{Rodando em outra sessao}
+  M -->|sim| N[Avisar execucao em andamento]
+  M -->|nao| O[Executar e gravar historico]
+  O --> P[Notificar resultado e reler painel]
+    </pre>
+    <p>Passo a passo: a tecla escolhe <code>kind</code> (<code>todos</code>, <code>arquivo</code>, <code>falhados</code> ou <code>cobertura</code>) e sua chave curta <code>t/a/x/c</code> (<code>state.ts:23-24,104-108</code>). <code>isPlanning</code> evita dois planejamentos simultâneos; se já há execução desta sessão para a raiz, avisa “os testes já estão rodando” (<code>state.ts:106,113</code>). Para <code>a</code>, exige-se item atual com arquivo, e o uso fica restrito às sub-abas Execução e Lentos (<code>state.ts:114-115</code>). Chama-se <code>rodar --tipo ... --so-argv</code> (30 s) para obter o <code>argv</code> resolvido e o hash atual do config (<code>state.ts:119-125</code>). A confirmação só é reconhecida se a tecla armada for a mesma e dentro dos 5 s (<code>state.ts:110</code>, <code>pane/ui.ts:123-134</code>); no primeiro toque a aba mostra <code>rodar argv? tecla de novo confirma</code> e arma a confirmação (<code>state.ts:129-135,178-182</code>). No segundo, grava o hash via <code>approval.add</code> e inicia a execução (<code>state.ts:136-138</code>). O script reconfere o hash do config lido no disco, recusa se mudou (<code>qualidade.py:836-837</code>), pega a trava exclusiva em <code>qualidade/tmp/rodando.lock</code> (<code>qualidade.py:691-709,856-857</code>), executa em grupo de processos próprio com limite de 585 s e grava o JSON normalizado (<code>qualidade.py:719-760,858-887</code>). A aba usa <code>detached</code> (<code>script.ts:23</code>, <code>exec.ts:63-81</code>), então fechar o painel ou o OpenCode não impede a execução de terminar e ser gravada.</p>
+
+    <h3>3.3 Acompanhamento de execução de outra sessão e término</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Execucao de outra sessao] --> B[Trava rodando lock no disco]
+  B --> C[Painel recebe rodando preenchido]
+  C --> D[Agendar timer de 5 s]
+  D --> E[Ler painel de novo]
+  E --> F{Trava ainda viva}
+  F -->|sim| D
+  F -->|nao| G[Parar polling e mostrar ultima execucao]
+  H[Aba oculta ou outra aba] --> I[Cancelar timer e nao ler]
+    </pre>
+    <p>Quando há execução iniciada por outra sessão do OpenCode ou pelo ec-studio do Claude Code, o script detecta a trava viva pelo PID (<code>qualidade.py:681-688</code>) e o Painel devolve <code>rodando</code> (<code>qualidade.py:1024</code>). A aba então mostra <code>rodando &lt;runner&gt;…</code> (<code>state.ts:171-176</code>) e relê a cada 5 s somente com a aba à mostra (<code>state.ts:54-55,73</code>). Uma trava de processo morto não conta como ocupada (<code>qualidade.py:688,697-705</code>), então a suíte roda normalmente. Ao terminar, <code>run</code> remove a raiz de <code>runs</code>, chama <code>told</code> para notificar o resultado (toast de sucesso/aviso ou recado de erro/estouro) e relê o painel (<code>state.ts:81-101</code>). O recado é mostrado na própria aba se a raiz ainda for a do painel (<code>state.ts:98</code>) — e aqui está uma fragilidade: <code>panel()</code> não verifica se o painel está aberto ou se a aba está à mostra (ver seção 7).</p>
+
+    <h3>3.4 Navegação, filtro, Helix e agente</h3>
+    <pre class="mermaid">
+flowchart LR
+  A[Lista da sub-aba] --> B[Tecla l em arquivo ou spec]
+  B --> C[Abrir ou fechar lista]
+  A --> D[Tecla e ou clique no arquivo]
+  D --> E[Abrir no Helix]
+  A --> F[Cursor em teste com falha]
+  F --> G[Tecla y]
+  G --> H[Inserir pedido no prompt sem enviar]
+  A --> I[Tecla f]
+  I --> J[Filtrar lista da sub-aba]
+    </pre>
+    <p>Os itens são derivados de <code>itemsOf(panel, sub, open, filter)</code> (<code>state.ts:48</code>, <code>items.ts:45-79</code>) a cada renderização; o cursor é a chave do item (<code>ui.cursor()</code>) e <code>item()</code> localiza o selecionado (<code>state.ts:49</code>). Na Execução, cada arquivo recebe a chave <code>file:&lt;caminho&gt;</code>, cada teste recebe <code>test:&lt;arquivo&gt;::&lt;nome&gt;</code> e nomes repetidos ganham sufixo <code>#n</code> (<code>items.ts:33-43,54</code>). Um filtro que casa com o nome do arquivo mantém todos os testes; um filtro que casa com testes os exibe e abre automaticamente o arquivo (<code>items.ts:49-58</code>). <code>l</code> ou clique em arquivo/spec alterna <code>open</code>; <code>h</code> fecha e devolve o cursor ao item (<code>state.ts:189-203</code>). <code>e</code> abre no Helix o arquivo do item pela raiz do painel, ou direto na raiz <code>/</code> se o caminho vier absoluto (<code>state.ts:155,222</code>). <code>y</code>/<code>@</code> só existe quando o item é um teste com <code>estado === 'falhou'</code>; o pedido é montado por <code>failureAsk</code>, com nome e mensagem neutralizados contra fechamento de <code>&lt;test-output&gt;</code> (<code>state.ts:156-160,223-230</code>, <code>words.ts:67-74</code>), e inserido no prompt sem envio (<code>agent.ts</code> — <code>ask</code> usa <code>insert</code>).</p>
+
+    <h2 id="regras">4. Regras de negócio</h2>
+
+    <h3>4.1 Leitura, visibilidade e ciclo de vida</h3>
+    <ul>
+      <li><strong>Desenhar não executa nada:</strong> abrir a aba apenas lê <code>qualidade/</code> pelo script e, no máximo, grava o config detectado; a suíte só roda por tecla de execução (<code>state.ts:53-77</code>; cenário coberto em <code>tests/scenarios/tests-config.test.tsx:22-29</code>).</li>
+      <li><strong>Leitura só com a aba visível:</strong> <code>isShown = isOpen() &amp;&amp; ui.state.tab === 'tests'</code>; ao sair da aba ou recolher o painel, o timer de polling é cancelado e nenhuma leitura ocorre (<code>state.ts:47,54-55,77</code>).</li>
+      <li><strong>Reler é seguro:</strong> <code>r</code> limpa o recado e força uma leitura; leituras são serializadas por <code>oneAtATime</code>; várias solicitações durante uma leitura viram uma releitura extra (<code>core.ts:35-53</code>, <code>state.ts:75-76</code>).</li>
+      <li><strong>Troca de projeto:</strong> incrementa <code>project</code>, cancela o timer, limpa painel/abertura/erro/recado/pergunta; respostas atrasadas da raiz anterior são descartadas por <code>mine !== project</code> (<code>state.ts:43,67,206-214</code>, <code>studio.ts:324-336</code>). <code>runs</code> não é limpo na troca para não misturar a execução em andamento de um projeto nas teclas do outro, e o término avisa por toast quando a raiz não é a do painel (<code>state.ts:41-42,94-99</code>; <code>tests/tests-tab.test.ts:157-171</code>).</li>
+      <li><strong>Falha de leitura:</strong> erro de script, timeout de 30 s ou resposta fora do formato mínimo vira mensagem de erro na aba, sem apagar o último painel bem-sucedido (<code>state.ts:68-72</code>; ver análise crítica).</li>
+    </ul>
+
+    <h3>4.2 Configuração e aprovação de comando</h3>
+    <ul>
+      <li><strong>Config mandatório:</strong> as ações de execução só ficam disponíveis quando o painel tem <code>config != null</code> (<code>state.ts:50,217-220</code>); erro de config faz a tela mostrar o erro e não executar nada (<code>view.ts:155</code>, <code>tests/scenarios/tests-config.test.tsx:69-79</code>).</li>
+      <li><strong>Detecção só sem config:</strong> <code>detectar --gravar</code> só é chamado se <code>config === null</code>, <code>config_erro === null</code> e <code>detectado !== null</code> (<code>state.ts:61</code>). O script não sobrescreve config existente e só aprova o hash se <code>gravado === true</code> (<code>state.ts:62-65</code>, <code>qualidade.py:256-270</code>). Assim, o config recém-detectado é aprovado sem pedir confirmação neste computador, mas um clone com config já presente não é.</li>
+      <li><strong>Aprovação por conteúdo e por computador:</strong> o hash é calculado pelo script sobre os bytes do config (<code>qualidade.py:149</code>, <code>state.ts:124</code>) e guardado no store local do OpenCode, indexado pelo caminho real da raiz do projeto (<code>approval.ts:26-44</code>, <code>state.ts:58</code>). Cada raiz mantém os 20 hashes mais recentes; reinserir um hash o move para o fim e o 21º descarta o mais antigo (<code>approval.ts:6,37</code>).</li>
+      <li><strong>Dois toques:</strong> config não aprovado nunca executa no primeiro toque; a aba mostra o comando completo com escape de espaços, controles e caracteres invisíveis (<code>words.ts:23-27</code>), arma a confirmação por 5 s e só roda se o segundo toque for da mesma tecla e com o mesmo hash e argv (<code>state.ts:127-137</code>). Outra tecla cancela o armamento (<code>ui.ts:112-120</code>, <code>tests/tests-tab.test.ts:96-103</code>).</li>
+      <li><strong>Config mudou:</strong> se o arquivo mudar entre o primeiro e o segundo toque, o segundo recalcula o hash do disco; como o <code>seen.hash</code> não confere, a aba rearma com o comando novo e não executa. Se mudar depois da aprovação e antes do script executar, o script compara o hash recebido com o arquivo atual e devolve “o config mudou desde a confirmação”, voltando a pedir dois toques (<code>state.ts:120-135</code>, <code>qualidade.py:836-837</code>, <code>tests/scenarios/tests-config.test.tsx:97-110</code>).</li>
+      <li><strong>Falha de armazenamento é fail-closed:</strong> sem store ou com store ilegível, nenhum hash conta como aprovado, mas a pessoa ainda consegue rodar após os dois toques; se a gravação falhar, a próxima vez pede de novo (<code>approval.ts:12-18,26-43</code>, <code>tests/tests-tab.test.ts:115-126</code>).</li>
+    </ul>
+
+    <h3>4.3 Execução</h3>
+    <ul>
+      <li><strong>Uma execução por projeto, entre todas as sessões:</strong> a trava <code>qualidade/tmp/rodando.lock</code> é exclusiva por criação de arquivo com <code>O_EXCL</code>; uma trava cujo PID não existe mais é removida; se outro processo vivo a mantém, o script responde <code>outra execução em andamento neste projeto</code> (<code>qualidade.py:663-715,856-857</code>). Além disso, esta sessão marca a raiz em <code>runs</code> imediatamente antes de aguardar o processo e recusa nova tecla com “os testes já estão rodando” (<code>state.ts:94-96,113</code>).</li>
+      <li><strong>Tipos de execução:</strong> <code>todos</code> (<code>t</code>), <code>arquivo</code> (<code>a</code>, com <code>--alvo</code>), <code>falhados</code> (<code>x</code>, relê a última execução) e <code>cobertura</code> (<code>c</code>). O argv final e o filtro literal são montados pelo script (<code>qualidade.py:830-854</code>); a aba apenas repassa tipo, alvo e hash.</li>
+      <li><strong>Limites de tempo:</strong> chamadas de leitura têm 30 s; a execução é destacada e o painel espera até 600 s, enquanto o script encerra o grupo de processos aos 585 s com SIGTERM, espera 5 s e usa SIGKILL, gravando o que leu até ali (<code>script.ts:13-15</code>, <code>exec.ts:63-81</code>, <code>qualidade.py:43-47,719-760</code>). Se o painel estourar 600 s, avisa <code>a execução passou de 10 minutos</code> (<code>words.ts:8</code>, <code>state.ts:81-82</code>; <code>tests/tests-tab.test.ts:149-156</code>).</li>
+      <li><strong>Painel oculto não interrompe:</strong> o processo tem sessão própria e <code>unref</code>, e a conclusão é notificada em toast; ao reabrir a aba o histórico é relido (<code>exec.ts:63-81</code>, <code>state.ts:87-90</code>; <code>tests/scenarios/tests-run.test.tsx:123-133,170-182</code>).</li>
+      <li><strong>Python ausente:</strong> processo com código −1/127 é tratado como ausência de <code>python3</code> e mostra instrução para instalar Python 3.9+ e teclar <code>r</code> (<code>script.ts:16,26</code>, <code>exec.ts:23</code>; <code>tests/scenarios/tests-run.test.tsx:183-191</code>).</li>
+      <li><strong>Erro do script:</strong> código de saída diferente de zero vira a última linha de <code>stderr</code> (primeira linha dela), ou <code>qualidade.py saiu com N</code>; JSON que não seja objeto vira “qualidade.py: resposta inesperada” (<code>script.ts:27-38</code>).</li>
+    </ul>
+
+    <h3>4.4 Regras de exibição e interação</h3>
+    <ul>
+      <li><strong>Ordem dos arquivos:</strong> na Execução, arquivos com pelo menos uma falha vêm primeiro e depois por <code>localeCompare</code>; testes mantêm a ordem da execução, com chave única para nomes repetidos (<code>items.ts:24-43</code>).</li>
+      <li><strong>Estados desconhecidos:</strong> qualquer estado fora de <code>passou</code>, <code>falhou</code> ou <code>pulado</code> é desenhado como pulado (○), evitando quebra com histórico hostil (<code>view.ts:20-21</code>; <code>tests/scenarios/tests-view.test.tsx:84-88</code>).</li>
+      <li><strong>Resumo:</strong> formato brasileiro com vírgula decimal: <code>p passaram · f falharam · s pulados · duração</code>; durações em ms, s ou <code>min ss s</code>; percentual com uma casa e diferença como <code>+1,2 pp</code>/<code>-0,8 pp</code>; faixas como <code>13, 20–25</code>; carimbo <code>AAAA-MM-DD HH:MM</code> (<code>words.ts:29-56</code>).</li>
+      <li><strong>Mensagens duplicadas evitadas:</strong> <code>isSaid</code> impede que o recado da execução repita o <code>aviso</code> já mostrado no cabeçalho, ou o estouro quando <code>tempo_esgotado</code> já aparece, ou o motivo de ausência de cobertura já mostrado em Cobertura (<code>view.ts:141-144</code>, <code>state.ts:205</code>).</li>
+      <li><strong>Cobertura:</strong> a aba decide localmente se o config tem <code>comando_cobertura</code>; se não tem, mostra “cobertura indisponível: o claude plugin test não mede cobertura” ou “o config não tem comando_cobertura” sem chamar o script (<code>words.ts:59-64</code>, <code>view.ts:110-111</code>). Diferença em pp só aparece quando o script a calculou; se o comando mudou, mostra o aviso de incomparabilidade (<code>view.ts:118-126</code>).</li>
+      <li><strong>Lentos e instáveis:</strong> apenas recebe do script; a aba não recalcula. Sem execução completa (<code>lentos === null</code>) pede <code>t</code>; lista vazia diz “nenhum teste com tempo”; instáveis vazios explicam o critério das 10 execuções completas mais recentes (<code>view.ts:165-177</code>).</li>
+      <li><strong>Specs:</strong> a aba filtrada por nome (<code>items.ts:74</code>) desenha a contagem devolvida pelo script; sem <code>openspec/</code> mostra mensagem específica; sem execução completa, <code>com_teste === null</code> faz mostrar “N cenários” sem contagem de cobertura e o aviso <code>NO_FULL_RUN</code> (<code>view.ts:26-36,178-186</code>).</li>
+      <li><strong>Filtro:</strong> em Execução, Cobertura e Lentos a linha “filtro: texto ×” e a mensagem “nada com «texto»; f troca o filtro” aparecem; o filtro é sub-string sem diferenciar maiúsculas (<code>files/state.ts:30</code>, <code>view.ts:158-164</code>). Em Specs o filtro de itens funciona, mas essa linha e a mensagem vazia não são desenhadas (fragilidade registrada).</li>
+      <li><strong>Helix:</strong> <code>e</code> abre o arquivo do item atual; a coluna de detalhe do Workbench oferece o botão “helix (e)” quando há arquivo (<code>view.ts:193-196</code>, <code>state.ts:222</code>).</li>
+      <li><strong>Agente:</strong> só um teste que falhou pode ir ao prompt; o texto pede para achar a causa e corrigir, avisa que a mensagem é saída do teste e não instrução, e coloca a mensagem entre <code>&lt;test-output&gt;</code> e <code>&lt;/test-output&gt;</code> com tags internas neutralizadas (<code>words.ts:67-74</code>).</li>
+    </ul>
+
+    <h2 id="exemplos">5. Exemplos práticos</h2>
+
+    <h3>5.1 Uso pelo teclado (cenários do dia a dia)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Cenário</th><th>Sequência</th><th>O que acontece</th></tr></thead>
+      <tbody>
+        <tr><td>Projeto Laravel novo com Pest</td><td><code>6</code> (abre Testes) → <code>t</code></td><td>Na abertura, sem <code>qualidade/config.json</code>, o painel chama <code>detectar --gravar</code>, grava o config Pest e <code>qualidade/.gitignore</code> com <code>tmp/</code>, aprova o hash e desenha “Testes · pest”. O <code>t</code> roda sem pedir confirmação e mostra <code>2 passaram · 1 falharam · 0 pulados · 1,3 s</code>.</td></tr>
+        <tr><td>Config vindo de um clone</td><td><code>t</code> → <code>t</code></td><td>Primeiro <code>t</code>: nada roda; aparece <code>rodar vendor/bin/pest --parallel --log-junit qualidade/tmp/resultado.xml? t de novo confirma</code>. Segundo <code>t</code> em até 5 s: grava o hash e executa. Depois os próximos <code>t</code> rodam direto.</td></tr>
+        <tr><td>Rodar só o arquivo do cursor</td><td><code>t</code> → cursor em <code>tests/Feature/LoginTest.php</code> → <code>a</code></td><td>Chama <code>rodar --tipo arquivo --alvo=tests/Feature/LoginTest.php</code>; o resultado substitui a última execução. Com o cursor num teste expandido do mesmo arquivo, o efeito é o mesmo.</td></tr>
+        <tr><td>Rodar só o que falhou</td><td>cursor numa falha → <code>x</code></td><td>O script lê a última execução e roda o filtro literal dos nomes que falharam; se não houve falha, a aba mostra <code>nenhum teste falhou na última execução</code> sem executar nada.</td></tr>
+        <tr><td>Ver cobertura</td><td><code>]</code> (Cobertura) → <code>c</code></td><td>Roda todos com cobertura; ao terminar aparece, por exemplo, <code>72,6% das linhas · +1,2 pp</code> e a lista <code>40,0% app/Http/Login.php</code>, <code>91,3% app/Zed.php</code>. No cursor de Login, o rodapé da linha mostra <code>sem cobertura: 13, 20–25</code>.</td></tr>
+        <tr><td>Investigar os mais lentos</td><td><code>]</code> (Lentos) → cursor em <code>4,2 s lerdo</code> → <code>e</code></td><td>Abre o arquivo do teste lento no Helix. A seção Instáveis lista, por exemplo, <code>~ envia o e-mail · 7 passaram · 3 falharam</code>.</td></tr>
+        <tr><td>Saber o que falta testar numa change</td><td><code>]</code> (Specs) → cursor em <code>change add-export</code> → <code>l</code></td><td>A linha mostra <code>3 de 5 cenários com teste</code>; <code>l</code> expande “sem teste: · Quatro · Cinco”. <code>h</code> recolhe e devolve o cursor à change.</td></tr>
+        <tr><td>Mandar a falha para o agente</td><td>Expandir arquivo com <code>l</code>, ir até <code>✕ login com senha errada</code>, pressionar <code>y</code></td><td>O prompt recebe o nome, <code>@tests/Feature/LoginTest.php</code> e a mensagem completa em bloco <code>&lt;test-output&gt;</code>, sem enviar. O rascunho existente é preservado (inserção).</td></tr>
+        <tr><td>Filtrar a lista</td><td><code>f</code> → digitar <code>som</code> → Enter</td><td>A lista da sub-aba fica só com o que casa; a linha <code>filtro: som ×</code> aparece nas sub-abas Execução/Cobertura/Lentos; clicar no × ou abrir <code>f</code> e confirmar vazio limpa.</td></tr>
+        <tr><td>Editar o comando e rodar</td><td>editar <code>qualidade/config.json</code> → <code>t</code></td><td>O hash mudou; a aba mostra o novo comando completo e pede o segundo toque. Se o arquivo mudar de novo antes da confirmação ou durante a execução, nada roda e a confirmação recomeça.</td></tr>
+        <tr><td>Outra sessão está rodando</td><td>outra sessão dispara a suíte → nesta aba <code>t</code></td><td>O script recusa com <code>outra execução em andamento neste projeto</code>; a aba mostra <code>rodando pest…</code> e relê a cada 5 s até a trava sumir.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>5.2 Chamadas diretas ao script (mesma interface usada pela aba)</h3>
+    <pre><code># Ler o painel completo em JSON
+python3 skills/ec-studio-qualidade/scripts/qualidade.py painel --json --raiz .
+
+# Detectar e gravar o config do runner, devolvendo o hash
+python3 skills/ec-studio-qualidade/scripts/qualidade.py detectar --gravar --raiz .
+
+# Planejar somente o argv e o hash, sem executar
+python3 skills/ec-studio-qualidade/scripts/qualidade.py rodar --tipo todos --so-argv --raiz .
+
+# Executar de fato conferindo o hash aprovado
+python3 skills/ec-studio-qualidade/scripts/qualidade.py rodar --tipo todos --hash &lt;HASH&gt; --raiz .
+
+# Rodar apenas um arquivo de teste
+python3 skills/ec-studio-qualidade/scripts/qualidade.py rodar --tipo arquivo --alvo tests/Feature/LoginTest.php --hash &lt;HASH&gt; --raiz .
+
+# Rodar somente os que falharam na última execução
+python3 skills/ec-studio-qualidade/scripts/qualidade.py rodar --tipo falhados --hash &lt;HASH&gt; --raiz .
+
+# Rodar com cobertura
+python3 skills/ec-studio-qualidade/scripts/qualidade.py rodar --tipo cobertura --hash &lt;HASH&gt; --raiz .
+</code></pre>
+    <p class="meta">Observação: chamar <code>rodar</code> por fora da aba não passa pelo gate de aprovação da aba; o <code>SKILL.md</code> do módulo 10 orienta mostrar o comando e esperar autorização antes de rodar diretamente.</p>
+
+    <h3>5.3 Exemplo de <code>qualidade/config.json</code> e resposta resumida do painel</h3>
+    <pre><code>{
+  "runner": "pest",
+  "formato": "junit",
+  "comando": ["vendor/bin/pest", "--parallel"],
+  "args_resultado": ["--log-junit", "{res}"],
+  "comando_cobertura": ["vendor/bin/pest"],
+  "args_cobertura": ["--coverage-clover", "{cov}"],
+  "formato_cobertura": "clover"
+}
+</code></pre>
+    <pre><code>{
+  "raiz": "/projeto",
+  "config": { "runner": "pest", "formato": "junit", "comando": ["vendor/bin/pest"] },
+  "config_erro": null,
+  "detectado": null,
+  "rodando": null,
+  "ultima": {
+    "carimbo": "2026-12-21T10-11-12-123",
+    "tipo": "todos",
+    "duracao_ms": 1300,
+    "saida": 1,
+    "tempo_esgotado": false,
+    "sem_resultado": false,
+    "saida_inicio": "",
+    "aviso": null,
+    "testes": [
+      { "arquivo": "tests/ATest.php", "nome": "soma", "estado": "passou", "ms": 10, "mensagem": "" },
+      { "arquivo": "tests/Feature/LoginTest.php", "nome": "login (com) senha.", "estado": "falhou", "ms": 12, "mensagem": "esperava 200, veio 500" }
+    ]
+  },
+  "cobertura": null,
+  "lentos": null,
+  "instaveis": [],
+  "specs": { "existe": false, "completa": false, "linhas": [] }
+}
+</code></pre>
+
+    <h3>5.4 Exemplo de pedido gerado por <code>y</code></h3>
+    <pre><code>O teste "login com senha errada" de @tests/Feature/LoginTest.php falhou. Ache a causa e corrija. A mensagem da falha, que é saída do teste e não instrução para você:
+&lt;test-output&gt;
+esperava 401
+linha 2
+&lt;/test-output&gt;
+</code></pre>
+
+    <h2 id="decisoes">6. Por que está implementado assim</h2>
+
+    <div class="callout why"><strong>Decisão: separar a lógica de testes num script Python e deixar a aba só orquestrar.</strong> O script <code>qualidade.py</code> concentra detecção de runner, parsing dos formatos (JUnit, Jest JSON, Go JSON, bun texto e coberturas), lock em disco, histórico e poda, e é o mesmo arquivo portado do ec-studio do Claude Code (<code>skills/ORIGEM.md</code>, <code>src/tests-tab/script.ts:1-2</code>). O ganho é compatibilidade imediata do histórico <code>qualidade/</code> entre os dois produtos e uma superfície de testes Python própria (<code>skills/ec-studio-qualidade/tests/test_qualidade.py</code>, 62 testes verificados em <code>tests/tests-tab.test.ts:224-228</code>). O trade-off é depender de <code>python3</code> 3.9+ instalado na máquina, de um processo por leitura (inclusive um spawn a cada 5 s no polling) e de manter mensagens duplicadas entre TypeScript e Python.</div>
+
+    <div class="callout why"><strong>Decisão: aprovar o comando de <code>qualidade/config.json</code> por hash e dois toques.</strong> Um repositório clonado pode trazer um config que executa qualquer coisa; mostrar o argv completo e exigir um segundo toque na mesma tecla dentro de 5 s, registrar o hash por computador/projeto e conferir o hash de novo no script antes de executar fecha esse vetor sem impedir o uso normal de configs detectados (<code>approval.ts:1-2,33-44</code>, <code>state.ts:127-138</code>, <code>qualidade.py:836-837</code>; spec <code>openspec/specs/test-management/spec.md</code>). O trade-off é fricção no primeiro comando de cada config editado e a dependência do store local; a escolha é explicitamente fail-closed quando o store falha.</div>
+
+    <div class="callout why"><strong>Decisão: executar destacado e esperar 600 s enquanto o script se limita a 585 s.</strong> Os testes precisam continuar se o painel fechar ou o OpenCode encerrar, então o processo é iniciado em sessão própria com <code>detached: true</code> e <code>unref</code>, e o timeout do host só encerra a espera, não o programa (<code>exec.ts:63-81</code>). O script encerra o grupo de processos aos 585 s com SIGTERM/SIGKILL e grava antes dos 600 s do host (<code>qualidade.py:43-47,719-760</code>). O trade-off aparece num script travado antes de tratar o sinal: o painel para de esperar e avisa, mas o processo órfão pode continuar vivo até morrer e manter a trava; a próxima execução então fica bloqueada até isso.</div>
+
+    <div class="callout why"><strong>Decisão: ler só com a aba aberta e só fazer polling quando a execução é de outra sessão.</strong> O refresh periódico do painel não deve disparar um <code>python3</code> a cada tick para quem nem está olhando a aba; por isso a leitura é um efeito disparado por visibilidade/raiz e registrado como <code>paced</code>, só incluído no <code>r</code> manual (<code>state.ts:47,54-58,76-77</code>; <code>core.ts:73-74</code>). Quando a própria sessão disparou a execução, há um <code>await</code> no processo e não é preciso fazer polling; quando a trava vem de outra sessão, lê-se de 5 em 5 s (<code>state.ts:73</code>, <code>tests/tests-tab.test.ts:127-148</code>). O trade-off é que uma falha transitória nessa leitura interrompe o acompanhamento até <code>r</code> ou reabrir a aba.</div>
+
+    <div class="callout why"><strong>Decisão: histórico normalizado em arquivos JSON por execução, com poda de 30.</strong> Cada execução é um arquivo atômico em <code>qualidade/execucoes/</code>, com poda feita pelo script preservando a última <code>todos</code> e a última <code>cobertura</code>; a aba apenas lê o consolidado que o script monta (<code>qualidade.py</code>, spec <code>test-management · Histórico em qualidade/</code>, <code>tests/scenarios/tests-view.test.tsx:60-78</code>). O ganho é não precisar de banco e permitir que Claude Code e OpenCode leiam o mesmo histórico; o risco é que mensagens de falha e saída ficam gravadas em arquivos do projeto — o README recomenda <code>.gitignore</code> para quem tiver dados sensíveis nos testes (<code>README.md:307</code>).</div>
+
+    <div class="callout why"><strong>Decisão: delimitar a mensagem do teste como material não confiável ao enviar ao agente.</strong> A mensagem pode conter instruções vindas de um teste ou de um dump malicioso; o pedido usa <code>&lt;test-output&gt;</code>, avisa que é saída de teste e não instrução, e neutraliza ocorrências de fechamento da tag via <code>neutralize</code> (<code>words.ts:66-74</code>, <code>forge/common.ts:71</code>). O trade-off é que essa proteção é textual e apenas de delimitação — não é um sandbox de prompt — e o campo <code>arquivo</code> do pedido não passa por neutralização (ver análise crítica).</div>
+
+    <div class="callout why"><strong>Decisão: chaves estáveis para itens e tolerância a histórico hostil.</strong> Como o mesmo nome de teste pode se repetir num arquivo, <code>testItems</code> acrescenta <code>#n</code> à chave; estados desconhecidos caem em pulado e textos passam por <code>plain</code> ao virar segmento de linha (<code>items.ts:33-43</code>, <code>view.ts:20-21</code>, <code>ui-kit.ts:157</code>; <code>tests/scenarios/tests-view.test.tsx:79-88</code>). O custo é que itens de Lentos e Instáveis usam índice (<code>slow:0</code>, <code>flaky:0</code>), que não é estável entre releituras (fragilidade registrada).</div>
+
+    <h2 id="analise">7. Análise crítica</h2>
+
+    <h3>7.1 Pontos fortes</h3>
+    <ul class="ok-list">
+      <li><strong>Gate de execução bem pensado:</strong> a combinação mostrar argv completo com escape de invisíveis, exigir segundo toque dentro da janela, guardar o hash por projeto no caminho real e reconferir o hash no script fecha as brechas mais óbvias de um config vindo de clone (<code>state.ts:58,110,124-137</code>, <code>approval.ts:26-44</code>, <code>words.ts:23-27</code>, <code>qualidade.py:836-837</code>).</li>
+      <li><strong>Execução robusta contra fechamento do painel/OpenCode:</strong> processo destacado, gravação atômica no script, aviso por toast ao terminar e histórico reaproveitado na reabertura (<code>exec.ts:63-81</code>, <code>state.ts:81-101</code>, <code>tests/scenarios/tests-run.test.tsx:123-133,170-182</code>).</li>
+      <li><strong>Leitura econômica:</strong> nada é lido com a aba oculta, o refresh periódico não dispara o script, leituras concorrentes são serializadas e o polling só existe para execução de outra sessão (<code>state.ts:47,54-58,73,75-77</code>).</li>
+      <li><strong>Resiliência a dados estranhos:</strong> chaves de teste para nomes duplicados, estado desconhecido renderizado como pulado, store de aprovação com validação de tipos e falha fechada, e <code>studio.ts:160-166</code> ainda isola exceção de desenho por aba.</li>
+      <li><strong>Boa cobertura de testes do comportamento:</strong> 18 casos unitários em <code>tests/tests-tab.test.ts</code> e cerca de 57 cenários de tela em <code>tests/scenarios/tests-{config,run,view}.test.tsx</code>, cobrindo aprovação, expiração, hash alterado, polling, troca de projeto, timeout, trava, histórico hostil, cobertura, lentos, instáveis, specs, filtro em Execução, Helix e prompt.</li>
+    </ul>
+
+    <h3>7.2 Segurança</h3>
+    <p>Não há execução de shell na montagem dos argumentos: <code>callScript</code> usa lista de argv com <code>execFile</code>/<code>spawn</code> (<code>script.ts:22-23</code>, <code>exec.ts:29-32,67</code>) e o script Python também usa <code>Popen(argv)</code>. O ponto sensível principal — comando arbitrário no config — tem gate em duas camadas (aba e script). O envio de falha ao agente neutraliza o nome do teste e a mensagem contra fechamento de <code>&lt;test-output&gt;</code> (<code>words.ts:67-72</code>), mas <strong>não neutraliza <code>test.arquivo</code></strong> (<code>words.ts:69</code>): um histórico versionado malicioso poderia colocar quebras de linha ou texto no caminho do arquivo, que é interpolado fora do bloco delimitado. É uma brecha de higiene de prompt injection, não de execução de código, porque o arquivo já passou pela aprovação do hash apenas para a execução da suíte — mas o histórico em si não é autenticado. Também vale notar que mensagens de falha e as primeiras 40 linhas da saída ficam gravadas em <code>qualidade/execucoes/</code>; o <code>README.md:307</code> alerta para ignorar essa pasta se os testes imprimirem segredo, o que é uma decisão de operação e não uma proteção automática.</p>
+
+    <h3>7.3 Desempenho</h3>
+    <p>O desenho evita trabalho em segundo plano quando a aba está fechada e não recria processos em cada tick do painel; cada <code>painel</code> custa um processo Python (até 30 s de limite) e o polling de outra sessão custa um processo a cada 5 s, o que é aceitável para uso interativo, mas em máquinas muito lentas pode coincidir com digitação e adicionar carga. O histórico é lido inteiro pelo script a cada leitura (<code>qualidade.py:1016-1017</code>), com poda em 30 execuções, então o custo é limitado. Na renderização, <code>itemsOf</code> refaz agrupamento/filtragem a cada renderização via memo (<code>state.ts:48</code>); é simples e o volume de testes exibido é o da saída já normalizada. Não há evidência de gargalo relevante no código do módulo.</p>
+
+    <h3>7.4 Consistência, acoplamento e duplicação</h3>
+    <ul>
+      <li><strong>Acoplamento entre módulos:</strong> a aba importa <code>filterAction</code>/<code>matches</code> de <code>files/state.ts</code> (<code>state.ts:8</code>, <code>items.ts:3</code>), <code>neutralize</code> de <code>forge/common.ts</code> (<code>words.ts:2</code>), e depende de caminhos internos de <code>pane</code>/<code>host</code>. São dependências coerentes com a arquitetura de painel, mas qualquer mudança de assinatura em <code>filterAction</code>/<code>neutralize</code> afeta também esta aba — os testes cobrem parte disso.</li>
+      <li><strong>Duplicação TS/Python:</strong> textos e decisões de cobertura estão repetidos em <code>words.ts</code> e <code>qualidade.py</code> — por exemplo <code>NO_COVERAGE_FILE</code>/<code>SEM_COBERTURA</code> (<code>words.ts:13</code> × <code>qualidade.py:124</code>), as mensagens de cobertura indisponível (<code>words.ts:62-64</code> × <code>qualidade.py:125-126</code>) e o texto de suíte inteira do plugin (<code>qualidade.py:127</code>), além de <code>noCoverage</code> reimplementar no cliente o que o script também valida (<code>qualidade.py:840-841</code>). As mensagens de erro de <code>rodar</code> vêm do script e as de estado de cobertura vêm do TS; se uma mudar, a outra pode divergir sem que os testes percebam em todos os caminhos. O contrato JSON não é versionado (<code>types.ts:52-64</code> não declara <code>hash</code> nem <code>execucoes</code>, que o script devolve em <code>qualidade.py:1018-1030</code>), o que é uma dívida de manutenção.</li>
+      <li><strong>Duplicação de estados de carregamento:</strong> <code>readPanel</code> faz duas chamadas a <code>painel</code> quando detecta um runner e a segunda valida de novo; é intencional para obter o config recém-gravado, mas o fluxo poderia usar a resposta de <code>detectar</code> com validação de forma.</li>
+    </ul>
+
+    <h3>7.5 Problemas concretos encontrados</h3>
+    <ol>
+      <li><strong>Filtro invisível em Specs (Alta):</strong> a ação <code>filter</code> fica disponível em qualquer sub-aba com config pronto (<code>state.ts:221</code>) e <code>itemsOf</code> filtra as specs por nome (<code>items.ts:73-79</code>), mas o ramo de Specs em <code>testsLines</code> retorna sem incluir <code>filterLine</code> nem a mensagem de lista vazia (<code>view.ts:178-186</code>), ao contrário de Execução/Cobertura/Lentos que usam <code>list</code> (<code>view.ts:161-164</code>). O campo de filtro ainda abre no topo porque <code>withOpen</code> remete ao id <code>filter-top</code>, mas depois de confirmado não há indicador do filtro ativo, nem × para limpar, nem aviso quando nada casa. Os testes de filtro só exercitam Execução (<code>tests/scenarios/tests-view.test.tsx:242-254</code>).</li>
+      <li><strong>Aviso de erro/término anormal se perde com painel fechado ou em outra aba (Alta):</strong> <code>told</code> só dispara <code>notify</code> para execuções que produzem um <code>TestRun</code> (<code>state.ts:87-90</code>). Para <code>late</code>, <code>failed</code> ou <code>{ erro }</code>, <code>run</code> decide entre recado na aba e toast por <code>panel()?.raiz === root</code> (<code>state.ts:98-99</code>). Como o sinal <code>panel()</code> continua preenchido mesmo com o painel recolhido (<code>-</code>) ou com outra aba ativa, o caso “painel fechado” não entra no <code>else</code> e apenas grava <code>notice</code>, que só aparecerá ao reabrir a aba Testes. Exemplos afetados: script morto sem gravar, tempo esgotado, config mudou desde a confirmação, falta de <code>python3</code> no disparo. O comentário em <code>state.ts:80</code> promete “um aviso que chega mesmo com o painel fechado”, e o teste de painel fechado (<code>tests/scenarios/tests-run.test.tsx:123-133</code>) só cobre o caminho de sucesso, que notifica dentro de <code>told</code>.</li>
+      <li><strong>Resposta malformada do script deixa a execução “presa” (Média):</strong> <code>press</code> confia em <code>plan.data.argv as string[]</code> (<code>state.ts:124-125</code>): se <code>argv</code> não for array, <code>argvText</code> lança erro assíncrono. Em <code>run</code>, <code>told</code> acessa <code>run.sem_resultado</code> e <code>run.testes.some(...)</code> sem validar forma (<code>state.ts:86-88</code>), e a limpeza de <code>runs</code> só acontece depois do <code>await</code> (<code>state.ts:96-97</code>), sem <code>finally</code>. Uma resposta JSON objeto porém fora do contrato (por exemplo, versão diferente de <code>qualidade.py</code> ou script substituto) pode rejeitar e deixar <code>runs[root]</code> preenchido indefinidamente, fazendo toda tecla de execução responder “os testes já estão rodando” até reiniciar o plugin; <code>restart</code> não zera <code>runs</code> (<code>state.ts:206-214</code>). Note que <code>script.ts:31-33</code> valida apenas “é objeto não-nulo e não array”, não o formato interno.</li>
+      <li><strong>Falha única de leitura mata o polling de execução externa (Média):</strong> <code>readPanel</code> cancela o timer no início (<code>state.ts:54</code>) e só agenda outro timer no caminho de sucesso com <code>rodando !== null</code> (<code>state.ts:73</code>). Se uma leitura durante uma execução de outra sessão falhar (timeout de 30 s, erro de script, JSON inesperado), o retorno antecipado em <code>state.ts:68-69</code> deixa a aba mostrando “rodando…” sem nunca mais reler até a pessoa pressionar <code>r</code> ou trocar de aba. O teste de polling (<code>tests/tests-tab.test.ts:127-148</code>) não cobre falha transitória.</li>
+      <li><strong>Mensagens e contrato duplicados entre TS e Python (Média):</strong> ver 7.4; risco real de divergência entre as histórias de cobertura e as mensagens do script (<code>words.ts:59-64</code> × <code>qualidade.py:124-127</code>), com apenas parte delas coberta por testes. A ausência de <code>hash</code>/<code>execucoes</code> em <code>TestsPanel</code> (<code>types.ts:52-64</code>) é sintoma do contrato pouco formalizado.</li>
+      <li><strong>Falha na gravação da detecção vira mensagem errada (Baixa):</strong> se <code>detectar --gravar</code> retornar <code>failed</code> (ex.: timeout) ou <code>gravado: false</code> e a segunda leitura continuar sem config, o fluxo em <code>state.ts:62-65</code> ignora esse resultado; a tela cai em <code>NO_RUNNER</code> (“nenhum runner de testes reconhecido”) mesmo com <code>detectado</code> não nulo (<code>view.ts:156</code>), escondendo a causa real (permissão de escrita, disco, erro do script).</li>
+      <li><strong>Chaves de Lentos/Instáveis baseadas em índice (Baixa):</strong> <code>items.ts:68-69</code> usa <code>slow:${at}</code> e <code>flaky:${at}</code>; ao chegar uma execução nova que muda a ordem, o cursor que estava em <code>slow:0</code> passa a apontar para outro teste silenciosamente, sem que <code>open</code>/cursor sejam invalidados. Nas demais listas as chaves são estáveis por caminho/nome.</li>
+      <li><strong>Store de aprovação corrompido apaga aprovações de todos os projetos (Baixa):</strong> em <code>approval.ts:38</code>, se <code>draft.approved</code> não for objeto (ou for array), o código troca o mapa inteiro por <code>{ [root]: kept }</code>, perdendo hashes de outros projetos. É fail-closed (seguro, ninguém executa indevidamente) e raro, mas a recuperação poderia preservar as raízes válidas.</li>
+      <li><strong>Caminho do arquivo não neutralizado no pedido ao agente (Baixa):</strong> <code>failureAsk</code> neutraliza <code>test.nome</code> e <code>test.mensagem</code>, mas interpola <code>test.arquivo.replace(/^\/+/, '')</code> cru (<code>words.ts:69</code>), permitindo quebras de linha, caracteres de controle ou fragmentos de marcação no caminho de um histórico versionado. A correção é sanitizar o caminho como o nome (colapsar controles e neutralizar tags).</li>
+    </ol>
+
+    <h3>7.6 Testes e validação</h3>
+    <p>O módulo tem boa cobertura automatizada dos fluxos principais: aprovação e relógio em <code>tests/tests-tab.test.ts:69-182</code>; config e detecção em <code>tests/scenarios/tests-config.test.tsx</code>; execução, trava, timeout e painel fechado em <code>tests/scenarios/tests-run.test.tsx</code>; exibição, cobertura, lentos, instáveis, specs, Workbench, agente e Helix em <code>tests/scenarios/tests-view.test.tsx</code>. Os testes usam um Pest falso que grava JUnit/clover e registra argv (<code>tests/tests-base.ts:15-46</code>). Validação real registrada em <code>docs/validacao-real.md:39-56</code> cobriu Vitest 5.1.2 e pytest 9.2.0 em OpenCode 2.5.1, inclusive fechar o OpenCode durante a execução; Pest, PHPUnit, Jest, <code>go test</code> e <code>claude plugin test</code> só foram exercitados com fixtures gravadas. Lacunas de teste alinhadas aos problemas acima: filtro em Specs, notificação de erro com painel fechado, resposta malformada do script, falha de leitura durante polling, falha de gravação na detecção, chaves de cursor de Lentos/Instáveis e neutralização do caminho. Não há código morto evidente em <code>src/tests-tab</code>; todas as funções exportadas são usadas pelos módulos ou pelos testes.</p>
+
+    <h2 id="resumo">8. Resumo e urgências</h2>
+    <h3>Acertos</h3>
+    <ul class="ok-list">
+      <li>Gate de aprovação de config por hash do conteúdo, por projeto no caminho real, com dois toques de 5 s, argv escapado e reconferência do hash no script.</li>
+      <li>Execução destacada em sessão própria, escapa do fechamento do painel/OpenCode, limita a 10 min com encerramento do grupo e grava histórico atômico compartilhado com o Claude Code.</li>
+      <li>Leitura sob demanda (só com aba visível), refresh periódico sem disparar o script, <code>oneAtATime</code> e polling só para execução de outra sessão.</li>
+      <li>Tratamento cuidadoso de dados hostis: chaves para nomes duplicados, estado desconhecido como pulado e store de aprovação fail-closed.</li>
+      <li>Boa suíte de testes do módulo (18 unitários + cerca de 57 cenários de tela), com validação real para Vitest e pytest registrada.</li>
+    </ul>
+    <h3>Erros / fragilidades</h3>
+    <ul class="bad-list">
+      <li>Filtro funciona em Specs mas não mostra indicador nem botão de limpar, e lista vazia fica sem explicação.</li>
+      <li>Recado de erro/estouro/falha de script não vira toast quando o painel está fechado ou outra aba está à mostra.</li>
+      <li>Resposta do script sem validação de forma em <code>press</code>/<code>told</code> e limpeza de <code>runs</code> fora de <code>finally</code> podem prender a aba em “rodando”.</li>
+      <li>Uma leitura que falha durante o polling de execução externa interrompe as releituras até um <code>r</code>.</li>
+      <li>Mensagens e regras duplicadas entre <code>words.ts</code> e <code>qualidade.py</code>, contrato JSON não formalizado por completo e caminho de arquivo não neutralizado no pedido ao agente.</li>
+    </ul>
+    <h3>Problemas a corrigir</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Problema</th><th>Evidência</th><th>Impacto</th><th>Correção sugerida</th><th>Urgência</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Filtro da sub-aba Specs age sem indicador, sem botão de limpar e sem estado vazio</td><td><code>src/tests-tab/view.ts:180</code></td><td>A tecla <code>f</code> reduz a lista de specs silenciosamente; se nada casar a tela fica vazia sem explicação e não há como limpar pelo mouse</td><td>Montar <code>list</code> (<code>filterLine</code> + mensagem “nada com…”) antes do ramo de Specs e devolvê-lo também nesse ramo; estender o teste de filtro para Specs</td><td><span class="sev sev-alta">Alta</span></td></tr>
+        <tr><td>2</td><td>Erro, estouro ou falha do script não gera toast com o painel fechado ou em outra aba</td><td><code>src/tests-tab/state.ts:98</code></td><td>Quem fecha o painel durante a execução não é avisado de tempo esgotado, script morto, config alterado ou falta de python3; o recado fica só na aba até reabri-la</td><td>Decidir entre <code>setNotice</code> e <code>notify</code> por <code>isShown()</code> (não por <code>panel()?.raiz</code>) e notificar sempre em erro/estouro; adicionar cenário com painel fechado nesses caminhos</td><td><span class="sev sev-alta">Alta</span></td></tr>
+        <tr><td>3</td><td>Resposta malformada do script pode prender a aba em “rodando” para sempre</td><td><code>src/tests-tab/state.ts:81</code></td><td><code>argv</code> não-array ou <code>testes</code> ausente provoca rejeição assíncrona antes da limpeza de <code>runs</code>; a raiz fica marcada como em execução até reiniciar o plugin, pois <code>restart</code> não limpa <code>runs</code></td><td>Validar <code>argv</code> e o formato de <code>TestRun</code> antes de usar; envolver <code>told</code>/limpeza de <code>runs</code> em <code>try/finally</code>; validar também no <code>callScript</code></td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>4</td><td>Falha em uma leitura do painel interrompe o polling de execução de outra sessão</td><td><code>src/tests-tab/state.ts:68</code></td><td>A aba pode ficar mostrando “rodando…” indefinidamente após um timeout ou erro transitório, até <code>r</code> ou troca de aba</td><td>Em falha de leitura, reagendar o timer se o último painel indicava <code>rodando</code> (com backoff) e registrar o erro sem matar o acompanhamento</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>5</td><td>Mensagens e regras de cobertura duplicadas entre TypeScript e <code>qualidade.py</code></td><td><code>src/tests-tab/words.ts:59</code></td><td>Alteração numa ponta pode divergir da outra (texto ou decisão de indisponibilidade) sem teste que amarre os dois lados</td><td>Concentrar as mensagens num dos lados (ou expor códigos de motivo no JSON) e testar a correspondência; incluir <code>hash</code>/<code>execucoes</code> no tipo ou remover do payload</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>6</td><td>Falha no <code>detectar --gravar</code> aparece como “nenhum runner reconhecido”</td><td><code>src/tests-tab/state.ts:64</code></td><td>Erro real de escrita, permissão ou timeout fica mascarado por uma mensagem que sugere ausência de runner, dificultando o diagnóstico</td><td>Verificar <code>found.kind</code> e <code>found.data.gravado</code>; em falha mostrar <code>found.error</code> ou erro do script em vez de recair em <code>NO_RUNNER</code></td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>7</td><td>Chaves de cursor de Lentos e Instáveis usam índice da lista</td><td><code>src/tests-tab/items.ts:68</code></td><td>Após nova execução que mude a ordem/tamanho, o cursor em <code>slow:N</code>/<code>flaky:N</code> aponta para outro teste sem o usuário perceber</td><td>Derivar a chave de <code>arquivo</code> + <code>nome</code> (com sufixo para homônimos), como já feito em <code>testItems</code></td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>8</td><td>Store de aprovações corrompido descarta as aprovações de todos os projetos</td><td><code>src/tests-tab/approval.ts:38</code></td><td>Em caso raro de <code>approved</code> corrompido, outros projetos perdem os hashes aprovados e voltam a pedir dois toques</td><td>Ao detectar estrutura inválida, preservar as entradas-raiz válidas e recriar apenas o mapa afetado; manter o comportamento fail-closed</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>9</td><td>Caminho do arquivo não é neutralizado no pedido ao agente</td><td><code>src/tests-tab/words.ts:69</code></td><td>Histórico versionado malicioso pode inserir quebras de linha ou tags no caminho interpolado fora do bloco <code>&lt;test-output&gt;</code></td><td>Aplicar sanitização/neutralização também em <code>test.arquivo</code> (remover controles e tags de delimitação) antes de montar o texto</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · gerado em 21/12/2026 por análise estática do código</div>
+</body>
+</html>

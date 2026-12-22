@@ -1,0 +1,83 @@
+<p>O ec-studio é um plugin único e bem servido de fronteiras: contrato de host isolado, estado reativo separado de views puras, comandos externos via argv sem shell e boa cobertura de cenários em testes. As fragilidades se concentram em três frentes: trabalho periódico que roda sem olhar a visibilidade da aba, estado sessão-local perdido em restart e a skill <code>ec-studio-qualidade</code>, onde uma limpeza de saída pode sair do diretório do projeto.</p>
+
+<h3 id="acertos-gerais">Acertos gerais</h3>
+<ul class="ok-list">
+  <li>Contrato de host bem isolado (<code>src/host.ts</code>, <code>src/host-opencode.ts</code>) e simulação completa do OpenCode nos testes, com repositórios git reais nas suítes de Git e forges.</li>
+  <li>Estado em SolidJS separado de funções puras e views em <code>Line[]</code>, permitindo que teclado e clique usem as mesmas ações e que os cenários de tela sejam testados sem terminal.</li>
+  <li>Texto de terceiros tratado como dado: limpeza de caracteres de controle, delimitação de blocos (<code>issue-data</code>, <code>alert-data</code>) e agentes somente leitura negando o resto por padrão.</li>
+  <li>Escritas atômicas (arquivo temporário e <code>rename</code>), comandos com <code>--literal-pathspecs</code> e <code>--</code>, duas confirmações para ações destrutivas e revalidação de lista/hash antes de apagar.</li>
+  <li>Nenhum token próprio: integrações com GitHub, GitLab, Gitea e Forgejo pelos CLIs e logins já existentes, com falha, indisponibilidade e falta de login separadas.</li>
+  <li>Histórico e formatos compartilhados com o ec-studio do Claude Code (<code>manual_tecnico/</code>, <code>qualidade/</code>, id de problema FNV-1a), com testes de paridade.</li>
+  <li>Instalação e atualização idempotentes, que nunca sobrescrevem arquivo real, e publicação que confere tipos, docs e testes antes de escrever e retoma a mesma versão após falha de envio.</li>
+</ul>
+
+<h3 id="erros-gerais">Erros sistêmicos</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Padrão</th><th>Onde aparece</th><th>Consequência</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Polling e releitura periódica ignoram visibilidade ou fazem trabalho caro sem checar mudança</td>
+      <td>01, 02, 03, 06, 08</td>
+      <td>Processos e I/O contínuos com o painel fechado ou outra aba à mostra, e estado que envelhece sem aviso.</td>
+    </tr>
+    <tr>
+      <td>Limpeza de texto de terceiros incompleta ou inconsistente entre módulos</td>
+      <td>01, 02, 04, 07, 09</td>
+      <td>Caracteres bidirecionais e ANSI chegam à TUI ou ao prompt; alguns campos escapam de <code>plain</code>/<code>neutralize</code>.</td>
+    </tr>
+    <tr>
+      <td>Estado efêmero só em memória ou chaveado de forma frágil</td>
+      <td>05, 06, 07</td>
+      <td>Pendências e falhas parciais se perdem em restart/troca de projeto; caches crescem sem limite ou colidem por nome.</td>
+    </tr>
+    <tr>
+      <td>Regras e lógica duplicadas entre camadas ou linguagens, com divergências já visíveis</td>
+      <td>02, 05, 06, 07, 09, 10, 11</td>
+      <td>Classificação git, definição de agentes, mensagens de cobertura, URLs de remoto e regras de manual divergem com o tempo.</td>
+    </tr>
+    <tr>
+      <td>Erros de leitura, de CLI ou de script capturados e apresentados como vazio, truncamento ou sucesso</td>
+      <td>01, 02, 04, 06, 09, 11</td>
+      <td>Falha silenciosa (status do OpenSpec, diff só no stage, saída humana lida por grep) induz a decisão errada.</td>
+    </tr>
+    <tr>
+      <td>Resposta de script/JSON consumida sem validar a forma completa</td>
+      <td>08, 09, 10</td>
+      <td>JSON parcial, contagem divergente ou resposta malformada estoura o desenho ou prende a aba em execução.</td>
+    </tr>
+    <tr>
+      <td>Operação destrutiva ou limpeza fora do fluxo esperado sem contenção de caminho</td>
+      <td>03, 10</td>
+      <td>Stash apaga <code>MERGE_HEAD</code> durante operação parada; limpeza segue symlink e pode apagar arquivos fora do projeto.</td>
+    </tr>
+    <tr>
+      <td>Dependência de utilitário ou plataforma externa sem fallback nem verificação</td>
+      <td>01, 08, 11</td>
+      <td><code>xdg-open</code>, <code>timeout</code> GNU e comandos Linux falham em silêncio ou viram pendência genérica.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3 id="imediato">Ação imediata (1 crítico distinto)</h3>
+<ol>
+  <li><span class="sev sev-critica">Crítica</span> <code>limpar_saidas</code> segue symlink no topo de <code>qualidade/tmp</code> e apaga arquivos fora do projeto (10) — <code>skills/ec-studio-qualidade/scripts/qualidade.py:814-828</code>. Corrigir com resolução de caminho real e recusa de qualquer alvo fora do diretório temporário do projeto.</li>
+</ol>
+
+<h3 id="plano">Plano por urgência</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Urgência</th><th>Itens</th><th>Foco</th><th>Prazo sugerido</th></tr></thead>
+  <tbody>
+    <tr><td><span class="sev sev-critica">Crítica</span></td><td>1</td><td>Conter <code>limpar_saidas</code> ao diretório do projeto e cobrir com symlink em teste.</td><td>Antes de qualquer release com a skill <code>ec-studio-qualidade</code>.</td></tr>
+    <tr><td><span class="sev sev-alta">Alta</span></td><td>9</td><td>Comportamento errado do usuário: Esc no Workbench, diff só no stage, unstage sem commits, stash durante merge, filtro das Specs sem estado vazio, toast perdido, idioma de arquivos não ASCII, execução da skill sem aprovação e resumo com MODULO errado.</td><td>Próximo ciclo curto (1–2 semanas).</td></tr>
+    <tr><td><span class="sev sev-media">Média</span></td><td>42</td><td>Polling e desempenho, falhas engolidas, estado não persistido, duplicação TS/Python/Markdown e validação de respostas.</td><td>Também neste ciclo, em paralelo às Altas, priorizando 01, 03 e 06.</td></tr>
+    <tr><td><span class="sev sev-baixa">Baixa</span></td><td>58</td><td>Higiene: bordas de parser, comandos Linux-only, mensagens, testes de regressão e documentação divergente.</td><td>Backlog contínuo, aproveitando módulo já aberto.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout why">
+  <strong>Recomendação estrutural:</strong> A causa raiz dominante não é um bug isolado, e sim a falta de duas utilidades compartilhadas. A primeira é uma <strong>limpeza/containment de caminho</strong> (realpath + verificação de prefixo) reutilizada por <code>qualidade.py</code> e <code>manual.py</code>, fechando de vez a crítica e a escrita de manifestos. A segunda é um <strong>timer de aba visível</strong> no núcleo, que hoje cada módulo reimplementa com condições diferentes — centralizá-lo resolve a maior parte dos problemas de polling nos módulos 01, 02, 03, 06 e 08 e evita que a diferenciação de visibilidade volte a divergir.
+</div>

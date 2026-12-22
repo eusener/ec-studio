@@ -51,7 +51,7 @@ export const createStudio = (host: Host, screen: Screen) => {
   const specs = createSpecs(core, repo, agent, helix, win.isOpen)
   const detect = createDetect(host)
   const project = createProject(core, agent, win.isOpen)
-  const issues = createIssues(core, repo, specs, project, agent, detect, win.isOpen)
+  const issues = createIssues(core, repo, specs, project, agent, helix, detect, win.isOpen)
   const ci = createCi(core, repo, agent, detect, win.isOpen)
   const security = createSecurity(core, repo, specs, agent, detect, win.isOpen)
   const git = createGitTab(core, repo, agent, helix, specs.goals, GIT_SUBS.map(make => make({ ci, security, repo })))

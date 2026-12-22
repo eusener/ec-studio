@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Núcleo do plugin, host e painel — Manual Técnico</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="../assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>Módulo 01</small></div>
+  <nav><a href="../index.html">← Índice</a><a href="../index.html#consolidado">Consolidado</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Nesta página</h4>
+    <ol>
+      <li><a href="#visao-geral">1. Visão geral</a></li>
+      <li><a href="#componentes">2. Componentes</a></li>
+      <li><a href="#fluxos">3. Fluxos</a></li>
+      <li><a href="#regras">4. Regras de negócio</a></li>
+      <li><a href="#exemplos">5. Exemplos práticos</a></li>
+      <li><a href="#decisoes">6. Por que está assim</a></li>
+      <li><a href="#analise">7. Análise crítica</a></li>
+      <li><a href="#resumo">8. Resumo e urgências</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <h1>Núcleo do plugin, host e painel</h1>
+    <p class="lead">Transforma o ec-studio num painel de trabalho nativo do OpenCode v2, ao lado da conversa, com teclado modal no estilo vim, Workbench em tela cheia, resumo na sidebar, tema adaptado ao OpenCode ou ao Omarchy e uma camada única de acesso ao ambiente. É também a parte servidor do plugin, que registra comando, agentes somente leitura e a extensão das skills <code>openspec-*</code>.</p>
+    <p class="meta">Escopo: <code>index.ts</code>, <code>tui.tsx</code>, <code>src/index.ts</code>, <code>src/tui.tsx</code>, <code>src/activity.ts</code>, <code>src/agent.ts</code>, <code>src/core.ts</code>, <code>src/exec.ts</code>, <code>src/extensions.ts</code>, <code>src/helix.ts</code>, <code>src/host-opencode.ts</code>, <code>src/host.ts</code>, <code>src/icons.ts</code>, <code>src/omarchy.ts</code>, <code>src/paths.ts</code>, <code>src/prefs.ts</code>, <code>src/repo.ts</code>, <code>src/studio.ts</code>, <code>src/tabs.ts</code>, <code>src/types.ts</code>, <code>src/ui-kit.ts</code>, <code>src/pane/*</code></p>
+
+    <h2 id="visao-geral">1. Visão geral</h2>
+    <p>O ec-studio é um plugin do OpenCode v2 com duas metades: um plugin de <strong>servidor</strong> (<code>src/index.ts</code>), que amplia o fluxo OpenSpec e registra a atividade do agente; e um plugin de <strong>TUI</strong> (<code>src/tui.tsx</code>), que desenha o painel e cuida do teclado. Este módulo é tudo o que existe entre a API do OpenCode e as áreas especializadas (Arquivos, Diffs, Git, Specs, Projeto, Testes).</p>
+    <p>O problema de negócio resolvido é a <strong>falta de espaço e de estrutura</strong> no painel antigo: em vez de uma sidebar estreita com janelas modais, a versão 2.0 ganhou um painel lateral nativo, um Workbench de duas colunas e campos de texto dentro do próprio painel. Para permitir que as áreas fossem portadas e testadas sem abrir o OpenCode, todo acesso ao ambiente (processos, arquivos, relógio, prompt, armazenamento, diálogos) passa por um contrato <code>Host</code>, cumprido em produção por <code>host-opencode.ts</code> e simulado nos testes por <code>tests/host-fake.ts</code> e <code>tests/harness.tsx</code>.</p>
+
+    <h3 id="submodulos">1.1 Submódulos e fronteiras</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Submódulo</th><th>Arquivos</th><th>Responsabilidade</th><th>Fronteira com os outros módulos</th></tr></thead>
+      <tbody>
+        <tr><td>Contrato e execução</td><td><code>src/host.ts</code>, <code>src/exec.ts</code>, <code>src/host-opencode.ts</code>, <code>src/activity.ts</code>, <code>src/paths.ts</code></td><td>Interface <code>Host</code>/<code>System</code>; processos, arquivos atômicos, relógio, prompt, toast, store; pasta passageira por sessão.</td><td>Os módulos 02 a 09 consomem <code>Host</code>/<code>Core</code> e não falam com a API do OpenCode diretamente.</td></tr>
+        <tr><td>Montagem e estado</td><td><code>src/studio.ts</code>, <code>src/core.ts</code>, <code>src/pane/ui.ts</code>, <code>src/pane/window.ts</code>, <code>src/prefs.ts</code>, <code>src/tabs.ts</code>, <code>src/types.ts</code></td><td>Composição das áreas, ciclo de atualização, confirmação em dois toques, campos e menus, modo/foco, preferências e mapa de teclas.</td><td>As áreas (02 a 09) fornecem linhas e ações; este módulo não conhece regras de Git, OpenSpec, Issues ou Testes.</td></tr>
+        <tr><td>Renderização</td><td><code>src/pane/studio.tsx</code>, <code>src/pane/summary.tsx</code>, <code>src/pane/draw.tsx</code>, <code>src/pane/lines.ts</code>, <code>src/pane/help.ts</code>, <code>src/ui-kit.ts</code>, <code>src/icons.ts</code></td><td>Modelo de linhas/células, desenho no OpenTUI, cabeçalho, abas, rodapé, ajuda, resumo da sidebar, cores com contraste e largura de texto.</td><td>O módulo 02 define <code>filesLines</code>/<code>diffLines</code>; este módulo só renderiza as <code>Line[]</code> que recebe.</td></tr>
+        <tr><td>Integrações</td><td><code>src/agent.ts</code>, <code>src/helix.ts</code>, <code>src/omarchy.ts</code>, <code>src/extensions.ts</code>, <code>src/index.ts</code>, <code>src/tui.tsx</code>, <code>src/repo.ts</code></td><td>Pedidos ao agente, abertura no Helix, tema do Omarchy, extensão das skills, agentes <code>ec-studio-goldfish</code> e <code>ec-studio-security</code>, registro do plugin e leitura-base do repositório.</td><td>O módulo 10 é dono do conteúdo dos arquivos <code>skills/*</code> e <code>agents/*</code>; aqui estão o hook que estende skills e os textos programáticos dos agentes. O módulo 11 cobre <code>scripts/*</code> e a distribuição.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Os usuários finais são pessoas desenvolvedoras que usam o OpenCode pela TUI. Os usuários indiretos são os agentes: recebem pedidos montados por <code>agent.ts</code>, leem skills já estendidas pelo hook do servidor e são restringidos por listas de permissão somente leitura. Mantenedores e testes usam o mesmo <code>Host</code> simulado.</p>
+
+    <h3 id="arquitetura">1.2 Visão de arquitetura</h3>
+    <pre class="mermaid">
+flowchart LR
+  OC[OpenCode TUI] --> TUI[src tui.tsx]
+  TUI --> HOSTOP[host-opencode.ts]
+  TUI --> WIN[pane window.ts]
+  TUI --> STUDIO[studio.ts]
+  STUDIO --> CORE[core.ts]
+  STUDIO --> AREAS[Áreas 02 a 09]
+  STUDIO --> PANE[pane studio summary draw]
+  CORE --> HOST[Host]
+  HOST --> EXEC[nodeSystem exec.ts]
+  HOST --> STORE[storage prefs]
+  PANE --> KIT[ui-kit.ts cores e texto]
+  SRV[src index.ts servidor] --> EXT[extensions.ts]
+  SRV --> ACT[activity.ts]
+    </pre>
+    <p>O desenho separa três camadas: o <em>adaptador</em> (<code>host-opencode.ts</code>) é o único que conhece a API do OpenCode; o <em>núcleo de estado</em> (<code>studio.ts</code>, <code>core.ts</code>, <code>pane/*</code>) é Solid reativo e independente de OpenTUI; e as <em>áreas</em> devolvem uma lista de linhas com chaves e ações. O plugin de servidor é independente do de TUI e roda no processo de extensão do OpenCode.</p>
+
+    <h2 id="componentes">2. Componentes</h2>
+    <h3 id="entradas">2.1 Pontos de entrada do plugin</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Entrada</th><th>Tipo</th><th>Arquivo</th><th>Função</th></tr></thead>
+      <tbody>
+        <tr><td><code>index.ts</code></td><td>Reexport do plugin de servidor</td><td><code>index.ts:1</code></td><td>Exporta o default de <code>src/index.ts</code> para o campo <code>./src/index.ts</code> declarado em <code>package.json</code>.</td></tr>
+        <tr><td><code>tui.tsx</code></td><td>Reexport do plugin de TUI</td><td><code>tui.tsx:1</code></td><td>Exporta o default de <code>src/tui.tsx</code> para o campo <code>./tui</code>.</td></tr>
+        <tr><td><code>Plugin.define</code> servidor</td><td>Plugin de servidor</td><td><code>src/index.ts:14-82</code></td><td>Registra <code>/ec-projeto</code>, agentes, extensão de skills, hooks de ferramenta e limpeza de sessões.</td></tr>
+        <tr><td><code>Plugin.define</code> TUI</td><td>Plugin de TUI</td><td><code>src/tui.tsx:19-135</code></td><td>Monta <code>createHost</code>, <code>createScreen</code>, <code>createStudio</code>, slots, rota e camadas de teclado.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="comandos">2.2 Comandos, atalhos e camadas de teclado</h3>
+    <p>Não há rotas HTTP nem controllers; o equivalente são comandos do OpenCode, camadas de <code>keymap</code> e comandos de paleta.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Comando / atalho</th><th>Gatilho</th><th>Camada / modo</th><th>Efeito</th><th>Arquivo</th></tr></thead>
+      <tbody>
+        <tr><td><code>ec-studio.enter</code></td><td><code>&lt;leader&gt;j</code> ou opção <code>enterKey</code></td><td><code>global</code>, prioridade 10, sempre</td><td>Abre o painel e dá foco a ele; sem painel nativo ou fora de sessão abre a rota em tela cheia.</td><td><code>src/tui.tsx:98</code>, <code>src/host-opencode.ts:16-20</code></td></tr>
+        <tr><td><code>ec-studio.toggle</code></td><td>slash <code>/ec-studio</code></td><td><code>global</code>, prioridade 10</td><td>Abre ou fecha o painel (<code>win.toggle</code>).</td><td><code>src/tui.tsx:99</code></td></tr>
+        <tr><td><code>ec-studio.workbench</code></td><td><code>/ec-workbench</code>, <code>/ec-wb</code></td><td><code>global</code>, prioridade 10</td><td>Abre ou fecha o Workbench em tela cheia (<code>win.toggleWorkbench</code>).</td><td><code>src/tui.tsx:100-102</code></td></tr>
+        <tr><td><code>ec-studio.project</code></td><td>paleta de comandos</td><td><code>global</code>, prioridade 10</td><td>Gera o resumo do projeto e o envia ao prompt.</td><td><code>src/tui.tsx:104</code></td></tr>
+        <tr><td><code>ec-studio.key.*</code></td><td>todas as teclas de <code>ALL_KEYS</code></td><td><code>global</code>, prioridade 100, <code>enabled: mode() === 'code'</code></td><td>Tecla solta vai para <code>studio.press(key)</code> somente com o painel focado e fora de INSERT.</td><td><code>src/tui.tsx:107-112</code>, <code>src/tabs.ts:182-188</code></td></tr>
+        <tr><td><code>ec-studio.field.leave</code></td><td><code>escape</code></td><td><code>global</code>, prioridade 100, <code>enabled: mode() === 'insert'</code></td><td>Pausa a edição e devolve o foco ao prompt, mantendo o rascunho no campo.</td><td><code>src/tui.tsx:113-128</code></td></tr>
+        <tr><td><code>ec-projeto</code> (servidor)</td><td><code>/ec-projeto</code></td><td>comando de sessão</td><td>Resume o projeto atual no chat, respeitando <code>delivery</code>.</td><td><code>src/index.ts:19-25</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="slots">2.3 Slots, rota e “páginas” da interface</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Slot / rota</th><th>Onde aparece</th><th>Renderiza</th><th>Arquivo</th></tr></thead>
+      <tbody>
+        <tr><td><code>session.panel</code> (append)</td><td>Painel lateral nativo ao lado da conversa</td><td><code>Panel</code> quando <code>input.name === 'ec-studio'</code>; senão <code>Foreign</code> marca que outro painel ocupa o lugar.</td><td><code>src/tui.tsx:73-80</code></td></tr>
+        <tr><td><code>sidebar.content</code> (append)</td><td>Sidebar quando o painel está recolhido</td><td><code>Summary</code>: até uma linha por área, com branch, CI, segurança, mudanças, conflitos, change, revisão e aviso de issues.</td><td><code>src/tui.tsx:81</code>, <code>src/pane/summary.tsx:23-66</code></td></tr>
+        <tr><td><code>session.composer.top</code> (prepend)</td><td>Linha acima do prompt</td><td><code>NoticeLine</code> (issues prontas para fechar) e <code>CollapsedLine</code> (<code>── ec-studio [+] atalho abre</code>).</td><td><code>src/tui.tsx:82</code>, <code>src/pane/summary.tsx:68-93</code></td></tr>
+        <tr><td><code>prompt.footer.status</code> (append)</td><td>Rodapé do prompt</td><td><code>Status</code>: modo <code>CODE</code>/<code>INSERT</code>, contagem de changes, change em execução e perguntas abertas.</td><td><code>src/tui.tsx:83</code>, <code>src/pane/summary.tsx:96-116</code></td></tr>
+        <tr><td>Rota <code>ec-studio</code></td><td>Fora de sessão ou tela cheia por rota</td><td><code>Page</code> usando <code>useTerminalDimensions()</code> e <code>StudioView</code>.</td><td><code>src/tui.tsx:61-66,84</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="servicos">2.4 Serviços e objetos internos</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Serviço / fábrica</th><th>Responsabilidade</th><th>Depende de</th><th>Arquivo</th></tr></thead>
+      <tbody>
+        <tr><td><code>nodeSystem</code></td><td>Implementação Node de <code>System</code>: <code>run</code>, <code>spawn</code>, <code>detached</code>, <code>fs</code> atômico, <code>clock</code>, <code>env</code>.</td><td><code>node:child_process</code>, <code>node:fs/promises</code></td><td><code>src/exec.ts:83-127</code></td></tr>
+        <tr><td><code>createHost</code> / <code>createScreen</code></td><td>Cumprem <code>Host</code> e <code>Screen</code> com a API real do OpenCode; <code>createHost</code> também expõe <code>prompt.fill</code> e <code>generateText</code>.</td><td><code>context</code> do plugin TUI</td><td><code>src/host-opencode.ts:49-113</code>, <code>115-145</code></td></tr>
+        <tr><td><code>createPrefs</code></td><td>Preferências no <code>storage</code> do plugin: última aba, sessões recolhidas (máx. 200) e avisos já mostrados.</td><td><code>Host.store</code></td><td><code>src/prefs.ts:11-30</code></td></tr>
+        <tr><td><code>createWindow</code></td><td>Onde o painel está (doca, tela cheia, rota), quem tem o foco, modos derivados, abertura automática, recolhimento e arquivo <code>ec-studio.mode</code>.</td><td><code>Host</code>, <code>Screen</code>, <code>Ui</code>, <code>Prefs</code></td><td><code>src/pane/window.ts:48-167</code></td></tr>
+        <tr><td><code>createUi</code></td><td>Estado de tela: aba, sub-aba, cursor, filtro, ajuda, trabalho em andamento, armação de dois toques, campo aberto, menu aberto, rascunhos e rolagem.</td><td><code>Host.clock</code></td><td><code>src/pane/ui.ts:51-205</code></td></tr>
+        <tr><td><code>createCore</code></td><td>Relê o estado em rodadas serializadas (<code>oneAtATime</code>), com ordem <code>first</code>, <code>loaders</code> e <code>paced</code>; <code>busy</code>, <code>notify</code>, <code>fail</code>.</td><td><code>Host</code>, <code>Ui</code>, <code>wide</code></td><td><code>src/core.ts:39-118</code></td></tr>
+        <tr><td><code>createAgent</code></td><td>Leva pedidos ao prompt (<code>ask</code>, <code>replace</code>, <code>block</code>, <code>send</code>) com fallback de janela de cópia.</td><td><code>Core</code>, <code>toPrompt</code></td><td><code>src/agent.ts:51-87</code></td></tr>
+        <tr><td><code>createHelix</code></td><td>Abre arquivo no Helix, num pane do herdr em zoom ou pelo terminal padrão; evita abrir o mesmo arquivo duas vezes.</td><td><code>Core</code></td><td><code>src/helix.ts:11-74</code></td></tr>
+        <tr><td><code>createStudio</code></td><td>Composição raiz: instancia todas as áreas, faz a ligação entre elas, calcula larguras/alturas e despacha teclas, cliques e dicas do rodapé.</td><td>todos os módulos de área</td><td><code>src/studio.ts:42-355</code></td></tr>
+        <tr><td><code>readRepoState</code> / <code>readPreview</code></td><td>Leitura-base do repositório em comandos git paralelos e leitura de prévia de arquivo com limites de 1 MiB e 1000 entradas.</td><td><code>System</code></td><td><code>src/repo.ts:41-150</code></td></tr>
+        <tr><td><code>omarchyReader</code></td><td>Lê <code>cli.json</code> e o tema atual do Omarchy a cada 2 s quando há tela visível; devolve a paleta só no tema <code>system</code>.</td><td><code>System</code></td><td><code>src/omarchy.ts:59-79</code></td></tr>
+        <tr><td><code>extendSkill</code></td><td>Acrescenta instruções do ec-studio a quatro skills <code>openspec-*</code>, uma única vez, trocando a extensão antiga <code>ec-spec</code> quando presente.</td><td>—</td><td><code>src/extensions.ts:66-71</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="estado">2.5 Estado, “modelos” e arquivos</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nome</th><th>Forma</th><th>Onde vive</th><th>Quem grava / lê</th></tr></thead>
+      <tbody>
+        <tr><td><code>Saved</code> (prefs)</td><td><code>{ tab: Tab, collapsed: string[], told: string[] }</code></td><td><code>storage</code> do plugin, chave <code>prefs</code></td><td>Gravado por <code>prefs.ts</code>; lido na inicialização por <code>studio.ts:43-44</code>.</td></tr>
+        <tr><td>Arquivo de modo</td><td>JSON <code>{ "mode": "normal|code|insert", "at": &lt;ms&gt; }</code></td><td><code>$XDG_RUNTIME_DIR/opencode-ec-studio/&lt;sessão&gt;/ec-studio.mode</code>, ou <code>/tmp</code> sem a variável</td><td>Escrito pelo efeito de <code>window.ts:68-72</code>; outros plugins podem ler.</td></tr>
+        <tr><td>Atividade do agente</td><td><code>{ change, what, at }</code> (tipo <code>Activity</code>)</td><td><code>.../&lt;sessão&gt;/activity.json</code></td><td>Gravado por <code>src/index.ts:64-71</code>; lido pela aba Specs e pela sub-aba Issues.</td></tr>
+        <tr><td>Diretórios de sessão</td><td>pastas por sessão, com nome sanitizado por <code>[^\w-]</code> → <code>_</code></td><td><code>runtimeDir</code> (<code>src/activity.ts:8-12</code>)</td><td>Criados por <code>fs.write</code> (mkdir recursivo); varridos e limpos após 7 dias por <code>cleanSessions</code>.</td></tr>
+        <tr><td>Preferências do OpenCode</td><td><code>theme.name</code>, <code>plugins[].options</code></td><td><code>$XDG_CONFIG_HOME/opencode/cli.json</code></td><td>Somente leitura em <code>usesSystemTheme</code> (<code>src/omarchy.ts:46-56</code>) e <code>context.options</code>.</td></tr>
+        <tr><td>Tema do Omarchy</td><td><code>theme.generation</code> e <code>theme/colors.toml</code></td><td><code>$XDG_STATE_HOME/omarchy/current</code>, ou <code>~/.local/state/omarchy/current</code></td><td>Somente leitura em <code>omarchyReader</code>.</td></tr>
+        <tr><td>Estado em memória</td><td><code>createStore</code> (<code>tab</code>, <code>specSub</code>, <code>cursor</code>, <code>filter</code>, <code>help</code>, <code>busy</code>, <code>armed</code>, <code>armedBy</code>, <code>editing</code>) e sinais de <code>field</code>, <code>menu</code>, <code>top</code>, <code>detailTop</code>, <code>panel</code>, <code>isTaken</code>, <code>seen</code>, <code>omarchy</code>.</td><td>processo do OpenCode</td><td><code>createUi</code>, <code>createWindow</code>, <code>tui.tsx</code>.</td></tr>
+        <tr><td>Tipos do domínio-base</td><td><code>Tab</code>, <code>SpecSubTab</code>, <code>Change</code>, <code>Worktree</code>, <code>Entry</code>, <code>Operation</code>, <code>MergeMode</code>, <code>StashEntry</code>, <code>CommitEntry</code>, <code>TagEntry</code>, <code>CleanupEntry</code>, <code>Repo</code>, <code>Activity</code>, <code>Overview</code> etc.</td><td><code>src/types.ts</code></td><td>Compartilhados com os módulos 02 a 09.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Não há banco de dados, ORM, filas ou jobs de servidor. O “modelo” persistente é mínimo: preferências no armazenamento do próprio plugin e arquivos JSON passageiros em runtime.</p>
+
+    <h3 id="hooks">2.6 Hooks e registros no OpenCode (o equivalente a endpoints)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Registro</th><th>Método / gancho</th><th>Alvo</th><th>Permissão / observação</th><th>Arquivo</th></tr></thead>
+      <tbody>
+        <tr><td>Comando de sessão</td><td><code>ctx.command.transform</code> → <code>editor.add</code></td><td><code>ec-projeto</code></td><td>Executa para a pessoa da sessão; envia texto ao chat.</td><td><code>src/index.ts:19-25</code></td></tr>
+        <tr><td>Agente revisor</td><td><code>ctx.agent.transform</code> → <code>editor.update('ec-studio-goldfish')</code></td><td><code>mode: 'subagent'</code>, <code>system</code> e <code>description</code> definidos no plugin</td><td><code>permissions: deny *; allow read *</code> (somente leitura).</td><td><code>src/index.ts:27-34</code></td></tr>
+        <tr><td>Agente de segurança</td><td><code>ctx.agent.transform</code> → <code>editor.update('ec-studio-security')</code></td><td><code>mode: 'subagent'</code></td><td><code>deny *; allow read, glob, grep</code> (<code>SECURITY_TOOLS</code>).</td><td><code>src/index.ts:35-41</code>, <code>src/security/agent.ts</code> (módulo 05)</td></tr>
+        <tr><td>Transformação de skills</td><td><code>ctx.skill.transform</code></td><td>skills cujo id termina em <code>openspec-propose</code>, <code>openspec-apply-change</code>, <code>openspec-update-change</code> ou <code>openspec-archive-change</code></td><td>Reaplicada no evento <code>plugin.updated</code>; <code>extendSkill</code> é idempotente.</td><td><code>src/index.ts:46-61</code>, <code>src/extensions.ts:56-71</code></td></tr>
+        <tr><td>Antes da ferramenta</td><td><code>ctx.tool.hook('execute.before', note)</code></td><td>calls de ferramenta do agente</td><td>Grava <code>activity.json</code> quando <code>changeOfCall</code> reconhece uma change.</td><td><code>src/index.ts:64-68</code></td></tr>
+        <tr><td>Depois da ferramenta</td><td><code>ctx.tool.hook('execute.after', ...)</code></td><td>idem + ferramenta <code>skill</code></td><td>Regrava a atividade e estende o conteúdo da skill lida, em string ou blocos de texto.</td><td><code>src/index.ts:69-80</code></td></tr>
+        <tr><td>Assinatura de eventos</td><td><code>ctx.event.subscribe()</code></td><td><code>plugin.updated</code></td><td>Descarta a transformação antiga e registra de novo as skills do disco.</td><td><code>src/index.ts:55-61</code></td></tr>
+        <tr><td>Slots e rota</td><td><code>ctx.ui.slot</code> e <code>ctx.ui.router.register</code></td><td>ver 2.3</td><td>Os <em>cleanups</em> são devolvidos no fim de <code>setup</code> e chamados no descarregamento do plugin.</td><td><code>src/tui.tsx:72-86,130-134</code></td></tr>
+        <tr><td>Camadas de teclado</td><td><code>ctx.keymap.layer</code></td><td>global, prioridades 10 e 100</td><td>Camada de CODE lê o foco na hora da tecla; camada de INSERT só captura <code>escape</code>.</td><td><code>src/tui.tsx:94-128</code></td></tr>
+        <tr><td>Eventos de fim de turno</td><td><code>ctx.data.on</code></td><td><code>session.execution.succeeded</code>, <code>failed</code>, <code>interrupted</code></td><td>Chamam <code>studio.turnEnded()</code>.</td><td><code>src/tui.tsx:85</code>, <code>src/studio.ts:75</code></td></tr>
+        <tr><td>Prompt do OpenCode</td><td>Escrita/leitura indireta no campo da sessão</td><td><code>prompt.read</code>, <code>prompt.fill</code>, <code>prompt.submit</code></td><td><code>fill</code> usa <code>insertText</code>/<code>setText</code> do nó encontrado no renderer; falha vira janela de cópia.</td><td><code>src/host-opencode.ts:71-98</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="agendamentos">2.7 Agendamentos e timers</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Intervalo</th><th>Disparo</th><th>O que faz</th><th>Arquivo</th></tr></thead>
+      <tbody>
+        <tr><td>6 000 ms</td><td><code>host.clock.every</code></td><td><code>core.tick()</code> (relê loaders sem os <em>paced</em>) e <code>project.tick()</code> (resumo do projeto após <code>OVERVIEW_MS</code>).</td><td><code>src/studio.ts:337-340</code>, <code>src/repo.ts:11</code></td></tr>
+        <tr><td>2 000 ms</td><td><code>host.clock.every</code>, só com <code>seen() &gt; 0</code></td><td><code>omarchyReader</code> confere <code>cli.json</code> e <code>theme.generation</code> para adotar nova paleta.</td><td><code>src/tui.tsx:17,36-45</code>, <code>src/omarchy.ts:59-79</code></td></tr>
+        <tr><td>120 ms</td><td><code>host.clock.after</code></td><td>Tempo de acomodação para a abertura automática após trocar de sessão.</td><td><code>src/pane/window.ts:45,126-135</code></td></tr>
+        <tr><td>5 000 ms</td><td><code>host.clock.after</code></td><td>Expira a confirmação de dois toques (<code>CONFIRM_MS</code>).</td><td><code>src/pane/ui.ts:14,129-131,137-141</code></td></tr>
+        <tr><td>1 500 ms</td><td><code>host.clock.every</code></td><td>No herdr, pergunta se o pane do Helix ainda existe e fecha o estado quando some.</td><td><code>src/helix.ts:7,66-72</code></td></tr>
+        <tr><td>100 ms (0 ms)</td><td><code>host.clock.after(0, ...)</code></td><td>Espera curta para o prompt reaparecer ao voltar da tela cheia antes de escrever nele.</td><td><code>src/pane/window.ts:151-156</code></td></tr>
+        <tr><td>7 dias</td><td>execução única no <code>setup</code> do servidor</td><td><code>cleanSessions</code> apaga pastas de sessão cujo arquivo e pasta mais recentes passaram de <code>KEEP_MS</code>.</td><td><code>src/index.ts:81</code>, <code>src/activity.ts:5,15-33</code></td></tr>
+        <tr><td>Timers das áreas</td><td>Specs 8 s, Issues 60 s, CI 30 s/2 min, Testes, Projeto</td><td>Pertencem aos módulos 04, 06, 07, 08 e 09; <code>studio.stop()</code> chama <code>specs.stop</code>, <code>issues.stop</code>, <code>ci.stop</code> e <code>tests.stop</code>.</td><td><code>src/studio.ts:347-353</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="fluxos">3. Fluxos</h2>
+    <h3 id="fluxo-abertura">3.1 Abertura automática e primeira montagem</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Entrou numa sessão] --> B{Sem painel nativo e largura maior ou igual a 144}
+  B -->|não| X[Não abre sozinho]
+  B -->|sim| C{Outro painel ou terminal embutido ocupando}
+  C -->|sim| X
+  C -->|não| D{Sessão marcada como recolhida}
+  D -->|sim| X
+  D -->|não| E[Aguarda 120 ms]
+  E --> F[open panel sem tomar foco]
+  F --> G[Slot session.panel monta Panel]
+  G --> H[StudioView desenha e grava ec-studio.mode]
+    </pre>
+    <ol>
+      <li>Ao entrar numa sessão, o efeito de <code>window.ts:126-135</code> agenda uma verificação para 120 ms depois. Antes de abrir, reconfere a sessão atual, se já existe painel ou rota, se a pessoa recolheu o painel naquela sessão, se a largura atinge <code>AUTO_OPEN</code> (144), se outro painel está ocupando o slot (<code>isTaken</code>) e se há terminal embutido na árvore do renderer.</li>
+      <li>Se tudo permite, chama <code>open('panel', false)</code>: abre a doca sem dar foco. Em seguida chama <code>screen.focusPrompt()</code>, porque o OpenCode dá foco ao painel recém-aberto e o teclado precisa continuar no prompt (modo NORMAL).</li>
+      <li>O slot <code>session.panel</code> monta <code>Panel</code>; <code>win.mounted</code> guarda o <code>PanelInput</code> (largura, apresentação, foco, callbacks). Se o painel foi aberto por <code>&lt;leader&gt;j</code> com <code>takesFocus</code>, <code>input.focus()</code> é chamado uma vez.</li>
+      <li><code>StudioView</code> desenha cabeçalho, abas, sub-abas, linha de trabalho em andamento, lista, detalhe (em Workbench) e rodapé. O efeito de <code>window.ts:68-72</code> grava o modo atual no arquivo da sessão, serializando as gravações para a última mudança prevalecer.</li>
+    </ol>
+
+    <h3 id="fluxo-modos">3.2 Modos, foco e campos</h3>
+    <pre class="mermaid">
+flowchart LR
+  N[NORMAL teclado do prompt] -->|leader j| C[CODE teclado do painel]
+  C -->|esc| N
+  C -->|tecla de campo| I[INSERT campo aberto]
+  I -->|Enter confirma| C
+  I -->|esc pausa e foco ao prompt| P[Campo fica aberto com rascunho]
+  P --> N
+  C -->|perde foco| N
+  I -->|perde foco| N
+  C -->|ponto| W[Workbench tela cheia]
+  W -->|ponto ou q ou esc| C
+    </pre>
+    <ol>
+      <li>O modo não é um sinal separado: sai de <code>focused()</code> e de <code>ui.state.editing</code> (<code>window.ts:53-56</code>). Em rota de plugin o painel é sempre focado; na doca, <code>focused</code> vem do <code>PanelInput.focused</code> entregue pelo OpenCode.</li>
+      <li>Perder o foco dispara o efeito de <code>window.ts:59-65</code>: desarma qualquer confirmação pendente e pausa o campo (o rascunho continua nos <code>drafts</code>).</li>
+      <li>Em CODE, as teclas passam por <code>studio.press</code>: primeiro as teclas comuns (<code>j</code>, <code>k</code>, <code>l</code>, <code>h</code>, <code>g</code>, <code>[</code>, <code>]</code>, <code>PgDn</code>, <code>PgUp</code>, <code>.</code>, <code>r</code>, <code>-</code>, <code>q</code>, <code>esc</code>, <code>0</code>), depois os dígitos <code>1</code> a <code>6</code> para abas, depois o mapa da aba ou sub-aba. Tecla sem ação chama <code>ui.disarm()</code> e não sai do CODE.</li>
+      <li>Abrir um campo passa a <code>ui.state.editing</code> para verdadeiro (INSERT). O <code>textarea</code> do OpenTUI recebe o foco, e cada mudança de conteúdo é copiada para <code>ui.drafts</code>. Enter chama <code>submitField</code>; <code>escape</code> pausa o campo e devolve o foco ao prompt.</li>
+      <li>O Workbench é o mesmo <code>Studio</code> em tela cheia: dentro de sessão é o painel com <code>presentation === 'fullscreen'</code>; fora de sessão é a rota <code>ec-studio</code>. <code>.</code> alterna; <code>q</code>, <code>esc</code> ou <code>.</code> fecham e voltam à sessão anterior (ou à tela inicial).</li>
+    </ol>
+
+    <h3 id="fluxo-refresh">3.3 Atualização, trabalho assíncrono e troca de sessão</h3>
+    <pre class="mermaid">
+flowchart TD
+  T[Timer de 6 s] --> TICK[core.tick]
+  TICK --> OAA[oneAtATime]
+  OAA --> FIRST[loaders first: repo]
+  FIRST --> LOAD[loaders: arquivos diffs git]
+  R[refresh pedido] --> OAA
+  R --> PACED[paced: specs testes]
+  E[evento de execução] --> TE[turnEnded]
+  TE --> R
+  TE --> RM[project.reloadManual]
+  C[cwd da sessão muda] --> RS[restart de todas as áreas]
+  RS --> R
+    </pre>
+    <ol>
+      <li><code>oneAtATime</code> (<code>src/core.ts:39-56</code>) garante uma rodada por vez: pedidos que chegam durante uma rodada viram uma única rodada extra depois dela. <code>refresh()</code> marca <code>isAsked</code> e inclui os loaders <code>paced</code>; <code>tick()</code> não os inclui.</li>
+      <li>A rodada primeiro roda os loaders <code>first</code> em paralelo (o repositório, de quem as outras leituras dependem), e depois os <code>loaders</code> comuns mais os <code>paced</code> quando é um <code>refresh</code> (Specs e Testes).</li>
+      <li><code>busy</code> empilha a descrição do trabalho, executa a ação, captura erros com toast e sempre relê o estado no <code>finally</code>; a linha exibida é a do último trabalho empilhado.</li>
+      <li>Ao mudar a pasta da sessão (<code>host.session.cwd</code>), todas as áreas são reiniciadas e <code>refreshAll()</code> roda; trocar de sessão na mesma pasta não reinicia, preservando aba e cursor.</li>
+      <li>O fim de turno do agente (<code>turnEnded</code>) relê tudo e o manual do projeto; o <code>r</code> (<code>refreshHere</code>) chama <code>tests.clear()</code>, <code>refreshAll()</code>, <code>issues.reload()</code>, <code>ci.reload()</code>, <code>security.reload()</code> e <code>project.reloadManual()</code>, com os <em>reloads</em> das áreas decidindo internamente se estão visíveis.</li>
+    </ol>
+
+    <h3 id="fluxo-agente">3.4 Pedidos ao agente e fallback de cópia</h3>
+    <pre class="mermaid">
+flowchart TD
+  K[Ação y ou arroba] --> ASK[agent.ask]
+  ASK --> TP[win.toPrompt]
+  TP --> FILL[host.prompt.fill insert]
+  FILL -->|falhou| COPY[host.copy alerta de cópia]
+  FILL -->|ok| FIM[Pedido no prompt sem enviar]
+  B[Bloco de terceiros] --> BLOCK[agent.block]
+  BLOCK --> HAS{Prompt tem rascunho ou não lê}
+  HAS -->|sim e não confirmado| ARM[Notifica dois toques]
+  HAS -->|não ou confirmado| REPLACE[host.prompt.fill replace]
+  S[Ação de change] --> SEND[agent.send]
+  SEND --> SUBMIT[host.prompt.submit]
+    </pre>
+    <ol>
+      <li><code>agent.ask</code> chama <code>win.toPrompt()</code> (fecha o Workbench se preciso, devolve o foco ao prompt e espera 0 ms para o prompt remontar) e tenta <code>host.prompt.fill(text, 'insert')</code>, que insere na posição do cursor e acrescenta espaço separador quando necessário.</li>
+      <li>Se <code>fill</code> devolve <code>false</code> (campo não encontrado, método inexistente ou exceção), o pedido inteiro vai para <code>host.copy</code>, que abre o diálogo de alerta do OpenCode com o título “não foi enviado: copie para o prompt”. Nunca envia o texto no lugar de escrevê-lo.</li>
+      <li><code>block</code>, usado com texto de terceiros, lê o prompt; se houver rascunho ou se a leitura falhar (<code>undefined</code>), exige o segundo toque da mesma tecla (<code>ui.confirmed</code>) antes de substituir.</li>
+      <li><code>agent.send</code> é usado pelas ações da change: devolve o foco ao prompt, chama <code>host.prompt.submit</code> (que cria e navega para uma sessão nova quando não há sessão aberta) e mostra toast de sucesso ou de erro.</li>
+    </ol>
+
+    <h3 id="fluxo-skills">3.5 Servidor: extensão de skills, agentes e atividade</h3>
+    <pre class="mermaid">
+flowchart TD
+  P[setup do plugin servidor] --> CMD[command.transform ec-projeto]
+  P --> AG[agent.transform goldfish e security]
+  P --> SK[skill.transform extendSkill]
+  EV[evento plugin.updated] --> RSK[dispose e reaplica extendSkill]
+  RSK --> SK
+  HOOK[execute.before e execute.after] --> ACT[activity.json por sessão]
+  HOOK --> RES[execute.after estende resultado da skill]
+    </pre>
+    <ol>
+      <li>O setup registra o comando <code>/ec-projeto</code> e atualiza os dois subagentes com descrição, <code>mode: 'subagent'</code>, texto de sistema e permissões restritas.</li>
+      <li>A transformação de skills é registrada no setup e registrada de novo a cada <code>plugin.updated</code>: as skills do disco chegam ao OpenCode depois dos plugins, então uma transformação registrada só no setup não as veria. O cleanup anterior é descartado e a nova transformação percorre <code>editor.list()</code>, aplicando <code>extendSkill</code> a cada skill.</li>
+      <li><code>execute.before</code> e <code>execute.after</code> chamam <code>note</code>: quando <code>changeOfCall</code> (módulo 06) reconhece uma change em <code>input</code>, o par <code>{ change, what, at }</code> é gravado de forma atômica em <code>activity.json</code> da sessão. O <code>after</code> regrava com o estado do disco e, se a ferramenta foi <code>skill</code> concluída com sucesso, estende o conteúdo devolvido à pessoa ou ao modelo (string ou blocos <code>{ type: 'text' }</code>).</li>
+      <li><code>cleanSessions</code> roda em paralelo ao setup e remove pastas de sessão sem alteração há mais de 7 dias; erros de leitura ou remoção são ignorados por pasta.</li>
+    </ol>
+
+    <h3 id="fluxo-tema">3.6 Cores e tema do Omarchy</h3>
+    <pre class="mermaid">
+flowchart LR
+  OC[context.theme do OpenCode] --> TP[themePaint]
+  OM[omarchyReader] --> PO[paintOf]
+  PO -->|só no tema system e sem opção false| TONE[makeTones]
+  TP --> TONE
+  TONE --> LEG[legible contraste 4.5]
+  LEG --> VIEW[Studio e Summary]
+    </pre>
+    <ol>
+      <li><code>tone</code> é um <code>createMemo</code> que usa a paleta do Omarchy quando ela existe, ou <code>themePaint(context.theme, context.themeMode)</code> lida de forma reativa do tema do OpenCode.</li>
+      <li><code>makeTones</code> preenche papéis ausentes com <code>BASE</code>, garante contraste mínimo de 4,5:1 em <code>legible</code> (clareando ou escurecendo em passos de 5% até o branco ou preto) e calcula a cor de texto sobre <code>brand</code>.</li>
+      <li>O leitor do Omarchy só roda quando há alguém para ver (<code>seen() &gt; 0</code>, contado por <code>watched()</code> em <code>Panel</code>, <code>Page</code> e <code>Side</code>), a cada 2 s. Se <code>omarchyTheme</code> for <code>false</code>, nem o timer é criado.</li>
+    </ol>
+
+    <h2 id="regras">4. Regras de negócio</h2>
+    <ul>
+      <li><strong>Três modos derivados do foco:</strong> NORMAL quando o painel não tem foco; CODE quando tem foco e nenhum campo está em edição; INSERT quando um campo está aberto e o teclado está nele. Não existe segundo estado manipulável.</li>
+      <li><strong>Um único acorde no prompt:</strong> <code>&lt;leader&gt;j</code> (comando <code>ec-studio.enter</code>). O atalho pode ser trocado pela opção <code>enterKey</code> do plugin, porque <code>keybinds</code> do OpenCode descarta ids de plugins; os textos do painel usam <code>keymap.shortcuts('ec-studio.enter')</code> ou o valor da opção.</li>
+      <li><strong>Teclas soltas só em CODE:</strong> as camadas de teclado de CODE e INSERT só ficam ativas quando <code>win.mode()</code> é o respectivo modo. Em NORMAL o OpenCode e o prompt são donos do teclado.</li>
+      <li><strong>Tecla sem efeito não escapa do modo:</strong> em CODE, uma tecla que a aba não define não vai ao prompt, não fecha o painel e apenas desarma uma confirmação pendente.</li>
+      <li><strong>Confirmação em dois toques:</strong> <code>ui.confirmed(key)</code> arma a chave na primeira chamada e devolve <code>true</code> na segunda, com timeout de 5 000 ms. Qualquer outra tecla cancela a armação antes de agir; uma ação que não consumiu a armação também a desarma depois. Itens sincronizados por tecla usam o id da ação; no clique, o clique na própria escolha armada confirma.</li>
+      <li><strong>Abertura automática:</strong> só em sessão, só com painel nativo, só a partir de 144 colunas, sem tomar foco, sem substituir outro painel ou terminal embutido, e nunca numa sessão que a pessoa recolheu. A decisão de recolher é persistida por id de sessão (até 200 ids recentes).</li>
+      <li><strong>Recolher e reabrir:</strong> <code>-</code> em CODE, botão <code>[-]</code>, <code>/ec-studio</code> aberto e clique em <code>[-]</code> fecham o painel; a escolha é lembrada para a sessão. A linha <code>── ec-studio [+] atalho abre</code> fica acima do prompt e reabre na mesma aba e cursor.</li>
+      <li><strong>Workbench:</strong> com o painel em doca, <code>.</code> pede tela cheia; em rota, a janela inteira é a própria rota. Com 100 colunas ou mais a lista e o detalhe ficam lado a lado; abaixo disso a lista fica em cima e o detalhe embaixo. <code>esc</code> em CODE volta à sessão anterior e devolve o foco ao prompt.</li>
+      <li><strong>Rota de reserva:</strong> fora de sessão, ou quando <code>ui.panel</code> não existe na versão instalada do OpenCode, abrir mostra a rota <code>ec-studio</code> em tela cheia e um aviso único explica que a versão não dá painel lateral.</li>
+      <li><strong>Prompt fora de alcance:</strong> toda escrita no prompt é tentada por <code>insertText</code>/<code>setText</code> no primeiro campo com essas funções dentro do nó <code>session-pane</code>; se não houver campo ou a escrita falhar, o pedido inteiro aparece numa janela para copiar, nunca é enviado automaticamente.</li>
+      <li><strong>Pedidos:</strong> pedidos curtos e referências entram no prompt na posição do cursor, separados por espaço e terminam com espaço; blocos de terceiros substituem o prompt e pedem dois toques quando já há rascunho ou o prompt não pode ser lido; ações da change enviam direto à sessão atual, criando uma nova quando não há sessão.</li>
+      <li><strong>Tema:</strong> o painel só pinta com papéis do tema ativo mais acentos fixos (<code>git</code>, <code>link</code>, <code>note</code>), corrige cada cor até 4,5:1 contra o fundo e nunca depende só de cor (ícones e palavras acompanham). O Omarchy só vale quando <code>theme.name === 'system'</code> em <code>cli.json</code>, há fundo e texto válidos em <code>colors.toml</code>, e <code>omarchyTheme</code> não é <code>false</code>.</li>
+      <li><strong>Escrita atômica:</strong> <code>fs.write</code> cria a pasta pai, preserva o modo de um arquivo regular existente, grava num arquivo temporário exclusivo na mesma pasta e troca por <code>rename</code>. Um link simbólico é substituído, nunca seguido; pasta ou destino inválido resulta em erro sem deixar temporário.</li>
+      <li><strong>Processos:</strong> <code>run</code> usa <code>execFile</code> sem shell, limite padrão de 20 s e saída máxima de 16 MiB, com <code>isLate</code> e <code>isCut</code> no resultado; <code>spawn</code> não tem limite de tempo e ignora stdout; <code>detached</code> desliga o processo do ciclo de vida do OpenCode e só limita a espera, não o encerra. Programa ausente vale <code>-1</code> (ou <code>127</code> de um shell) e <code>isMissing</code> reconhece ambos.</li>
+      <li><strong>Leitura do repositório:</strong> até 1000 entradas por pasta, prévia até 1 MiB (texto, binário pelo primeiro NUL nos primeiros 8000 caracteres, grande demais ou ausente), contagem de linhas de até 200 arquivos não rastreados, verificação de sujeira de até 10 worktrees; a leitura-base roda 14 comandos git em paralelo a cada rodada.</li>
+      <li><strong>Helix:</strong> <code>hx --version</code> precisa responder; o mesmo caminho absoluto não abre duas vezes; dentro do herdr faz split, zoom e run com <code>hx</code> entre aspas de shell, depois consulta o pane a cada 1,5 s e chama o callback de fechamento quando ele morre; fora do herdr usa <code>xdg-terminal-exec hx arquivo</code>.</li>
+      <li><strong>Atividade por sessão:</strong> pasta do runtime por sessão; ids de sessão têm tudo que não é letra, número, <code>_</code> ou <code>-</code> trocado por <code>_</code>; sem sessão usa <code>home</code>; só chamadas que apontam para uma change viram atividade; pastas sem alteração há 7 dias são removidas.</li>
+      <li><strong>Agentes e skills do servidor:</strong> <code>ec-studio-goldfish</code> tem <code>deny *</code> e apenas <code>read *</code>; <code>ec-studio-security</code> tem <code>deny *</code> e <code>read</code>, <code>glob</code>, <code>grep</code>. A extensão marca texto com “## Extensão do mod ec-studio”, não duplica, substitui a extensão antiga <code>ec-spec</code> e só se aplica a <code>openspec-propose</code>, <code>-apply-change</code>, <code>-update-change</code> e <code>-archive-change</code>.</li>
+      <li><strong>Isolamento de erros:</strong> o desenho de cada aba é envolvido por <code>safely</code>; uma exceção vira a mensagem “esta aba falhou ao desenhar”, com <code>r</code> atualiza, e as outras abas e o rodapé continuam funcionando. Erros de ação dentro de <code>busy</code> viram toast de erro e o estado é relido.</li>
+    </ul>
+
+    <h2 id="exemplos">5. Exemplos práticos</h2>
+    <h3 id="exemplo-abrir">5.1 Abrir o painel e usar o teclado</h3>
+    <pre><code># Sessão aberta num terminal de 160 colunas: o painel já abre ao lado, com o teclado no prompt.
+# Teclar &lt;leader&gt;j (ctrl+x, depois j): o painel recebe o foco e entra em CODE.
+# Teclar 3: vai para a aba Git. j/k movem o cursor, l aciona a linha, h volta um nível.
+# Teclar i: abre o campo da mensagem do commit em INSERT.
+# Digitar um texto com z, 1 e ponto vira texto comum do campo, não teclas do painel.
+# Teclar esc: volta ao prompt (NORMAL); o texto fica guardado no campo.
+# Teclar &lt;leader&gt;j, descer até o campo, l, digitar !, Enter: confirma e volta ao CODE.
+# Teclar ponto: abre o Workbench em tela cheia; ponto, q ou esc voltam à sessão.
+# Teclar -: recolhe o painel; a linha ── ec-studio [+] ^x j abre aparece acima do prompt.
+# Clicar em [+] ou teclar &lt;leader&gt;j: reabre na mesma aba e no mesmo cursor.
+</code></pre>
+    <p>Para trocar o atalho de entrada, a configuração fica no <code>cli.json</code> do OpenCode:</p>
+    <pre><code>{
+  "plugins": [
+    {
+      "package": "./plugins/ec-studio",
+      "options": { "enterKey": "&lt;leader&gt;k", "omarchyTheme": false }
+    }
+  ]
+}</code></pre>
+    <p>Com essa configuração, <code>host-opencode.ts:16-20</code> usa <code>&lt;leader&gt;k</code> como <code>bind</code> do comando <code>ec-studio.enter</code>; o rodapé e a ajuda passam a mostrar <code>^x k</code> via <code>screen.chord()</code>, e a opção <code>omarchyTheme: false</code> impede a criação do timer de leitura do Omarchy.</p>
+
+    <h3 id="exemplo-agente">5.2 Pedidos ao agente e pedidos de terceiros</h3>
+    <p>Na aba Diffs, com o cursor em <code>src/a.ts</code>, teclar <code>y</code> ou <code>@</code> chama <code>referenceOf</code>/<code>reviewAsk</code> e coloca no prompt, sem enviar:</p>
+    <pre><code>Revise o diff de @src/a.ts </code></pre>
+    <p>Se o prompt já continha <code>depois do teste,</code>, o resultado é <code>depois do teste, Revise o diff de @src/a.ts </code>. Já um bloco vindo de log de CI, issue ou alerta chama <code>agent.block</code>; com <code>meu rascunho</code> no prompt, o primeiro toque mostra o aviso:</p>
+    <pre><code>substituir rascunho? y de novo</code></pre>
+    <p>O segundo toque da mesma tecla substitui o prompt. Em um OpenCode cujo campo do prompt não está acessível, qualquer <code>y</code> que não consiga escrever abre uma janela de alerta com o texto e o título <code>ec-studio · não foi enviado: copie para o prompt</code>; nada é submetido. Uma ação de change, como executar uma change na tela inicial, chama <code>agent.send</code> e cria uma sessão nova antes de enviar; no servidor, <code>/ec-projeto</code> usa o mesmo <code>collectOverview</code> do módulo 08 e responde no chat.</p>
+
+    <h3 id="exemplo-rotina">5.3 Inspecionar o estado passageiro e o tema</h3>
+    <p>Os arquivos de runtime são texto pequeno; é possível conferi-los sem alterar nada (exemplo plausível, não executado nesta análise):</p>
+    <pre><code># Ver o modo gravado para a sessão (id de sessão sanitizado):
+cat "${XDG_RUNTIME_DIR:-/tmp}/opencode-ec-studio/s1/ec-studio.mode"
+# Conteúdo típico:
+# {"mode":"code","at":1766340000000}
+
+# Ver a última atividade de change registrada pelo agente:
+cat "${XDG_RUNTIME_DIR:-/tmp}/opencode-ec-studio/s1/activity.json"
+# Conteúdo típico:
+# {"change":"add-export","what":"editando tasks.md","at":1766340000123}</code></pre>
+    <p>Um tema do Omarchy em <code>~/.local/state/omarchy/current/theme/colors.toml</code> com <code>background = "#1a1b26"</code>, <code>foreground = "#c0caf5"</code> e <code>accent = "#7aa2f7"</code> é lido por <code>parseColors</code> e <code>paintOf</code>; com <code>{"theme":{"name":"system"}}</code> em <code>~/.config/opencode/cli.json</code>, <code>makeTones</code> aplica os papéis e o painel adota a cor nova quando <code>theme.generation</code> muda. Sem <code>system</code>, sem arquivo ou com valor inválido como <code>background = "nada"</code>, o leitor devolve <code>undefined</code> e o painel segue com o tema do OpenCode, sem toast nem erro.</p>
+
+    <h3 id="exemplo-helix">5.4 Abrir no Helix</h3>
+    <p>Com o Helix instalado, teclar <code>e</code> num arquivo da aba Arquivos ou Diffs chama <code>openHelix(root, path, onClose)</code>. A checagem é:</p>
+    <pre><code>hx --version</code></pre>
+    <p>Se <code>hx</code> não existir, o toast diz <code>Helix não encontrado: instale o hx para abrir arquivos</code>. Sem <code>HERDR_PANE_ID</code>, o processo é <code>xdg-terminal-exec hx /caminho/do/arquivo</code>. Com <code>HERDR_PANE_ID=p1</code>, a sequência foi <code>herdr pane split p1 --direction right --cwd &lt;root&gt; --focus</code>, leitura do <code>pane_id</code> JSON, <code>herdr pane zoom &lt;id&gt; --on</code> e <code>herdr pane run &lt;id&gt; "hx '&lt;arquivo&gt;'; exit"</code>, com o nome do arquivo protegido por <code>shellQuote</code>. Tentar abrir o mesmo arquivo enquanto ele está aberto mostra <code>&lt;path&gt; já está aberto no Helix</code>.</p>
+
+    <h2 id="decisoes">6. Por que está implementado assim</h2>
+    <div class="callout why"><strong>Decisão: painel nativo com rota de reserva</strong> O mesmo componente é desenhado no slot <code>session.panel</code> e na rota <code>ec-studio</code>; dentro de sessão o Workbench é o painel em <code>fullscreen</code>. O design da change <code>native-panel-foundation</code> explica que usar só a rota esconderia a conversa; a rota cobre tela inicial e versões sem painel. Trade-off: a API de painel é recente e não documentada, então <code>host-opencode.ts</code> detém todo o acesso, detecta <code>ui.panel</code> e oferece Workbench por rota quando falta.</div>
+    <div class="callout why"><strong>Decisão: contrato Host</strong> <code>src/host.ts</code> isola processos, arquivos, relógio, prompt, toast e store. As áreas recebem <code>Host</code>/<code>Core</code>, o que tornou possível o harness de testes em <code>tests/harness.tsx</code> e <code>tests/host-fake.ts</code> sem abrir o OpenCode. Trade-off: uma camada extra e a necessidade de manter o adaptador fiel à API real; só <code>host-opencode.ts</code> pode conhecê-la.</div>
+    <div class="callout why"><strong>Decisão: modo igual ao foco</strong> <code>window.ts</code> deriva CODE/INSERT de <code>focused</code> e <code>ui.state.editing</code>, e a camada de teclado lê <code>enabled: () => win.mode() === 'code'</code>. Evita dois estados que possam divergir (design D3). Trade-off: a confiança no sinal <code>focused</code> do slot/sessão e no remapeamento do foco pelo OpenCode; foi medido no 2.5.1 e 2.6.4 (<code>docs/opencode-api.md</code>).</div>
+    <div class="callout why"><strong>Decisão: linguagem de linhas pessoais</strong> Cada aba devolve <code>Line[]</code> com <code>Cell</code>s contendo <code>key</code>, <code>press</code> e <code>segs</code>. Delas saem desenho, cursor, clique, rodapé, ajuda e testes de tela; assim clique e teclado têm o mesmo comportamento (spec <code>studio-pane-layout</code>). Trade-off: todas as abas precisam codificar sua interface em células; a janela faz corte e <code>fit</code> linha a linha para não quebrar texto em terminal estreito.</div>
+    <div class="callout why"><strong>Decisão: campos no painel em INSERT</strong> Os diálogos nativos do OpenCode mudaram de campo (<code>value</code>, <code>title</code>) e ficaram vazios no 2.5.1; por isso os campos de texto viraram <code>textarea</code> do OpenTUI dentro do painel (design D7). O rascunho vive em <code>ui.drafts</code> e o campo pausado continua clicável, o que preserva o texto quando <code>esc</code> devolve o foco ao prompt. Trade-off: mais estado de UI (campo, menu, foco de edição) e campos precisam se remontar a partir do rascunho.</div>
+    <div class="callout why"><strong>Decisão: papéis de cor e contraste calculado</strong> A spec <code>studio-pane-layout</code> exige contraste mínimo 4,5:1 e um papel por cor. <code>makeTones</code>/<code>legible</code> normalizam cores do tema e do Omarchy, inclusive temas claros com cores ruins, sem depender de cada app acertar a paleta. O Omarchy só é lido no tema <code>system</code> e a cada 2 s por <code>theme.generation</code>, para trocar sem reabrir (design D8 e spec <code>omarchy-theme</code>). Trade-off: leitura de arquivo em polling e heurística de contraste que prefere branco/preto no limite.</div>
+    <div class="callout why"><strong>Decisão: extensão de skills pelo transform + evento + hook</strong> No OpenCode 2.6.4 as skills do disco são registradas depois do <code>setup</code> dos plugins, e a ferramenta <code>skill</code> pode devolver blocos <code>text</code>. O plugin registra a transformação de novo em <code>plugin.updated</code> e também estende o resultado em <code>execute.after</code> (<code>docs/opencode-api.md:51-55</code>). <code>extendSkill</code> usa a marca no texto para ser idempotente e o regex antigo substitui a extensão <code>ec-spec</code>, evitando duplicação em skills já estendidas.</div>
+    <div class="callout why"><strong>Decisão: agentes somente leitura</strong> Goldfish e segurança recebem <code>deny *</code> seguido de permissões mínimas (<code>read</code>; e <code>glob</code>/<code>grep</code> para segurança), porque textos de issues, alertas e logs são de terceiros e poderiam tentar comandar o agente (<code>src/index.ts:32-40</code>, <code>src/extensions.ts:73-105</code>). Trade-off: o agente de segurança precisa pedir leitura de arquivos fora do projeto? não pode; e a garantia depende de o OpenCode aplicar as permissões na ordem declarada (coberto por <code>tests/server.test.ts:100-131</code>).</div>
+    <div class="callout why"><strong>Decisão: escrita atômica e processo sem shell</strong> Toda escrita de estado passa por <code>fs.write</code> com temporário e <code>rename</code> para nunca deixar JSON pela metade (importante porque o painel lê o arquivo enquanto o servidor escreve), preserva a permissão de um arquivo existente e troca links em vez de segui-los (teste em <code>tests/spec.test.ts:115-128</code>). Processos usam vetor de argumentos, nunca shell, e têm timeout e teto de saída em <code>run</code>; o Helix passa por <code>shellQuote</code> no único ponto em que precisa de comando de shell no herdr.</div>
+    <div class="callout why"><strong>Decisão: preferências enxutas e abertura conservadora</strong> O armazenamento guarda só aba, sessões recolhidas (as 200 mais recentes) e avisos já vistos; a abertura automática fica condicionada a 144 colunas, ausência de outro painel e terminal, e postergada 120 ms para a sessão montar. O design D10 lembra que <code>panel.current()</code> não enxerga painéis de outros plugins e a árvore do renderer cobre o terminal. Trade-off: em versões futuras do OpenCode, os nomes de nós procurados por <code>find</code>/<code>hasTerminal</code> podem mudar; a queda é conservadora (não abre sozinho).</div>
+    <div class="callout why"><strong>Decisão: leitura do prompt por detalhe interno com saída de segurança</strong> O protótipo não encontrou API pública para anexar texto ao prompt (design D5); <code>host-opencode.ts</code> procura o primeiro nó com <code>insertText</code> e <code>plainText</code> dentro de <code>session-pane</code>. Como o caminho é frágil, <code>fill</code> devolve booleano e o agente cai para a janela de cópia em vez de enviar. Trade-off assumido e documentado em <code>docs/opencode-api.md:27</code>.</div>
+
+    <h2 id="analise">7. Análise crítica</h2>
+    <p>A leitura do escopo mostra um núcleo bem isolado para o tamanho do plugin: a fronteira <code>Host</code> é respeitada, o estado de UI é pequeno e reativo, e os testes de tela exercitam o plugin inteiro num OpenCode simulado. Ainda assim, há pontos concretos a corrigir, alguns em caminhos de navegação e de higiene de terminal.</p>
+
+    <h3 id="analise-seguranca">7.1 Segurança e robustez</h3>
+    <ul>
+      <li><strong>Bidi e sequências de escape fora do sanitizador global (item 2):</strong> <code>src/ui-kit.ts:156-157</code> remove apenas controles <code>U+0000–U+001F</code> e <code>U+007F–U+009F</code>; caracteres invisíveis que trocam a ordem de leitura (<code>U+202A–U+202E</code>, <code>U+2066–U+2069</code>, <code>U+200E/F</code>) e <code>U+FEFF</code> continuam passando por <code>plain</code>, que é usado por <code>seg</code> em toda linha do painel (<code>src/pane/lines.ts:33-35</code>). O próprio projeto já trata esse risco em <code>src/forge/common.ts:36-38</code> com <code>ESCAPES</code> e <code>CONTROLS</code>. O impacto prático depende de o terminal/renderizador aplicar bidi, por isso a classificação é Média e não Crítica; ainda assim, a inconsistência entre os dois sanitizadores é um risco para revisão de diffs e código de terceiros. A correção é reutilizar a mesma lógica em <code>plain</code> e acrescentar teste.</li>
+      <li><strong>Acesso ao prompt depende de detalhe interno (item 13):</strong> <code>src/host-opencode.ts:38-47</code> percorre a árvore do renderer e chama métodos de um “PromptField” achado por heurística; não há verificação de versão do OpenCode, só o fallback de cópia. É um trade-off documentado, mas qualquer mudança de renderer pode degradar silenciosamente todos os pedidos do agente para a janela de cópia. Vale ao menos registrar a versão medida e cobrir o caminho de falha com um aviso mais explícito.</li>
+      <li><strong>Pontos fortes:</strong> processos usam <code>execFile</code>/<code>spawn</code> sem shell; o único comando interpretado por shell (<code>herdr pane run</code>) usa <code>shellQuote</code> (<code>src/paths.ts:5</code>, <code>src/helix.ts:60</code>); permissões dos dois subagentes são deny-all + allow mínimo; <code>write</code> é atômico e não segue links; <code>sessionDir</code> sanitiza o id contra travessia (<code>src/activity.ts:10-11</code>); <code>prompt.fill</code> nunca envia em caso de falha.</li>
+      <li><strong>Ponto de atenção:</strong> o fallback <code>/tmp/opencode-ec-studio</code> (<code>src/activity.ts:8</code>) não é por usuário e não tem permissão privada garantida; em máquina compartilhada, outro usuário pode ler o modo/atividade ou pré-criar a pasta (item 11). O conteúdo é de baixa sensibilidade, mas a higiene é fraca.</li>
+    </ul>
+
+    <h3 id="analise-desempenho">7.2 Desempenho e ciclo de vida</h3>
+    <ul>
+      <li><strong>Timer de 6 s sem checar visibilidade (item 6):</strong> <code>src/studio.ts:337-340</code> chama <code>core.tick()</code> sempre que o plugin está carregado, mesmo com o painel fechado ou numa aba sem relação. <code>core.tick</code> executa todos os <code>loaders</code> (<code>src/core.ts:70-75,90</code>), entre eles <code>files</code> (<code>src/files/state.ts:56-58</code>, que relê a pasta e a prévia) e <code>git.reload</code>; o loader <code>first</code> roda 14 comandos git em paralelo (<code>src/repo.ts:52-67</code>). Em uso normal isso vira trabalho de I/O e processos a cada 6 segundos em segundo plano. Um portão <code>win.isOpen()</code> para os loaders que não alimentam a sidebar (ou condicionar por aba visível) elimina o desperdício sem perder o resumo.</li>
+      <li><strong>Rajada de leitura de não rastreados (item 7):</strong> <code>readRepoState</code> lê cada arquivo não rastreado para contar linhas (<code>src/repo.ts:30-39</code>) em <code>Promise.all</code> (<code>src/repo.ts:73-81</code>), até 200 arquivos (<code>src/repo.ts:15</code>) de até 1 MiB cada. São até cerca de 200 MiB de leitura e alocação simultâneas por rodada em um repositório com muitos arquivos novos; contar linhas em streaming ou limitar concorrência/tamanho seria mais barato.</li>
+      <li><strong>Processo detached com acúmulo ilimitado (item 3):</strong> <code>src/exec.ts:69</code> concatena todo <code>stdout</code>/<code>stderr</code> sem teto, e depois do timeout em <code>src/exec.ts:70</code> os listeners continuam anexados porque o processo não é encerrado (por desenho) e <code>end</code> não os remove. Um runner de testes em <code>docker</code>/<code>detached</code> que imprima muito pode crescer memória indefinidamente. <code>run</code> já tem <code>MAX_OUTPUT</code> e <code>isCut</code>; <code>detached</code> deveria ter política equivalente e parar de acumular quando a espera terminar.</li>
+      <li><strong>Timer do Helix vaza no unload (item 8):</strong> <code>src/helix.ts:66-72</code> cria um <code>every(1500)</code> sem guardar o <code>Timer</code>; <code>studio.stop()</code> (<code>src/studio.ts:347-353</code>) não conhece o Helix (criado em <code>src/studio.ts:49</code>). Se o plugin for recarregado enquanto um pane do herdr está aberto, o polling antigo continua executando <code>herdr pane get</code> até o pane morrer, e chamadas sucessivas podem se sobrepor porque cada <code>run</code> pode levar até 20 s.</li>
+      <li><strong>Leitura de tema:</strong> <code>omarchyReader</code> lê <code>cli.json</code> a cada 2 s mesmo quando o tema não é <code>system</code> (<code>src/omarchy.ts:65</code>), apenas para retornar <code>undefined</code>. É leve, mas é I/O periódico evitável (poderia cachear a decisão por mtime).</li>
+    </ul>
+
+    <h3 id="analise-consistencia">7.3 Consistência e comportamento</h3>
+    <ul>
+      <li><strong>Esc em INSERT no Workbench (item 1):</strong> o layer de INSERT (<code>src/tui.tsx:113-127</code>) só chama <code>ui.pause()</code> e <code>screen.focusPrompt()</code>; não chama <code>win.shrink()</code> como <code>leave()</code> em CODE (<code>src/studio.ts:248-253</code>). Em rota de plugin, <code>focused()</code> é sempre verdadeiro por <code>screen.isRoute()</code> (<code>src/pane/window.ts:54</code>), então o modo continua CODE e a tela do Workbench não sai; na doca o painel fica em NORMAL, mas no Workbench em tela cheia não há prompt visível. O texto não se perde, mas o usuário precisa de um segundo <code>esc</code> (em CODE) para voltar à conversa, contrariando a spec de campos (“esc vai ao prompt”). O teste automático cobre esc em campo apenas na doca (<code>tests/scenarios/keyboard.test.tsx:176-198</code>).</li>
+      <li><strong>Resumo da sidebar pode estourar o limite (item 5):</strong> <code>summaryOf</code> devolve até 8 linhas (<code>src/pane/summary.tsx:31-40</code>) e <code>Summary</code> desenha ainda o título <code>ec-studio</code> como nona linha (<code>src/pane/summary.tsx:48-63</code>), acima do máximo de 8 linhas de 32 colunas da spec (<code>openspec/specs/studio-pane-layout/spec.md:36</code>). O cenário de teste só tem 4 linhas (<code>tests/scenarios/layout.test.tsx:61-83</code>), então o caso cheio não é pego.</li>
+      <li><strong>Campo pode perder texto e gerar rejeição não tratada (item 9):</strong> <code>ui.submitField</code> apaga o campo e o rascunho de <code>drafts</code> antes de <code>await one.submit(text)</code> (<code>src/pane/ui.ts:166-178</code>); <code>FieldView.onSubmit</code> chama <code>void props.ui.submitField(...)</code> (<code>src/pane/draw.tsx:97-100</code>). Se um <code>submit</code> assíncrono rejeitar (erro de I/O inesperado, callback que não embrulha exceção), a rejeição fica sem tratamento e o texto digitado não volta ao campo. As implementações atuais geralmente embrulham erros em <code>attempt</code>/<code>busy</code>, mas o contrato do <code>Field</code> admite <code>Promise</code> e não há defesa central.</li>
+      <li><strong><code>spawnWait</code> mascara sinal (item 4):</strong> <code>src/exec.ts:60</code> resolve <code>exitCode: code ?? 0</code> no evento <code>exit</code>. Se o terminal do Helix for encerrado por sinal (<code>code === null</code>), o resultado é tratado como sucesso e <code>fail('terminal', ran)</code> não avisa; <code>detached</code> já faz o certo em <code>src/exec.ts:76</code> (usa <code>close</code> e verifica <code>signal</code>).</li>
+      <li><strong>Portabilidade e erros silenciosos (item 10):</strong> <code>openUrl</code> chama só <code>xdg-open</code> (<code>src/host-opencode.ts:110</code>) e o retorno de <code>run</code> é ignorado pelos chamadores <code>void host.openUrl(...)</code>; o Helix fora do herdr usa só <code>xdg-terminal-exec</code> (<code>src/helix.ts:41</code>). Não há fallback para <code>$TERMINAL</code> ou <code>open</code> em macOS, e um erro de abertura de URL não vira aviso; como o foco do projeto é Omarchy/Linux, a urgência é Baixa.</li>
+      <li><strong>Pontos fortes de consistência:</strong> o mesmo modelo de linhas garante clique e tecla equivalentes; <code>oneAtATime</code> evita corrida de leitura; <code>safely</code> isola falha de desenho; <code>ui.confirmed</code> tem timeout e cancela por tecla diferente; a abertura automática é conservadora e testada em vários cenários (<code>tests/scenarios/layout.test.tsx</code>, <code>distribuicao.test.tsx</code>).</li>
+    </ul>
+
+    <h3 id="analise-testes">7.4 Testes</h3>
+    <p>Há boa cobertura de cenários de tela no OpenCode simulado: abertura, modos, foco, dois toques, tema, sidebar, erro de aba, Helix fora e dentro do herdr, agente, extensão de skills e atividade. As lacunas estão nos caminhos de erro do núcleo de execução e em asserções de registro do servidor: <code>tests/server.test.ts:24-26</code> registra <code>command.transform</code> como função vazia e nunca executa nem verifica o comando <code>/ec-projeto</code>; não há teste unitário de <code>run</code> para timeout, <code>ENOENT</code> e <code>MAX_OUTPUT</code>, de <code>spawnWait</code> para morte por sinal, nem de <code>detached</code> para saída grande e timeout (<code>tests/ec-studio.test.ts:180-195</code> e <code>tests/spec.test.ts:115-128</code> cobrem apenas prévia e escrita atômica); o resumo da sidebar só é verificado com poucas linhas (<code>tests/scenarios/layout.test.tsx:61-83</code>), faltando o caso de todas as áreas ativas (item 12). O comportamento de <code>plain</code> com caracteres invisíveis também não tem teste. São débitos Médios de manutenção porque deixam justamente os defeitos apontados acima passarem pela suíte.</p>
+
+    <h3 id="analise-acoplamento">7.5 Acoplamento, duplicação e código morto</h3>
+    <ul>
+      <li><strong>Acoplamento:</strong> <code>studio.ts</code> é o único ponto que importa todas as áreas e as liga por callbacks (<code>src/studio.ts:4-37,42-64</code>); isso é coerente com um <em>composition root</em>, mas torna qualquer área nova uma mudança no arquivo central. O contrato <code>Area</code> (<code>src/core.ts:20-36</code>) mantém as áreas independentes de OpenTUI e da API do OpenCode.</li>
+      <li><strong>Duplicação:</strong> a sanitização de texto tem duas regras divergentes (<code>src/ui-kit.ts:156-157</code> vs <code>src/forge/common.ts:36-40</code>) — a correção do item 2 pode unificá-las. Os comandos externos de desktop estão espalhados entre <code>host-opencode.ts</code> e <code>helix.ts</code>, sem um módulo de integração de desktop.</li>
+      <li><strong>Fragilidades de API:</strong> além do campo do prompt, <code>host-opencode.ts:133</code> depende de <code>panel.open(...) === true</code>, <code>host-opencode.ts:135</code> de <code>keymap.dispatch('pane.focus.left')</code> e <code>host-opencode.ts:136</code> do prefixo <code>embeddedTerminal</code>; todas são medidas em <code>docs/opencode-api.md</code>, mas qualquer uma pode mudar entre versões do OpenCode.</li>
+      <li><strong>Código morto:</strong> não identifiquei exportações ou módulos sem uso dentro deste escopo; os helpers de <code>src/paths.ts</code>, <code>src/ui-kit.ts</code> e <code>src/tabs.ts</code> têm consumidores nas áreas e nos testes. Há apenas linhas em branco sobrando em <code>src/pane/window.ts:46-47</code> e <code>src/pane/draw.tsx:105-107</code>, higiene cosmética.</li>
+      <li><strong>Pontos fortes de coesão:</strong> <code>repo.ts</code>, <code>activity.ts</code>, <code>exec.ts</code> e <code>index.ts</code> não dependem de Solid para lógica pura; <code>ui-kit.ts</code> e <code>lines.ts</code> são funções puras testáveis; as permissões e o limite de concorrência ficam explícitos em constantes nomeadas.</li>
+    </ul>
+
+    <h2 id="resumo">8. Resumo e urgências</h2>
+    <h3>Acertos</h3>
+    <ul class="ok-list">
+      <li>Contrato <code>Host</code>/<code>Screen</code> bem definido e isolado em <code>host-opencode.ts</code>, permitindo testes completos de tela com OpenCode simulado.</li>
+      <li>Modelo único de <code>Line</code>/<code>Cell</code> faz clique, teclado, rodapé e ajuda compartilharem as mesmas fontes; o isolamento <code>safely</code> impede que uma aba derrube o painel.</li>
+      <li>Escrita atômica com preservação de permissão e troca de link (<code>fs.write</code>), processos sem shell, timeout e teto de saída em <code>run</code>, além de <code>shellQuote</code> no único ponto com shell.</li>
+      <li>Agentes goldfish e de segurança são somente leitura por construção, e a extensão de skills é idempotente, cobre a troca de nomes antigos e é reaplicada quando as skills do disco chegam.</li>
+      <li>Cores com contraste garantido (4,5:1) e acompanhamento do tema do Omarchy condicionado ao tema <code>system</code>, com opção de desligar e sem avisos quando ausente.</li>
+    </ul>
+    <h3>Erros / fragilidades</h3>
+    <ul class="bad-list">
+      <li>Esc em INSERT no Workbench não sai do Workbench nem chega ao prompt sem um segundo <code>esc</code>; o caminho difere do <code>leave()</code> usado em CODE.</li>
+      <li>O sanitizador global <code>plain</code> não cobre caracteres bidirecionais/invisíveis nem sequências ANSI que o sanitizador de texto de terceiros já remove.</li>
+      <li>O ciclo de vida de timers e processos vaza trabalho: <code>detached</code> acumula saída sem teto e mantém listeners após timeout, e o polling do Helix não é cancelado no unload do plugin.</li>
+      <li>A atualização de fundo roda a cada 6 s independentemente de o painel estar aberto e lê em paralelo até 200 arquivos não rastreados inteiros, gerando picos de I/O e memória.</li>
+      <li>Faltam defesas centrais em <code>submitField</code> (rascunho apagado antes do await, sem catch) e em <code>spawnWait</code> (sinal vira sucesso); os testes não cobrem esses caminhos nem o limite de 8 linhas do resumo.</li>
+    </ul>
+    <h3>Problemas a corrigir</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Problema</th><th>Evidência</th><th>Impacto</th><th>Correção sugerida</th><th>Urgência</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Esc em INSERT no Workbench não sai para o prompt nem fecha o Workbench</td><td><code>src/tui.tsx:121-125</code>; <code>src/pane/window.ts:54</code>; <code>src/studio.ts:248-253</code></td><td>Campo pausado e tela do Workbench permanecem; em rota fica em CODE e exige segundo esc; contraria a spec de campos.</td><td>No handler de INSERT, chamar <code>ui.pause()</code> e depois <code>win.toPrompt()</code> (ou o mesmo <code>shrink</code>/<code>leaveRoute</code> de <code>leave</code>), preservando o rascunho; acrescentar cenário de Workbench.</td><td><span class="sev sev-alta">Alta</span></td></tr>
+        <tr><td>2</td><td><code>plain</code> não remove caracteres bidirecionais/invisíveis nem sequências ANSI</td><td><code>src/ui-kit.ts:156-157</code>; <code>src/pane/lines.ts:33-35</code>; <code>src/forge/common.ts:36-38</code></td><td>Texto de arquivos, diffs e saídas git pode esconder ou reordenar caracteres na revisão e deixa resíduos de escape visíveis; regra diverge do sanitizador de terceiros.</td><td>Unificar a limpeza em <code>cleanText</code>/<code>plain</code> removendo controles, bidi e invisíveis; cobrir com testes de <code>textWidth</code> e de saída de <code>seg</code>.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>3</td><td><code>detached</code> acumula saída sem limite e mantém listeners após o timeout</td><td><code>src/exec.ts:67-80</code></td><td>Comando verboso em segundo plano pode consumir memória sem teto, inclusive depois de a espera ter terminado; falta flag de corte.</td><td>Aplicar o teto de <code>MAX_OUTPUT</code> (ou um teto próprio) e <code>isCut</code>, e remover listeners/parar de concatenar quando <code>end</code> ou o timeout resolver.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>4</td><td><code>spawnWait</code> trata processo morto por sinal como código 0</td><td><code>src/exec.ts:60</code></td><td>Falha do terminal do Helix por sinal é relatada como sucesso; <code>fail('terminal')</code> não avisa.</td><td>Ouvir <code>close</code> e mapear <code>code === null</code> para erro com o sinal, como já faz <code>detached</code> (linha 76).</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>5</td><td>Resumo da sidebar pode ter 9 linhas, acima do máximo de 8</td><td><code>src/pane/summary.tsx:31-40,48-63</code>; <code>openspec/specs/studio-pane-layout/spec.md:36</code></td><td>Com todas as áreas ativas (branch, CI, segurança, mudanças, conflitos, change, revisão e aviso) o título soma a nona linha e estoura o layout especificado.</td><td>Contabilizar o título no limite de 8 e limitar as linhas de dados a 7, priorizando ou combinando as últimas; ampliar o cenário de teste para todas as áreas.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>6</td><td>Timer de 6 s relê arquivos, prévias e git mesmo com painel fechado ou em outra aba</td><td><code>src/studio.ts:337-340</code>; <code>src/core.ts:70-75</code>; <code>src/files/state.ts:56-58</code>; <code>src/repo.ts:52-67</code></td><td>I/O e processos periódicos em segundo plano a cada 6 s (inclusive 14 comandos git), desperdiçando CPU/bateria sem painel visível.</td><td>Condicionar <code>core.tick</code> a <code>win.isOpen()</code> para loaders que não alimentam a sidebar (ou dividir resumo do repositório e carga das abas) e pausar quando oculto.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>7</td><td>Leitura-base lê até 200 arquivos não rastreados inteiros em paralelo a cada rodada</td><td><code>src/repo.ts:15,30-39,73-81</code></td><td>Picos de até cerca de 200 MiB de leitura/alocação a cada 6 s em repositório com muitos arquivos novos.</td><td>Contar linhas em streaming, limitar concorrência e tamanho, ou manter cache por caminho/tamanho/mtime; reduzir <code>MAX_COUNTED</code> se necessário.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>8</td><td>Timer de polling do Helix não é cancelado no unload e pode sobrepor chamadas</td><td><code>src/helix.ts:66-72</code>; <code>src/studio.ts:49,347-353</code></td><td>Após recarregar/descarregar o plugin com um pane aberto, continua executando <code>herdr pane get</code> a cada 1,5 s indefinidamente; se o comando demorar, há chamadas concorrentes.</td><td><code>createHelix</code> devolver função de parada que cancela todos os <code>Timer</code> de watch; chamá-la em <code>studio.stop</code>; evitar sobreposição com uma flag “em voo”.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>9</td><td><code>submitField</code> apaga rascunho antes do submit e não trata rejeição</td><td><code>src/pane/ui.ts:166-178</code>; <code>src/pane/draw.tsx:97-100</code></td><td>Exceção assíncrona de um campo perde o texto digitado e vira rejeição não tratada via <code>void</code>.</td><td>Envolver <code>one.submit</code> em <code>try/catch</code>, restaurar campo e rascunho com aviso em caso de erro e só remover o rascunho quando o envio for aceito.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>10</td><td>Abertura de URL e terminal depende de comandos Linux e falha de URL é silenciosa</td><td><code>src/host-opencode.ts:110</code>; <code>src/helix.ts:40-47</code></td><td>Sem <code>xdg-open</code> ou <code>xdg-terminal-exec</code> (outras plataformas/distros) as ações falham; erro de <code>xdg-open</code> não chega ao usuário.</td><td>Adicionar fallback para <code>$TERMINAL</code> e <code>open</code>, detectar disponibilidade e transformar retorno não zero de <code>openUrl</code> em toast.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>11</td><td>Fallback em <code>/tmp</code> sem pasta privada por usuário e com colisão de nomes de sessão</td><td><code>src/activity.ts:8-12</code></td><td>Em máquina compartilhada ou sem <code>XDG_RUNTIME_DIR</code>, outro usuário pode ler/preparar a pasta, e ids que sanitizam igual compartilham arquivos de modo e atividade.</td><td>Usar diretório próprio do usuário com permissão 0700 e incluir sufixo/hash único no nome sanitizado da sessão quando houver colisão.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>12</td><td>Faltam testes para caminhos de erro do núcleo e para o limite do resumo</td><td><code>tests/server.test.ts:24-26</code>; <code>tests/scenarios/layout.test.tsx:61-83</code>; <code>tests/ec-studio.test.ts:180-195</code></td><td>Regressões em timeout, sinal, teto de saída, comando <code>/ec-projeto</code> e resumo cheio passam sem falhar.</td><td>Acrescentar testes unitários de <code>run</code>/<code>spawn</code>/<code>detached</code> com processos falsos, executar o callback de <code>command.transform</code>, testar o resumo com todas as linhas e o sanitizador de invisíveis.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>13</td><td>Prompt depende de detalhe interno do renderer sem verificação de versão</td><td><code>src/host-opencode.ts:38-47</code>; <code>docs/opencode-api.md:27</code></td><td>Mudança de árvore do OpenCode degrada todas as escritas no prompt para a janela de cópia, sem diagnóstico da causa.</td><td>Registrar a versão medida, detectar explicitamente o formato do campo e emitir aviso único quando a heurística falhar; manter o fallback de cópia.</td><td><span class="sev sev-media">Média</span></td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · gerado em 21/12/2026 por análise estática do código</div>
+</body>
+</html>

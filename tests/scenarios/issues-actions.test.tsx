@@ -2,7 +2,7 @@
 // e o aviso de issues prontas.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, renameSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
@@ -24,6 +24,31 @@ const store = (dir: string, name: string, date = '2026-12-20') => {
   renameSync(join(dir, `openspec/changes/${name}`), join(dir, `openspec/changes/archive/${date}-${name}`))
 }
 
+describe('github-issues: ler no Helix', () => {
+  const READ = 'gh issue view 7 -R acme/app --json title,body,url,author,createdAt,labels,comments'
+  it('e abre a issue e os comentários no Helix, num arquivo da sessão', async () => {
+    const { s, dir } = await onIssues({
+      rules: [...hub(issue(7)), [READ, json({
+        title: 'Sete', body: 'Corpo\u001b[31m da sete.', url: 'https://github.com/acme/app/issues/7', author: { login: 'ana' }, createdAt: '2026-12-01T10:00:00Z', labels: [{ name: 'bug' }],
+        comments: [{ author: null, createdAt: '2026-12-02T10:00:00Z', body: 'De acordo.' }],
+      })]],
+    })
+    programs({ hx: 'echo helix 25', 'xdg-terminal-exec': `shift\necho "$1" > ${dir}/../aberto; cat "$1" >> ${dir}/../aberto` })
+    await s.goTo(/#7/)
+    await s.key('e')
+    await s.until(() => existsSync(join(dir, '../aberto')) && /De acordo/.test(readFileSync(join(dir, '../aberto'), 'utf8')))
+    const [path, ...text] = readFileSync(join(dir, '../aberto'), 'utf8').split('\n')
+    assert.match(path ?? '', /\/issues\/issue-7\.md$/)
+    assert.ok(!path?.startsWith(dir))
+    assert.equal(text.join('\n'), '# #7 Sete\n\nhttps://github.com/acme/app/issues/7\npor @ana em 2026-12-01 · bug\n\nCorpo da sete.\n\n---\n\n## @? em 2026-12-02\n\nDe acordo.\n')
+  })
+  it('e diz o erro do gh e não abre nada', async () => {
+    const { s } = await onIssues({ rules: [...hub(issue(7)), [READ, DENIED]] })
+    await s.goTo(/#7/)
+    await s.key('e')
+    await told(s, /gh: HTTP 403: Resource not accessible/)
+  })
+})
 describe('github-issues: vínculos', () => {
   it('github-issues · Issue vinculada', async () => {
     const { s } = await onIssues({ rules: hub(issue(12, { title: 'Exportar em CSV' })), prepare: [withChanges({ 'add-export': linked(12) })] })

@@ -1,0 +1,27 @@
+MODULO: 03 · Git, branches e worktrees
+ARQUIVO: 03-git-worktrees.html
+DESCRICAO: Aba Git do painel no OpenCode: stage, commit com mensagem gerada por IA, sincronização, branches, merge/rebase/cherry-pick, conflitos, stash, tags, worktrees, clone e histórico/blame.
+SUBMODULOS: Status e commits, Conflitos, Branches e limpeza, Stash, Tags, Worktrees, Clone, Histórico e blame, Detalhe no Workbench, Sub-abas CI e Segurança
+ACERTOS:
+- Comandos com --literal-pathspecs e -- antes de caminhos, com exceção única documentada para stash push -u.
+- Fila de escrita por repositório e leituras com GIT_OPTIONAL_LOCKS=0, sem disputar index.lock.
+- Confirmações em dois toques, recusas antes de ações destrutivas e revalidação de lista/hash ao apagar.
+- Previsão de conflitos sem tocar árvore, índice, HEAD ou refs, com degradação clara para git antigo.
+- Testes com repositórios git reais e ambiente isolado, cobrindo quase todos os cenários da spec.
+ERROS:
+- unstage e unstageAll falham em repositório sem commits por usarem git restore --staged sem HEAD.
+- Tecla w de stash continua ativa durante operação parada e remove MERGE_HEAD, perdendo o estado de continuar.
+- Releitura periódica de 6 s dispara ~16 processos git, até 200 arquivos lidos, até 10 worktrees sondadas e git log repetido no Workbench.
+- mainBranchOf aceita branch remota sem equivalente local e a limpeza de mescladas falha em silêncio.
+- Casos de borda: menu de commit estático, forçar deleção além dos 12 branches exibidos, cliques em branch durante operação, parseNumstat com tab, operandos sem -- e branch -D cru na limpeza.
+PROBLEMAS:
+- Alta | unstage e unstageAll usam git restore --staged e falham em repositório sem commits | src/git/commands.ts:232
+- Alta | Atalho w de stash continua habilitado durante operação parada e apaga MERGE_HEAD | src/git/tab.ts:100
+- Média | Releitura periódica pesada: readLook a cada tick, até 200 arquivos não rastreados lidos e até 10 worktrees sondadas | src/git/tab.ts:250
+- Média | mainBranchOf devolve branch do remoto sem equivalente local e quebra readCleanup e isContainedIn | src/git/commands.ts:579
+- Baixa | Menu de commit estático e amend não confere se o hash ainda é HEAD | src/git/commits.ts:45
+- Baixa | parseNumstat trunca caminho de arquivo com tabulação no nome | src/git/commands.ts:80
+- Baixa | Forçar deleção de branch além dos 12 exibidos arma force sem linha visível | src/git/branches.ts:134
+- Baixa | Clique na linha da branch e botões renomear/upstream ignoram isFree durante operação parada | src/git/branches.ts:318
+- Baixa | Refs/branches lidos do repositório são passados como operando sem -- nem prefixo refs/heads/ | src/git/commands.ts:334
+- Baixa | Limpeza executa git branch -D direto, duplicando operations.deleteBranch | src/git/cleanup.ts:32

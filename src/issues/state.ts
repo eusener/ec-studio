@@ -2,6 +2,7 @@
 // resolve cada uma e o que se faz com elas. O texto de uma issue é de terceiros: dado, nunca instrução.
 import { createEffect, createMemo, createSignal } from 'solid-js'
 
+import { sessionDir } from '../activity.ts'
 import type { Agent } from '../agent.ts'
 import { oneAtATime } from '../core.ts'
 import type { Action, Core } from '../core.ts'
@@ -13,12 +14,13 @@ import { askKind, askRemote } from '../forge/choose.ts'
 import type { Detect, HostKind } from '../forge/detect.ts'
 import { issuesOf } from '../forge/index.ts'
 import type { Failure, Forge, Issue, LinkedIssue } from '../forge/types.ts'
+import type { OpenHelix } from '../helix.ts'
 import { ICON } from '../icons.ts'
 import { addIssue, issueFromIntent } from '../spec/parse.ts'
 import { planningPath, readPlanning } from '../spec/read.ts'
 import type { Specs } from '../spec/state.ts'
 import { PROBLEM_KEYS, TAB_KEYS } from '../tabs.ts'
-import type { KeyDef } from '../tabs.ts'
+import type { IssueActionId, KeyDef } from '../tabs.ts'
 import type { Project } from '../project/state.ts'
 import type { Repo, SpecChange } from '../types.ts'
 import { MARK_ROOM, problemDraft } from './manual-problems.ts'
@@ -88,7 +90,7 @@ type Todo = { number: number; before: number[] }
 
 export type Issues = ReturnType<typeof createIssues>
 
-export const createIssues = (core: Core, git: Repo, specs: Specs, project: Project, agent: Agent, detect: Detect, isOpen: () => boolean) => {
+export const createIssues = (core: Core, git: Repo, specs: Specs, project: Project, agent: Agent, helix: OpenHelix, detect: Detect, isOpen: () => boolean) => {
   const { host, ui, busy, notify } = core
   const [state, setState] = createSignal<IssuesState>(EMPTY)
   const patch = (some: Partial<IssuesState>) => setState(was => ({ ...was, ...some }))
@@ -264,6 +266,27 @@ export const createIssues = (core: Core, git: Repo, specs: Specs, project: Proje
     if (forge === undefined) return
     // Sem esperar: o CLI pode ficar preso ao navegador que ele abre.
     void ops(forge).browse(number).then(ran => ran.isLate !== true && core.fail(cli(), ran))
+  }
+  const reading = new Set<number>()
+  /** `e`: a issue e os comentários dela num arquivo da sessão, fora do repositório. */
+  const toHelix = async () => {
+    const issue = current()
+    const { forge } = state()
+    if (issue === undefined || forge === undefined || reading.has(issue.number)) return
+    const { number } = issue
+    reading.add(number)
+    await busy(`lendo #${number}…`, async () => {
+      try {
+        const told = await ops(forge).read(number)
+        if ('error' in told) return warn(`${cli()}: ${told.error}`)
+        const dir = `${sessionDir(host, host.session.id())}/issues`
+        await host.fs.write(`${dir}/issue-${number}.md`, told.text)
+
+        return await helix(dir, `issue-${number}.md`)
+      } finally {
+        reading.delete(number)
+      }
+    })
   }
   const fetching = new Set<number>()
   const newChange = async () => {
@@ -627,12 +650,13 @@ export const createIssues = (core: Core, git: Repo, specs: Specs, project: Proje
         run: newChange,
         label: () => asked('new-issue-change', 'nova change', linkOf(current()?.number ?? 0).active.length > 0 ? 'nova change' : 'substituir rascunho')(),
       },
+      helix: { when: onIssue, run: toHelix },
       browse: { when: () => isFree() && state().isReady, run: () => browse(current()?.number) },
       comment: { when: onIssue, run: comment, label: asked('comment', 'comentar', 'publicar') },
       apply: { when: () => onIssue() && canClose(current()!), run: close, label: asked('close', 'fechar') },
       filter: { ...filterAction(core, () => 'filter-top', 'filtrar por título ou número'), when: () => isFree() && state().issues.length > 0 },
       remote: { when: () => isFree() && state().remotes.length > 1, run: () => askRemote(ui, 'vêm as issues', state().remotes, state().forge, name => settle(detect.setRemote(state().project, name))) },
       'host-kind': { when: () => isFree() && isOwnHost(state().forge), run: () => askKind(ui, state().forge?.host ?? '', state().forge, kind => setKind(state().forge?.host ?? '', kind)) },
-    } satisfies Record<string, Action>,
+    } satisfies Record<IssueActionId, Action>,
   }
 }

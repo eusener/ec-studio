@@ -97,7 +97,7 @@ export const TAB_KEYS: Readonly<Record<Tab, readonly KeyDef[]>> = {
   ],
   spec: [
     { id: 'edit', keys: ['i'], label: 'editar' },
-    { id: 'helix', keys: ['e'], label: 'helix' },
+    { id: 'helix', keys: ['e'], label: 'helix', help: 'abre o documento no Helix; nas Issues, a issue com os comentários' },
     { id: 'reconcile', keys: ['s'], label: 'reconciliar' },
     { id: 'apply', keys: ['x'], label: 'executar', help: 'executa a change; nas Issues, fecha a issue de uma change arquivada' },
     { id: 'review', keys: ['v'], label: 'revisar' },
@@ -124,6 +124,10 @@ export const TAB_KEYS: Readonly<Record<Tab, readonly KeyDef[]>> = {
     { id: 'agent', keys: ['y', '@'], label: 'agente', help: 'põe no prompt a falha do cursor, pedindo a causa e a correção' },
   ],
 }
+
+/** As teclas da aba Specs que valem na sub-aba Issues; `issues/state.ts` tem uma ação para cada. */
+export const ISSUE_ACTIONS = ['helix', 'new', 'browse', 'comment', 'apply', 'filter', 'new-issue', 'remote', 'host-kind', 'problems'] as const
+export type IssueActionId = (typeof ISSUE_ACTIONS)[number]
 
 /** As da sub-aba CI, da aba Git: valem no lugar das da aba. */
 export const CI_KEYS: readonly KeyDef[] = [

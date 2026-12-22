@@ -1,7 +1,7 @@
 // forge/github.ts: as issues do GitHub, pelo `gh` da pessoa e o login dele.
 import type { Host } from '../host.ts'
 import { sessionDir } from '../activity.ts'
-import { MAX_ISSUES, MAX_LABELLED, afterCreate, caller, cleanLine, errorOf, labelledOf, listIn, listedOf, objectIn, repoFailure, sameLabel } from './common.ts'
+import { MAX_ISSUES, MAX_LABELLED, afterCreate, caller, cleanLine, errorOf, labelledOf, listIn, listedOf, markdownOf, objectIn, repoFailure, sameLabel } from './common.ts'
 import type { Forge, IssueOps } from './types.ts'
 
 type Got = { number?: number; title?: string; labels?: { name?: string }[]; updatedAt?: string; url?: string; createdAt?: string }
@@ -62,6 +62,19 @@ export const githubIssues = (host: Host, cwd: string, forge: Forge): IssueOps =>
       const told = objectIn<{ body?: string }>(ran)
 
       return told === undefined ? { error: errorOf(ran, 'gh') } : { text: told.body ?? '' }
+    },
+    read: async number => {
+      const ran = await call('gh', 'issue', 'view', String(number), ...at, '--json', 'title,body,url,author,createdAt,labels,comments')
+      type Said = { author?: { login?: string } | null; createdAt?: string; body?: string }
+      const told = objectIn<Said & { title?: string; url?: string; labels?: { name?: string }[]; comments?: Said[] }>(ran)
+      if (told === undefined) return { error: errorOf(ran, 'gh') }
+      const said = (one: Said) => ({ author: one.author?.login ?? '', createdAt: one.createdAt ?? '', body: one.body ?? '' })
+
+      return {
+        text: markdownOf(number, {
+          ...said(told), title: told.title ?? '', url: told.url ?? '', labels: (told.labels ?? []).map(label => label.name ?? ''), comments: (told.comments ?? []).map(said),
+        }),
+      }
     },
     browse: number => (number === undefined ? call('gh', 'issue', 'list', ...at, '--web') : call('gh', 'issue', 'view', String(number), ...at, '--web')),
     comment: (number, body) =>

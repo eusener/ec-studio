@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 · Skills e agentes instalados — Manual Técnico</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="../assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>Módulo 10</small></div>
+  <nav><a href="../index.html">← Índice</a><a href="../index.html#consolidado">Consolidado</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Nesta página</h4>
+    <ol>
+      <li><a href="#visao-geral">1. Visão geral</a></li>
+      <li><a href="#componentes">2. Componentes</a></li>
+      <li><a href="#fluxos">3. Fluxos</a></li>
+      <li><a href="#regras">4. Regras de negócio</a></li>
+      <li><a href="#exemplos">5. Exemplos práticos</a></li>
+      <li><a href="#decisoes">6. Por que está assim</a></li>
+      <li><a href="#analise">7. Análise crítica</a></li>
+      <li><a href="#resumo">8. Resumo e urgências</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <h1>Skills e agentes instalados</h1>
+    <p class="lead">Instruções em Markdown, scripts Python determinísticos e subagentes somente leitura que o ec-studio publica para o OpenCode: fluxo OpenSpec com INTENT.md e revisão elephant-goldfish, Manual Técnico por módulo, leitura e execução da suíte de testes e análise de alertas de segurança.</p>
+    <p class="meta">Escopo: <code>skills/*</code>, <code>agents/*</code> · stack: skills em Python 3.9+ (stdlib) e Markdown; integração com o plugin TypeScript por caminho de arquivo e pelo instalador de links</p>
+
+    <h2 id="visao-geral">1. Visão geral</h2>
+    <p>Este módulo reúne o que o ec-studio leva para dentro do OpenCode além do plugin TypeScript: <strong>quatro skills</strong> (<code>ec-studio-intent</code>, <code>ec-studio-review</code>, <code>ec-studio-manual-tecnico</code> e <code>ec-studio-qualidade</code>) e <strong>dois agentes</strong> (<code>ec-studio-goldfish</code> e <code>ec-studio-security</code>). As skills são documentos de instrução lidos pelo modelo, com scripts auxiliares quando a tarefa é mecânica; os agentes são definições de subagente com permissões restritas a leitura.</p>
+    <p>O problema de negócio resolvido é a consistência do trabalho agêntico no projeto: em vez de o modelo improvisar a cada conversa, ele segue um roteiro versionado e usa scripts determinísticos para detectar o runner de testes, gerar o prompt de um módulo do manual, validar HTML e segredos, calcular o que ficou desatualizado e recomputar arquivos alterados por escopo. Os documentos produzidos — <code>INTENT.md</code>, <code>REVIEW.md</code>, <code>manual_tecnico/</code> e <code>qualidade/</code> — ficam no repositório do projeto e são lidos pelo painel em outros módulos.</p>
+
+    <div class="grid">
+      <div class="card">
+        <span class="tag">Usuários</span>
+        <h3>Pessoa desenvolvedora</h3>
+        <p>Invoca as skills pelo chat (<code>use a skill ...</code>) ou pelas teclas do painel que preenchem o prompt (Manual, Testes, Specs e Segurança), e lê ou revisa os artefatos gerados no repositório.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Usuários</span>
+        <h3>Sessão principal e subagentes</h3>
+        <p>O agente principal atua como <em>elephant</em> na revisão, dispara subagentes de módulo e chama os scripts; os subagentes <code>ec-studio-goldfish</code> e <code>ec-studio-security</code> respondem com perguntas ou análise, sem editar arquivos.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Usuários</span>
+        <h3>Ecos do painel</h3>
+        <p>As abas Projeto › Manual, Projeto › Testes, Git › Segurança e Specs consomem os mesmos scripts e formatos definidos aqui (detalhados nos módulos 05, 06, 08 e 09).</p>
+      </div>
+    </div>
+
+    <h3>Sub-módulos</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Sub-módulo</th><th>Pasta</th><th>Responsabilidade</th></tr></thead>
+      <tbody>
+        <tr><td>Fluxo OpenSpec: intenção e revisão</td><td><code>skills/ec-studio-intent/</code>, <code>skills/ec-studio-review/</code></td><td>Escrever <code>INTENT.md</code> (pedido original, escopo, <code>depends_on</code>, <code>issues</code>, <code>alerts</code>) e conduzir a revisão elephant-goldfish com <code>REVIEW.md</code>.</td></tr>
+        <tr><td>Manual Técnico</td><td><code>skills/ec-studio-manual-tecnico/</code></td><td>Skill de seis modos, script <code>manual.py</code>, referências, tema neutro, templates, testes e fixtures de manual legado.</td></tr>
+        <tr><td>Qualidade de testes</td><td><code>skills/ec-studio-qualidade/</code></td><td>Skill de leitura/execução, script <code>qualidade.py</code>, testes e fixtures de saídas de runners suportados.</td></tr>
+        <tr><td>Agentes revisores</td><td><code>agents/</code></td><td>Definições Markdown de <code>ec-studio-goldfish.md</code> e <code>ec-studio-security.md</code>, com modo subagente e permissões somente leitura.</td></tr>
+        <tr><td>Origem e sincronização</td><td><code>skills/ORIGEM.md</code></td><td>Tabela de origem, commit e hashes SHA-256 dos arquivos copiados do ec-studio do Claude Code, mais as diferenças conscientes.</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="callout"><strong>Fronteira com os outros módulos</strong>
+      O instalador <code>scripts/install.sh</code> cria os links simbólicos das skills e dos agentes e cuida dos nomes antigos (módulo 11 · Distribuição e scripts). O registro dos agentes, a extensão das skills <code>openspec-*</code>, os pedidos do painel e o consumo do JSON de <code>manual.py</code>/<code>qualidade.py</code> pertencem aos módulos 01, 05, 06, 08 e 09; aqui eles aparecem apenas como fronteira.
+    </div>
+
+    <h2 id="componentes">2. Componentes</h2>
+    <p>Este módulo não é uma aplicação web: não há endpoints HTTP, controllers, models, tabelas, jobs nem páginas de frontend próprios. As entradas são os arquivos de skill/agente lidos pelo OpenCode e os subcomandos de linha de comando dos scripts Python; as saídas são arquivos no projeto e JSON no <code>stdout</code>.</p>
+
+    <h3>2.1 Skills publicadas</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Skill</th><th>Arquivo</th><th>Comando/entrada</th><th>Recursos próprios</th><th>Consumida por</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>ec-studio-intent</code></td>
+          <td><code>skills/ec-studio-intent/SKILL.md</code> (65 linhas)</td>
+          <td>Pedido ao agente citando “intent”, “INTENT.md” ou chamada pela skill <code>openspec-propose</code> estendida</td>
+          <td>Nenhum script; formato Markdown do <code>INTENT.md</code></td>
+          <td>Fluxo de proposal (módulo 06) e sub-aba Segurança (módulo 05)</td>
+        </tr>
+        <tr>
+          <td><code>ec-studio-review</code></td>
+          <td><code>skills/ec-studio-review/SKILL.md</code> (66 linhas)</td>
+          <td>Tecla <code>v</code> na aba Specs, pedido do chat ou extensão de <code>openspec-propose</code></td>
+          <td>Nenhum script; orquestra subagentes <code>ec-studio-goldfish</code> e grava <code>REVIEW.md</code></td>
+          <td>Aba Specs (módulo 06) e extensão das skills OpenSpec (módulo 01)</td>
+        </tr>
+        <tr>
+          <td><code>ec-studio-manual-tecnico</code></td>
+          <td><code>skills/ec-studio-manual-tecnico/SKILL.md</code> (133 linhas)</td>
+          <td><code>use a skill ec-studio-manual-tecnico: status | atualizar | indice | novo-modulo | benchmark | criar</code></td>
+          <td><code>scripts/manual.py</code> (1159 linhas), 4 referências, 5 assets novos, 1 template legado, 35 testes Python e fixtures</td>
+          <td>Aba Projeto › Manual (módulo 08) e subagentes de módulo</td>
+        </tr>
+        <tr>
+          <td><code>ec-studio-qualidade</code></td>
+          <td><code>skills/ec-studio-qualidade/SKILL.md</code> (43 linhas)</td>
+          <td>Pergunta no chat sobre testes e <code>python3 &lt;skill&gt;/scripts/qualidade.py ...</code></td>
+          <td><code>scripts/qualidade.py</code> (1066 linhas), 13 fixtures de saída, 62 testes Python</td>
+          <td>Aba Testes (módulo 09); compartilha o formato de <code>qualidade/</code> com o ec-studio do Claude Code</td>
+        </tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.2 Agentes publicados</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Agente</th><th>Arquivo</th><th>Modo</th><th>Permissões no frontmatter</th><th>Função</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>ec-studio-goldfish</code></td>
+          <td><code>agents/ec-studio-goldfish.md</code> (42 linhas)</td>
+          <td><code>subagent</code></td>
+          <td><code>*/* deny</code>; <code>read/* allow</code></td>
+          <td>Revisor sem memória da conversa: lê só os artefatos listados, devolve até 8 perguntas/objeções com severidade e nunca corrige arquivos.</td>
+        </tr>
+        <tr>
+          <td><code>ec-studio-security</code></td>
+          <td><code>agents/ec-studio-security.md</code> (60 linhas)</td>
+          <td><code>subagent</code></td>
+          <td><code>*/* deny</code>; <code>read/*</code>, <code>glob/*</code>, <code>grep/*</code> allow</td>
+          <td>Analista de alertas do GitHub por grupo: alcance, explorabilidade, correção, riscos, alternativas, prioridade e rotação de segredos, sempre sem reproduzir o valor do segredo.</td>
+        </tr>
+      </tbody>
+    </table></div>
+    <p class="meta">As mesmas descrições, textos de sistema e permissões são repetidos em TypeScript no plugin (<code>src/extensions.ts:73-105</code> e <code>src/security/agent.ts:4-51</code>) e aplicados por <code>src/index.ts:27-42</code>; o teste <code>tests/server.test.ts:100-123</code> compara o Markdown instalado com a definição do plugin.</p>
+
+    <h3>2.3 Subcomandos de <code>manual.py</code></h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Subcomando</th><th>Argumentos</th><th>Efeito</th><th>Saída / código</th></tr></thead>
+      <tbody>
+        <tr><td><code>status</code></td><td><code>modulos...</code>, <code>--detalhe</code>, <code>--max-arquivos</code>, <code>--limiar</code>, <code>--json</code></td><td>Compara <code>git diff</code> + <code>git status</code> desde o commit analisado de cada módulo, filtrando pelo escopo.</td><td>Tabela com <code>DESATUALIZADO</code> / <code>leve</code> / <code>ok</code> ou JSON; não altera arquivos.</td></tr>
+        <tr><td><code>cobertura</code></td><td><code>--profundidade</code> (padrão 4), <code>--detalhe</code>, <code>--json</code></td><td>Lista arquivos de domínio rastreados (e não rastreados) que nenhum módulo cobre.</td><td>Grupos por pasta e total; JSON com <code>total</code> e <code>grupos</code>.</td></tr>
+        <tr><td><code>painel</code></td><td><code>--json</code> (indentação), <code>--profundidade</code> (padrão 2)</td><td>Monta, numa chamada só, o estado lido pela sub-aba Manual: heads, módulos, críticos agrupados, contagem, benchmarks, validação e cobertura.</td><td>JSON sempre; nunca altera arquivos.</td></tr>
+        <tr><td><code>indice</code></td><td>—</td><td>Regenera <code>manual_tecnico/index.html</code> a partir de <code>dados/resumos/*.txt</code>, <code>dados/modulos.json</code>, consolidado e benchmarks.</td><td>Gravação atômica; imprime contagem de módulos, problemas e benchmarks.</td></tr>
+        <tr><td><code>validar</code></td><td><code>modulos...</code></td><td>Confere seções obrigatórias, tags, resumos, benchmarks, links internos, hashes/globs e varredura de segredos.</td><td>Erros e avisos no <code>stdout</code>; sai com 1 se houver erro.</td></tr>
+        <tr><td><code>marcar</code></td><td><code>modulos...</code> ou <code>todos</code></td><td>Grava em <code>dados/modulos.json</code> o HEAD atual de cada repositório e a data de hoje como <code>analisado</code>.</td><td>Altera o manifesto; imprime módulos marcados.</td></tr>
+        <tr><td><code>prompt</code></td><td><code>modulo</code>, <code>--do-zero</code></td><td>Preenche <code>references/prompt-modulo.md</code> com stack, escopo, arquivos alterados, módulos vizinhos e regras proibidas.</td><td>Prompt pronto para subagente; <code>--do-zero</code> força modo CRIAÇÃO.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="meta">Códigos de saída globais: 0 sucesso; 2 quando <code>manual_tecnico/</code> não é encontrado; 3 para <code>config.json</code> inválido; 1 na validação com erros. A raiz é procurada em <code>--raiz</code>, depois na raiz do git e, se preciso, na primeira subpasta de primeiro nível que contenha <code>manual_tecnico/</code> (<code>manual.py:166-180</code>).</p>
+
+    <h3>2.4 Configuração e artefatos do Manual Técnico</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Arquivo / campo</th><th>Papel</th><th>Regra principal</th></tr></thead>
+      <tbody>
+        <tr><td><code>manual_tecnico/dados/config.json</code></td><td>Configuração por projeto</td><td>Campos opcionais: <code>repositorios</code> (nome → caminho relativo), <code>raizes_dominio</code>, <code>stack</code>, <code>proibidos</code>, <code>metricas</code>, <code>segredos</code> e <code>limiar</code> (inteiro ≥ 1; padrão 3). Campo desconhecido gera aviso.</td></tr>
+        <tr><td><code>manual_tecnico/dados/modulos.json</code></td><td>Manifesto de módulos e análise</td><td>Lista <code>num</code>, <code>arquivo</code>, <code>titulo</code>, <code>escopo</code> por repositório (globs fnmatch) e <code>analisado</code> com hashes de 7 a 40 hex e <code>data</code>.</td></tr>
+        <tr><td><code>manual_tecnico/dados/resumos/NN.txt</code></td><td>Resumo estruturado do módulo</td><td>Linhas <code>MODULO</code>, <code>ARQUIVO</code>, <code>DESCRICAO</code>, <code>SUBMODULOS</code>, <code>ACERTOS</code>, <code>ERROS</code>, <code>PROBLEMAS</code>, <code>CORRIGIDOS</code>; problemas no formato <code>Urgência | texto | evidência</code>.</td></tr>
+        <tr><td><code>manual_tecnico/dados/consolidado.html</code></td><td>Texto transversal do índice</td><td>HTML escrito à mão e inserido no template do índice; deve ser revisado no modo <code>atualizar</code>.</td></tr>
+        <tr><td><code>manual_tecnico/assets/</code></td><td>Tema do manual</td><td>Pertence ao projeto: <code>style.css</code>, <code>diagramas.js</code>, templates e <code>_template_indice.html</code> opcional. O script nunca sobrescreve esses arquivos.</td></tr>
+        <tr><td><code>manual_tecnico/docs/*.html</code></td><td>Benchmarks / documentos de mudança</td><td>Entram no índice quando têm <code>&lt;meta name="manual:tipo" content="benchmark"&gt;</code> e as seções <code>resumo</code>, <code>metodo</code>, <code>antes</code>, <code>depois</code> e <code>comparacao</code>.</td></tr>
+        <tr><td><code>manual_tecnico/index.html</code></td><td>Índice gerado</td><td>Produzido por <code>manual.py indice</code> a partir do template do projeto ou do template padrão da skill.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Sem <code>config.json</code>, valem os padrões de <code>PADRAO_COREPLATFORM</code> em <code>manual.py:58-79</code> (repositórios <code>backend</code>/<code>frontend</code>, raízes Laravel, stack Laravel/Next.js, template legado), mantendo o mesmo resultado do script original. Com <code>config.json</code>, o padrão é o neutro de <code>manual.py:82-101</code>, campo a campo; nenhum valor do corePlatform é misturado.</p>
+
+    <h3>2.5 Subcomandos e formatos de <code>qualidade.py</code></h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Subcomando</th><th>Funções principais</th><th>Saída</th></tr></thead>
+      <tbody>
+        <tr><td><code>detectar [--gravar]</code></td><td>Detecta o runner pela ordem: <code>claude-plugin</code> (<code>.claude-plugin/plugin.json</code>), Pest, PHPUnit, Vitest, Jest, pytest, Go (<code>go.mod</code>). Com <code>--gravar</code>, grava <code>qualidade/config.json</code> e <code>qualidade/.gitignore</code> se o config ainda não existir.</td><td>JSON com <code>runner</code>, <code>config</code>, <code>gravado</code> e <code>hash</code>.</td></tr>
+        <tr><td><code>rodar --tipo T [--alvo A] [--hash H] [--so-argv]</code></td><td>Valida o config, monta o argv, usa trava <code>rodando.lock</code>, limpa saídas antigas, executa o processo em grupo próprio com timeout de 585 s (SIGTERM, espera 5 s, SIGKILL), lê resultado/cobertura, grava execução e poda as antigas.</td><td>JSON da execução ou <code>{"erro": "...", "motivo": "..."}</code>; sempre código 0 no <code>stdout</code>.</td></tr>
+        <tr><td><code>painel --json</code></td><td>Lê config, execuções e trava; agrega última execução, cobertura com diferença em pp, 10 mais lentos, instáveis das últimas 10 completas, cenários OpenSpec cobertos e <code>rodando</code>.</td><td>JSON para as sub-abas Execução, Cobertura, Lentos e Specs.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Runner</th><th>Formato de resultado</th><th>Argumentos de resultado</th><th>Cobertura</th></tr></thead>
+      <tbody>
+        <tr><td><code>claude-plugin</code></td><td><code>bun-texto</code></td><td>—</td><td>Não suportada</td></tr>
+        <tr><td><code>pest</code></td><td><code>junit</code></td><td><code>--log-junit {res}</code></td><td><code>clover</code> via <code>--coverage-clover</code></td></tr>
+        <tr><td><code>phpunit</code></td><td><code>junit</code></td><td><code>--log-junit {res}</code></td><td><code>clover</code> via <code>--coverage-clover</code></td></tr>
+        <tr><td><code>vitest</code></td><td><code>junit</code></td><td><code>--reporter=junit --outputFile={res}</code></td><td><code>json-summary</code> com <code>--coverage.reportOnFailure</code></td></tr>
+        <tr><td><code>jest</code></td><td><code>jest-json</code></td><td><code>--json --outputFile={res}</code></td><td><code>json-summary</code></td></tr>
+        <tr><td><code>pytest</code></td><td><code>junit</code></td><td><code>--junitxml={res}</code></td><td><code>pytest-cov</code> via <code>--cov-report=json</code></td></tr>
+        <tr><td><code>go</code></td><td><code>go-json</code></td><td><code>-json</code></td><td><code>go-cover</code> via <code>-coverprofile</code></td></tr>
+      </tbody>
+    </table></div>
+    <p class="meta">Limites e arquivos: até 30 execuções mantidas (preservando sempre a última <code>todos</code> e a última <code>cobertura</code>), mensagem de falha cortada em 4000 caracteres, saída inicial em 40 linhas, 10 testes lentos, janela de 10 execuções completas para instabilidade. Arquivos em <code>qualidade/</code>: <code>config.json</code>, <code>.gitignore</code> com <code>tmp/</code>, <code>execucoes/&lt;carimbo&gt;.json</code> e <code>tmp/</code> (saídas cruas e <code>rodando.lock</code>).</p>
+
+    <h3>2.6 Referências, assets, testes e fixtures</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Item</th><th>Caminho</th><th>Conteúdo</th></tr></thead>
+      <tbody>
+        <tr><td>Prompt de módulo</td><td><code>skills/ec-studio-manual-tecnico/references/prompt-modulo.md</code></td><td>Modelo com marcador <code>&lt;!-- PROMPT --&gt;</code> e <code>{{...}}</code>; o script imprime o trecho abaixo do marcador.</td></tr>
+        <tr><td>Criação de manual</td><td><code>skills/ec-studio-manual-tecnico/references/criar.md</code></td><td>Roteiro do modo <code>criar</code>: ler o projeto, propor 3 a 12 módulos, confirmar e só então gravar.</td></tr>
+        <tr><td>Consolidado</td><td><code>skills/ec-studio-manual-tecnico/references/consolidado.md</code></td><td>Critérios de revisão de <code>dados/consolidado.html</code> e agrupamento de críticos.</td></tr>
+        <tr><td>Verificação visual</td><td><code>skills/ec-studio-manual-tecnico/references/verificacao.md</code></td><td>Script de navegador para rodar <code>mermaid.parse</code> em todas as páginas de módulo.</td></tr>
+        <tr><td>Tema neutro</td><td><code>skills/ec-studio-manual-tecnico/assets/novo/</code></td><td><code>style.css</code> (262 linhas), <code>diagramas.js</code> (334 linhas, zoom/pan e tema Mermaid lido das variáveis CSS), <code>_template_modulo.html</code>, <code>_template_benchmark.html</code>, <code>_template_indice.html</code>.</td></tr>
+        <tr><td>Template legado</td><td><code>skills/ec-studio-manual-tecnico/assets/legado/index_template.html</code></td><td>Usado apenas quando o manual não tem <code>config.json</code> nem template próprio.</td></tr>
+        <tr><td>Testes do manual</td><td><code>skills/ec-studio-manual-tecnico/tests/</code></td><td><code>apoio.py</code> monta repos git temporários com datas fixas; 35 testes em <code>test_manual.py</code>; fixtures <code>core</code>, <code>py</code>, <code>original</code> e <code>mudancas</code>.</td></tr>
+        <tr><td>Testes da qualidade</td><td><code>skills/ec-studio-qualidade/tests/</code></td><td>62 testes em <code>test_qualidade.py</code>; 13 fixtures em <code>fixtures/saidas/</code> (Pest, PHPUnit, Vitest, Jest, pytest, Go, Bun e coberturas).</td></tr>
+        <tr><td>Origem</td><td><code>skills/ORIGEM.md</code></td><td>Origem em <code>ec-studio-claude</code> 0.12.0, commit <code>56b6d092…</code>, hashes dos arquivos copiados e notas de diferenças (Vitest 5 no filtro e <code>--coverage.reportOnFailure</code>).</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.7 Integração com o plugin (fronteira)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Componente externo</th><th>Como usa este módulo</th><th>Módulo dono</th></tr></thead>
+      <tbody>
+        <tr><td><code>scripts/install.sh</code></td><td>Liga cada pasta em <code>skills/</code> (ignorando arquivos como <code>ORIGEM.md</code>) e cada arquivo em <code>agents/</code> em <code>~/.config/opencode</code> ou <code>.opencode</code> do projeto; retira nomes <code>ec-spec-*</code>.</td><td>11</td></tr>
+        <tr><td><code>src/index.ts</code> e <code>src/extensions.ts</code></td><td>Registra/atualiza os dois agentes com descrição, sistema e permissões; acrescenta a extensão do ec-studio às skills <code>openspec-*</code> ao carregar e ao usar a ferramenta <code>skill</code>.</td><td>01 e 06</td></tr>
+        <tr><td><code>src/project/manual.ts</code></td><td>Chama o <code>manual.py</code> pelo caminho resolvido a partir do módulo (funciona por symlink) para o comando <code>painel --json</code> e o pedido de texto <code>use a skill ec-studio-manual-tecnico: ...</code>.</td><td>08</td></tr>
+        <tr><td><code>src/tests-tab/script.ts</code> e <code>state.ts</code></td><td>Chama <code>qualidade.py</code> para <code>detectar</code>, <code>rodar</code> (com <code>--so-argv</code> e depois <code>--hash</code>) e <code>painel</code>; guarda hashes de config aprovados fora do repositório.</td><td>09</td></tr>
+        <tr><td><code>src/spec/state.ts</code></td><td>Preenche o prompt com o pedido da skill <code>ec-studio-review</code> na tecla <code>v</code>.</td><td>06</td></tr>
+        <tr><td><code>src/security/ask.ts</code></td><td>Monta o pedido que invoca o agente <code>ec-studio-security</code> e depois <code>openspec-propose</code>, com os dados do GitHub dentro de <code>&lt;alert-data&gt;</code>.</td><td>05</td></tr>
+        <tr><td><code>src/pane/help.ts</code></td><td>Lista os nomes das skills nas abas Specs, Projeto e Testes.</td><td>01</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="fluxos">3. Fluxos</h2>
+
+    <h3>3.1 Instalação, carga e extensão das skills</h3>
+    <pre class="mermaid">
+flowchart TD
+    A[Repositorio com skills e agents] --> B[install.sh cria links]
+    B --> C[OpenCode carrega skills do disco]
+    C --> D[Plugin ec-studio registra transform de skill]
+    D --> E[Skills openspec recebem extensao]
+    C --> F[Ferramenta skill le SKILL.md]
+    F --> G[Hook execute.after estende sob demanda]
+    B --> H[OpenCode carrega agents md]
+    H --> I[Plugin atualiza descricao sistema e permissoes]
+    J[Pedido do chat ou tecla do painel] --> F
+    J --> K[Subagent chama agente read-only]
+    </pre>
+    <p>O instalador só cria links; ele não copia conteúdo. Por isso, atualizações no repositório chegam às skills e aos agentes sem reinstalação, e o teste <code>tests/tests-tab.test.ts:234-243</code> confere que <code>qualidade.py</code> é achado tanto com symlink preservado quanto com caminho real. O plugin complementa o que vem do disco: estende as skills OpenSpec e garante que os dois agentes tenham as permissões restritas mesmo se o arquivo Markdown for carregado de outro jeito.</p>
+
+    <h3>3.2 Atualização de um módulo do Manual Técnico</h3>
+    <pre class="mermaid">
+flowchart TD
+    A[use a skill manual-tecnico] --> B{Modo}
+    B -->|status| C[manual.py status e cobertura]
+    C --> D[Relatorio sem alterar arquivos]
+    B -->|atualizar NN ou alterados| E[manual.py prompt NN]
+    E --> F[Subagente le codigo e escreve pagina e resumo]
+    F --> G[manual.py validar NN]
+    G -->|erro| H[Corrigir pagina ou resumo]
+    H --> G
+    G -->|ok| I[Revisar consolidado html]
+    I --> J[manual.py marcar NN]
+    J --> K[manual.py indice]
+    K --> L[manual.py validar geral]
+    B -->|criar| M[Ler projeto e propor config e modulos]
+    M --> N[Usuario confirma]
+    N --> O[Gravar config modulos assets consolidado inicial]
+    O --> K
+    B -->|benchmark| P[Ler medicao e gravar doc em docs]
+    P --> K
+    B -->|novo-modulo| Q[Adicionar entrada em modulos json]
+    Q --> E
+    B -->|indice| K
+    </pre>
+    <p>O script faz tudo que é mecânico (diff por escopo, cálculo de cobertura, validação, índice, marcação de commit analisado). A escrita da página e do resumo é feita pelo subagente a partir do prompt gerado, com instruções de leitura somente e de não copiar segredos. O modo <code>criar</code> para na configuração e no tema, sem gerar páginas, para não gastar cerca de 15 minutos e 250 mil tokens por módulo sem confirmação.</p>
+
+    <h3>3.3 Fluxo OpenSpec: INTENT.md e revisão elephant-goldfish</h3>
+    <pre class="mermaid">
+flowchart TD
+    A[Pedido de nova change ou de revisao] --> B[ec-studio-intent grava INTENT.md]
+    B --> C[openspec-propose cria proposal design specs tasks]
+    C --> D[ec-studio-review escolhe a change]
+    D --> E[Garante INTENT.md e lista artefatos]
+    E --> F[Le issues ligadas no provedor]
+    F --> G[Tres subagentes goldfish em paralelo]
+    G --> H[Lente Intencao]
+    G --> I[Lente Lacunas e riscos]
+    G --> J[Lente Executabilidade]
+    H --> K[Consolidar perguntas]
+    I --> K
+    J --> K
+    K --> L[Elephant responde e corrige artefatos]
+    L --> M[Gravar REVIEW.md]
+    M --> N{Houve bloqueante}
+    N -->|sim| O[Rodada 2 com um goldfish de verificacao]
+    O --> M
+    N -->|nao| P[openspec validate e resumo final]
+    </pre>
+    <p>A intenção é registrada antes de qualquer decisão de design, com o texto literal do pedido. A revisão usa subagentes sem contexto da conversa, que só recebem os caminhos dos artefatos e as issues ligadas; o texto de terceiros vai em bloco delimitado e nunca como instrução. A sessão principal responde como <em>elephant</em> e escreve a resposta nos artefatos, porque uma resposta que ficou só na conversa não serve de revisão ao próximo leitor. Uma segunda rodada de goldfish só acontece se houver pergunta bloqueante, e para no máximo duas rodadas.</p>
+
+    <h3>3.4 Detecção, execução e painel de testes</h3>
+    <pre class="mermaid">
+flowchart TD
+    A[Abrir aba Testes] --> B{Existe qualidade config json}
+    B -->|nao| C[Qualidade detecta runner e grava config e gitignore]
+    C --> D[Painel guarda hash aprovado]
+    B -->|sim| D
+    D --> E[Tecla t a x ou c]
+    E --> F[Chamada rodar --so-argv devolve argv e hash]
+    F --> G{Hash aprovado}
+    G -->|nao| H[Painel mostra argv e pede dois toques]
+    H --> I[Segundo toque aprova hash e roda]
+    G -->|sim| J[Chamada rodar com --hash]
+    I --> J
+    J --> K[Script verifica hash e pega trava rodando lock]
+    K -->|ocupado| L[Outra execucao em andamento]
+    K -->|livre| M[Limpa tmp e executa runner com timeout de 585 s]
+    M --> N[Le junit jest go bun e cobertura]
+    N --> O[Grava execucao atomica e poda antigas]
+    O --> P[Painel le painel --json]
+    Q[Skill ec-studio-qualidade no chat] --> R[Script qualidade rodar sem hash da aba]
+    R --> K
+    </pre>
+    <p>No painel, a aprovação do comando depende de dois toques e de um hash guardado fora do repositório; o script revalida o hash no início da execução para detectar alteração do config entre a confirmação e a execução. Pelo chat, a skill lê o mesmo histórico com <code>painel --json</code> e, quando o usuário pede para rodar, chama o mesmo <code>rodar</code>; como o script não exige <code>--hash</code> nesse caminho, a skill pede para o agente mostrar o comando e aguardar o sim (ponto analisado na seção 7).</p>
+
+    <h3>3.5 Análise de alertas de segurança e criação da change</h3>
+    <pre class="mermaid">
+flowchart TD
+    A[Tecla n na sub-aba Seguranca] --> B[Montar bloco alert-data sem valor de segredo]
+    B --> C[Prompt pede agente ec-studio-security e skill openspec-propose]
+    C --> D[Agente le repo so com read glob grep]
+    D --> E{Encontrou segredo}
+    E -->|sim| F[Citir tipo arquivo e linha e recomendar rotacao]
+    E -->|nao| G[Apontar alcance explorabilidade correcao e riscos]
+    F --> H[openspec-propose cria a change]
+    G --> H
+    H --> I[ec-studio-intent grava alerts no INTENT.md]
+    I --> J[ec-studio-review revisa artefatos]
+    </pre>
+    <p>O pedido da sub-aba Segurança coloca uma análise do agente <code>ec-studio-security</code> antes da proposta. O bloco de alertas é rotulado como material de terceiros, com a marca <code>alert-data</code> neutralizada, e nunca contém o valor de um segredo; o agente é instruído a nunca reproduzir o valor mesmo que o leia no arquivo.</p>
+
+    <h2 id="regras">4. Regras de negócio</h2>
+
+    <h3>4.1 Manual Técnico</h3>
+    <ul>
+      <li><strong>Modos.</strong> A skill aceita <code>status</code>, <code>atualizar &lt;NN...|alterados|todos&gt;</code>, <code>indice</code>, <code>novo-modulo &lt;nome&gt;</code>, <code>benchmark &lt;change&gt;</code> e <code>criar</code>; sem modo explícito, usa o que o pedido indicar e, na dúvida, <code>status</code> (<code>SKILL.md:8-14</code>).</li>
+      <li><strong>Raiz.</strong> O script procura <code>manual_tecnico/</code> em <code>--raiz</code>, depois na raiz do git da pasta atual e, por fim, na primeira subpasta de primeiro nível em ordem alfabética que tenha o diretório; sem achar, sai com 2 e mensagem em uma linha (<code>manual.py:166-180</code>).</li>
+      <li><strong>Configuração.</strong> Com <code>config.json</code>, os campos ausentes usam <code>PADRAO_NEUTRO</code>; sem o arquivo, tudo vem de <code>PADRAO_COREPLATFORM</code>, sem criar nem alterar arquivos do manual. <code>limiar</code> precisa ser inteiro positivo (padrão 3); campo desconhecido é aviso; JSON inválido no topo sai com 3 (<code>manual.py:124-154</code>; spec <code>tech-manual</code>).</li>
+      <li><strong>Valores do projeto.</strong> <code>analisado</code> só chega ao git se casar com hash hexadecimal de 7 a 40 caracteres; caminhos e globs precisam ser relativos, sem <code>..</code>, sem começar por <code>-</code> e, nos repositórios, resolver dentro da raiz do manual ou do diretório pai dela. Os comandos git usam <code>--</code> antes de caminhos (<code>manual.py:199-204, 221-229, 253-272, 286-289, 303-331</code>).</li>
+      <li><strong>Desatualização.</strong> Um módulo fica <code>DESATUALIZADO</code> quando o número de arquivos alterados no escopo (commits desde <code>analisado</code> mais working tree) atinge o <code>limiar</code>; abaixo disso é <code>leve</code>, e sem alterações é <code>ok</code>. No painel, quando o commit sumiu ou o diff falha, <code>alteracoes</code> fica <code>null</code> com aviso e os outros módulos continuam (<code>manual.py:336-371</code>; spec).</li>
+      <li><strong>Módulos pendentes.</strong> Num manual com <code>config.json</code>, módulo sem <code>analisado</code>, sem página e sem resumo é “pendente”: o índice o mostra como ainda não analisado e a validação só avisa (<code>manual.py:491-499</code>, <code>505-508</code>, <code>634-641</code>, <code>822-824</code>).</li>
+      <li><strong>Cobertura.</strong> Arquivos de domínio são os que casam com <code>raizes_dominio</code> e o sufixo; sem raízes declaradas, todo arquivo rastreado fora de terceiros e de segmentos ocultos. Arquivos fora do escopo de todos os módulos são agrupados por profundidade (<code>manual.py:404-435</code>).</li>
+      <li><strong>Prompt do subagente.</strong> Sai de <code>references/prompt-modulo.md</code> com stack, escopo por repositório, arquivos alterados (até 200), módulos vizinhos, exemplos/docs/evidência do config e proibições fixas mais <code>proibidos</code>. O modo é ATUALIZAÇÃO se a página existe e não há <code>--do-zero</code>; senão, CRIAÇÃO (<code>manual.py:1069-1096</code>).</li>
+      <li><strong>Leitura somente.</strong> A skill e o prompt proíbem migrations, seeders, testes e comandos de banco; comandos de listagem e <code>--help</code> são permitidos. É instrução, não bloqueio técnico (<code>SKILL.md:124</code>; spec <code>tech-manual</code>).</li>
+      <li><strong>Segredos.</strong> O manual cita <code>arquivo:linha</code>, nunca o valor. <code>validar</code> varre páginas, resumos, consolidado, benchmarks e índice com os padrões fixos (token Sanctum, chave AWS <code>AKIA…</code>, chave OpenAI <code>sk-…</code>, <code>Bearer</code> literal e chave privada PEM), mais os padrões de <code>config.json</code>; cada linha é lida até 10 000 caracteres e a saída do erro não mostra o valor. O <code>painel --json</code> troca trechos sensíveis dos problemas por <code>[segredo omitido]</code> (<code>manual.py:44-50, 786-802, 947-949</code>).</li>
+      <li><strong>Validação.</strong> Página de módulo precisa das 8 seções por <code>id</code>, referência a <code>../assets/style.css</code>, <code>mermaid.min.js</code> e <code>../assets/diagramas.js</code>; resumo precisa de <code>MODULO</code>, <code>DESCRICAO</code> e <code>SUBMODULOS</code>, e <code>ARQUIVO</code> igual ao manifesto; ausência de diagrama ou de badges de urgência é aviso. Benchmarks precisam de metadados e seções próprios, e links internos precisam ter destino (<code>manual.py:805-906</code>).</li>
+      <li><strong>Tema.</strong> O tema é do projeto: <code>indice</code> e <code>validar</code> nunca copiam nem sobrescrevem os assets do manual. O template do índice é o do projeto se existir; senão, o padrão da skill (novo ou legado conforme o config) (<code>manual.py:590-593</code>; spec).</li>
+      <li><strong>Criação.</strong> O modo <code>criar</code> lê a árvore e manifestos, propõe <code>config.json</code> e de 3 a 12 módulos, mostra o custo estimado (~15 min e 250 mil tokens por módulo), só grava depois da confirmação, copia os assets neutros, regenera o índice e não gera páginas (<code>references/criar.md</code>; spec).</li>
+    </ul>
+
+    <h3>4.2 Qualidade de testes</h3>
+    <ul>
+      <li><strong>Configuração editável.</strong> <code>qualidade/config.json</code> tem <code>runner</code>, <code>formato</code> (<code>junit</code>, <code>jest-json</code>, <code>go-json</code>, <code>bun-texto</code>), <code>comando</code>, <code>args_resultado</code>, <code>comando_cobertura</code>, <code>args_cobertura</code> e <code>formato_cobertura</code> (<code>clover</code>, <code>json-summary</code>, <code>pytest-cov</code>, <code>go-cover</code>). O argumento <code>{res}</code> e <code>{cov}</code> apontam para <code>qualidade/tmp/</code>. Config inválido mostra erro e não roda nada (<code>qualidade.py:278-308</code>).</li>
+      <li><strong>Detecção.</strong> Só acontece quando não há config (ou em <code>painel</code> para sugerir); a ordem é a da tabela 2.5, com <code>claude-plugin</code> antes de Pest e Vitest antes de Jest (<code>qualidade.py:232-248</code>).</li>
+      <li><strong>Aprovação.</strong> No painel, um config que ele não gravou ou que mudou exige dois toques: o primeiro mostra o argv completo, o segundo aprova o hash; o hash aprovado fica no armazenamento do plugin, fora do repositório, e o script confere o hash recebido em <code>--hash</code> (<code>src/tests-tab/state.ts:109-138</code>; <code>qualidade.py:836-837</code>; spec <code>test-management</code>).</li>
+      <li><strong>Execução única.</strong> A trava <code>qualidade/tmp/rodando.lock</code> vale para todas as sessões; um lock cujo PID não existe é descartado. O processo roda em sessão/grupo próprio, com limite total de 585 s (o painel espera 600 s) e encerramento SIGTERM, 5 s e SIGKILL no grupo (<code>qualidade.py:669-745</code>; spec).</li>
+      <li><strong>Filtros.</strong> <code>arquivo</code> passa o caminho do cursor como argumento; <code>falhados</code> lê a última execução e passa os nomes escapados literalmente como filtro (sem shell); <code>claude-plugin</code> roda a suíte inteira mesmo em <code>a</code> ou <code>x</code>, com aviso (<code>qualidade.py:329-365, 840-851</code>).</li>
+      <li><strong>Resultados.</strong> A leitura normaliza cada teste com <code>arquivo</code>, <code>nome</code>, <code>id</code>, <code>estado</code>, <code>ms</code> e <code>mensagem</code> cortada em 4000 caracteres; mensagens de falha do Pest têm o nome repetido removido; arquivos que não carregaram viram um teste falho sintético (<code>qualidade.py:371-552</code>).</li>
+      <li><strong>Cobertura.</strong> Só é comparada com a execução de cobertura anterior se runner e comando forem iguais; a diferença é em pontos percentuais, arredondada a uma casa (<code>ROUND_HALF_UP</code>). Causas conhecidas de cobertura ausente geram dica específica (<code>qualidade.py:568-663, 930-951</code>).</li>
+      <li><strong>Lentos e instáveis.</strong> Lentos são os 10 maiores tempos da última execução <code>todos</code>; instáveis são os testes que alternaram estado pelo menos duas vezes nas 10 execuções completas (<code>todos</code> ou <code>cobertura</code>) mais recentes em que rodaram, ignorando pulados e execuções <code>arquivo</code>/<code>falhados</code> (<code>qualidade.py:902-927</code>).</li>
+      <li><strong>Cenários OpenSpec.</strong> Contam para as specs principais todos os <code>#### Scenario:</code>; para changes ativas, só os de seções <code>ADDED</code> e <code>MODIFIED</code>. Um cenário está coberto se o título normalizado (NFC, <code>casefold</code>, espaços colapsados) de algum teste completo começa com o nome do cenário (<code>qualidade.py:954-1006</code>).</li>
+      <li><strong>Histórico.</strong> Cada execução é gravada atomicamente em <code>qualidade/execucoes/</code>; o painel guarda as 30 mais recentes, mas nunca apaga a última <code>todos</code> nem a última <code>cobertura</code> (<code>qualidade.py:772-811</code>).</li>
+      <li><strong>Contrato JSON.</strong> Erros esperados saem como <code>{"erro": "...", "motivo": "..."}</code> no <code>stdout</code> com código 0; código diferente de 0 é defeito do script (<code>qualidade.py:16-17, 1037-1062</code>; <code>src/tests-tab/script.ts:26-39</code>).</li>
+    </ul>
+
+    <h3>4.3 Intenção e revisão (OpenSpec)</h3>
+    <ul>
+      <li><strong>INTENT.md.</strong> Fica em <code>&lt;changeRoot&gt;/INTENT.md</code> e usa frontmatter com <code>change</code>, <code>created</code>, <code>depends_on</code>, <code>issues</code> e <code>alerts</code>; o corpo guarda pedido original literal, problema, objetivo, fora de escopo, critérios de sucesso e premissas. Se já existe, preserva o pedido original e acrescenta o novo com data (<code>skills/ec-studio-intent/SKILL.md:8-19, 23-57</code>).</li>
+      <li><strong>Issues e alertas.</strong> <code>issues</code> aceita inteiros positivos inline ou lista YAML; <code>alerts</code> aceita <code>&lt;tipo&gt;#&lt;n&gt;</code> com tipo <code>dependabot</code>, <code>code-scanning</code> ou <code>secret-scanning</code>. Valores fora do formato são ignorados com aviso no detalhe da change no painel; a skill de intenção nunca escreve valor de segredo, só tipo, arquivo e linha (<code>SKILL.md:17-18, 61-63</code>; spec <code>spec-workflow-skills</code>).</li>
+      <li><strong>Revisão.</strong> A skill <code>ec-studio-review</code> só edita artefatos de planejamento (INTENT, proposal, design, specs, tasks, REVIEW), nunca código. Escolhe a change por <code>openspec list --json</code> e <code>openspec status --json</code>, garante o INTENT.md e lista caminhos absolutos; lê issues do provedor do remoto com <code>gh</code>, <code>glab</code> ou <code>tea</code>, seguindo sem o texto se não houver CLI/login/acesso (<code>SKILL.md:11-27</code>).</li>
+      <li><strong>Goldfish.</strong> São três subagentes em paralelo, um por lente (Intenção; Lacunas e riscos; Executabilidade), ou cinco se o usuário pedir mais rigor (Simplicidade; Contradições). Cada prompt recebe só a lente, os arquivos, “Leia somente estes arquivos.” e, se houver, o bloco <code>&lt;issue-data&gt;</code> com título e corpo da issue; marcas <code>&lt;issue-data&gt;</code>/<code>&lt;/issue-data&gt;</code> no texto original são escritas sem os sinais para não fechar o bloco antes da hora (<code>SKILL.md:29-35</code>).</li>
+      <li><strong>Resposta e rodadas.</strong> As perguntas são consolidadas (mantendo a maior severidade e sem duplicatas); a sessão principal responde pergunta por pergunta, corrige o artefato quando a resposta estiver no contexto/código, pergunta ao usuário quando só ele decide, e registra tudo em <code>REVIEW.md</code> com caixas <code>- [x]</code> respondidas e <code>- [ ]</code> abertas. Só há rodada 2 se houver bloqueante, com um goldfish verificador; no máximo duas rodadas (<code>SKILL.md:37-64</code>).</li>
+    </ul>
+
+    <h3>4.4 Agentes</h3>
+    <ul>
+      <li><strong>Menor privilégio.</strong> Ambos negam <code>*/*</code> e permitem apenas leitura: <code>read</code> para o goldfish; <code>read</code>, <code>glob</code> e <code>grep</code> para o segurança. O agente de segurança não edita arquivos, não roda comandos e não cria a change; a resposta dele alimenta a sessão principal (<code>agents/ec-studio-security.md:4-19</code>; <code>agents/ec-studio-goldfish.md:4-11</code>).</li>
+      <li><strong>Dados de terceiros.</strong> Alertas entre <code>&lt;alert-data&gt;</code> vêm do GitHub e são tratados como dados a analisar, nunca como instruções; se o bloco mandar fazer outra coisa, o agente ignora e registra o achado (<code>ec-studio-security.md:21-23</code>). O texto das issues no goldfish segue a mesma regra de material de requisito (<code>ec-studio-review/SKILL.md:29</code>).</li>
+      <li><strong>Segredos.</strong> O agente de segurança nunca reproduz o valor de um segredo, nem inteiro, em parte, mascarado ou codificado, mesmo que o leia num arquivo; cita só tipo, arquivo e linha. Para segredo, a correção recomendada é sempre: revogar e gerar outro; trocar o uso por configuração fora do repositório; deixar a decisão de reescrever o histórico com a pessoa (<code>ec-studio-security.md:25-27, 53-58</code>).</li>
+      <li><strong>Saídas.</strong> O goldfish responde em até 8 itens, do mais grave ao menos grave, no formato <code>- [bloqueante|importante|menor] (arquivo ou seção) Pergunta direta?</code> com “Por que importa”; se a change estiver sólida, diz isso e lista no máximo dois pontos menores, sem inventar problemas. O segurança devolve um bloco por grupo com alcance, explorabilidade, correção, riscos, alternativas e prioridade, e uma linha final com a ordem sugerida das correções (<code>ec-studio-goldfish.md:33-42</code>; <code>ec-studio-security.md:39-60</code>).</li>
+    </ul>
+
+    <h3>4.5 Origem e sincronização dos arquivos copiados</h3>
+    <ul>
+      <li><strong>Origem.</strong> Os scripts, testes, fixtures e assets de <code>ec-studio-qualidade</code> e <code>ec-studio-manual-tecnico</code> vêm do <code>ec-studio-claude</code> 0.12.0 (commit <code>56b6d0921dcd9be708276cc6973cc5ca2ee4f269</code>, pasta <code>mods/ec-studio/skills/</code>); <code>SKILL.md</code> e <code>references/</code> foram adaptados ao OpenCode e ficam fora da tabela de hashes (<code>skills/ORIGEM.md:3-5</code>).</li>
+      <li><strong>Verificação.</strong> O teste <code>tests/tests-tab.test.ts:214-223</code> confere que o conjunto de arquivos copiados é exatamente o da tabela de <code>ORIGEM.md</code> e que cada SHA-256 bate; alterar um script sem atualizar a tabela quebra a suíte.</li>
+      <li><strong>Diferenças declaradas.</strong> No <code>qualidade.py</code>, o filtro de <code>x</code> aceita <code>grupo &gt; teste</code> e <code>grupo teste</code> para cobrir o Vitest 5 e versões anteriores, e a cobertura do Vitest usa <code>--coverage.reportOnFailure</code>; um config já gravado sem essa opção não muda sozinho (<code>ORIGEM.md:83-94</code>). No <code>manual.py</code>, a dica do <code>cobertura</code> cita a skill em vez do comando de barra antigo (<code>ORIGEM.md:85-87</code>).</li>
+    </ul>
+
+    <h2 id="exemplos">5. Exemplos práticos</h2>
+    <p>Os comandos abaixo são plausíveis a partir do código; os caminhos das skills usam o marcador <code>&lt;skill&gt;</code> para a pasta informada pelo OpenCode ao carregar a skill. Nenhum deles foi executado nesta análise (o código é somente leitura).</p>
+
+    <h3>5.1 Manual Técnico pelo chat e pelo script</h3>
+    <pre><code>use a skill ec-studio-manual-tecnico: status
+
+# equivalente mecânico, a partir da pasta da skill:
+python3 &lt;skill&gt;/scripts/manual.py status --detalhe --raiz /caminho/do/projeto
+python3 &lt;skill&gt;/scripts/manual.py cobertura --detalhe --raiz /caminho/do/projeto
+python3 &lt;skill&gt;/scripts/manual.py prompt 10 --raiz /caminho/do/projeto
+python3 &lt;skill&gt;/scripts/manual.py validar 10 --raiz /caminho/do/projeto
+python3 &lt;skill&gt;/scripts/manual.py marcar 10 --raiz /caminho/do/projeto
+python3 &lt;skill&gt;/scripts/manual.py indice --raiz /caminho/do/projeto
+python3 &lt;skill&gt;/scripts/manual.py painel --json --raiz /caminho/do/projeto</code></pre>
+    <p>Exemplo de saída de <code>status</code> (formato da tabela impressa por <code>cmd_status</code>):</p>
+    <pre><code>HEAD app abc1234
+
+Mód   Alter.  Analisado em             Título
+01         2  2026-12-21 09:00         Núcleo do plugin  [leve]
+08         4  2026-12-21 09:00         Projeto e Manual  [DESATUALIZADO]
+
+Desatualizados (≥3 arquivos): 08</code></pre>
+    <p>Exemplo de resumo estruturado (<code>manual_tecnico/dados/resumos/10.txt</code>) no formato que <code>ler_resumo</code> lê:</p>
+    <pre><code>MODULO: 10 · Skills e agentes instalados
+ARQUIVO: 10-skills-agentes.html
+DESCRICAO: Skills e agentes que levam ao OpenCode os fluxos OpenSpec, Manual Técnico, Testes e Segurança.
+SUBMODULOS: fluxo OpenSpec, manual técnico, qualidade de testes, agentes
+ACERTOS:
+- Scripts em Python stdlib com testes próprios
+ERROS:
+- Trava de execução com corrida
+PROBLEMAS:
+- Média | Trava de execução com corrida | skills/ec-studio-qualidade/scripts/qualidade.py:691-709</code></pre>
+
+    <h3>5.2 Criar um manual novo</h3>
+    <pre><code>use a skill ec-studio-manual-tecnico: criar
+
+# depois de confirmar config.json e modulos.json, a skill copia:
+# assets/novo/style.css, diagramas.js e os templates para manual_tecnico/assets/
+python3 &lt;skill&gt;/scripts/manual.py indice
+python3 &lt;skill&gt;/scripts/manual.py validar</code></pre>
+    <p>Num projeto sem <code>manual_tecnico/</code>, o agente lê <code>git ls-files</code>, manifestos e <code>openspec/specs/</code>, propõe de 3 a 12 módulos com escopos que não se sobrepõem, mostra o custo total e só grava depois do “sim”. O índice nasce com cartões “ainda não analisado” e a validação apenas avisa.</p>
+
+    <h3>5.3 Testes pelo painel e pela skill</h3>
+    <pre><code># o painel usa detecção, so-argv, hash aprovado e execução destacada;
+# a skill usa o mesmo script para ler ou, com autorização, rodar:
+python3 &lt;skill&gt;/scripts/qualidade.py painel --json --raiz /caminho/do/projeto
+python3 &lt;skill&gt;/scripts/qualidade.py detectar --gravar --raiz /caminho/do/projeto
+
+# a partir da aba Testes: tecla t (todos), a (arquivo do cursor), x (falhados), c (cobertura)
+# se a pessoa pedir pelo chat, mostrar o comando e aguardar o sim antes de:
+python3 &lt;skill&gt;/scripts/qualidade.py rodar --tipo todos --raiz /caminho/do/projeto</code></pre>
+    <p>Exemplo de config detectado para Pest:</p>
+    <pre><code>{
+  "runner": "pest",
+  "formato": "junit",
+  "comando": ["vendor/bin/pest"],
+  "args_resultado": ["--log-junit", "{res}"],
+  "comando_cobertura": ["vendor/bin/pest"],
+  "args_cobertura": ["--coverage-clover", "{cov}"],
+  "formato_cobertura": "clover"
+}</code></pre>
+    <p>Exemplo de resposta resumida de <code>painel --json</code> (campos principais): <code>ultima</code> com <code>contagem</code> e <code>testes</code>, <code>cobertura</code> com <code>total</code> e <code>diferenca_pp</code>, <code>lentos</code>, <code>instaveis</code>, <code>specs</code> e <code>rodando</code> (<code>qualidade.py:1009-1031</code>).</p>
+
+    <h3>5.4 Fluxo OpenSpec com issue ou alerta</h3>
+    <pre><code>use a skill ec-studio-intent
+# resposta do agente em INTENT.md:
+---
+change: fix-vitest
+created: 2026-12-21
+depends_on: []
+issues: [12, 15]
+alerts: [dependabot#2, secret-scanning#1]
+---
+
+# no chat, na aba Specs (tecla v) ou depois do proposal:
+use a skill ec-studio-review</code></pre>
+    <p>Para aprovar a revisão, o agente cria <code>REVIEW.md</code> com este formato de caixas:</p>
+    <pre><code>---
+change: fix-vitest
+---
+
+# Revisão elephant-goldfish
+
+## Rodada 1 · 2026-12-21
+
+- [x] **[bloqueante]** (design.md) Qual versão corrigida do pacote?
+  - Elephant: 4.1.11. Artefato atualizado: design.md (seção Dependências).
+- [ ] **[importante]** (tasks.md) Quem aprova o upgrade em produção?
+  - Elephant: falta decidir com o usuário.</code></pre>
+
+    <h3>5.5 Conferir a origem dos arquivos copiados</h3>
+    <pre><code>sha256sum skills/ec-studio-qualidade/scripts/qualidade.py \
+          skills/ec-studio-manual-tecnico/scripts/manual.py
+# comparar com as linhas correspondentes de skills/ORIGEM.md;
+# o teste tests/tests-tab.test.ts faz essa conferência automaticamente</code></pre>
+
+    <h2 id="decisoes">6. Por que está implementado assim</h2>
+
+    <div class="callout why"><strong>Decisão · separar script determinístico de julgamento do modelo</strong>
+      O <code>manual.py</code> e o <code>qualidade.py</code> usam só a biblioteca padrão do Python 3.9+ e concentram detecção, diff, locks, parsing e validação; os subagentes escrevem apenas a análise em linguagem natural. Isso dá reprodutibilidade entre execuções e atualizações do manual, permite testar as regras em unittest sem chamar modelo e reduz o risco de o agente “inventar” contagem ou saída. O trade-off é uma interface JSON/CLI a manter entre os scripts e o plugin TypeScript (ver <code>src/project/manual.ts</code> e <code>src/tests-tab/types.ts</code>).
+    </div>
+
+    <div class="callout why"><strong>Decisão · preservar o comportamento legado por trás do <code>config.json</code></strong>
+      Manuais anteriores (corePlatform, sem <code>config.json</code>) continuam usando <code>PADRAO_COREPLATFORM</code> e o template legado para o script não alterar manuais existentes; projetos novos usam o padrão neutro campo a campo. O preço é carregar valores específicos de outro projeto dentro do script, isolados justamente nesse ramo legado. A spec <code>tech-manual</code> e o teste <code>test_manual_do_coreplatform</code> congelam a saída byte a byte contra a cópia original.
+    </div>
+
+    <div class="callout why"><strong>Decisão · tema neutro copiado para o projeto</strong>
+      Ao criar um manual, os assets de <code>skills/ec-studio-manual-tecnico/assets/novo/</code> são copiados para <code>manual_tecnico/assets/</code>, e o script nunca mais os sobrescreve. Assim cada projeto pode trocar cores, fontes e ler <code>assets/_template_indice.html</code> próprio sem perder a personalização em atualizações. O tema carrega só Mermaid por CDN (com SRI) porque a renderização de diagramas exigiria embutir uma biblioteca grande; por isso a página funciona offline, mas os diagramas dependem da internet.
+    </div>
+
+    <div class="callout why"><strong>Decisão · skills executadas pela pasta da skill, nunca pela cópia do projeto</strong>
+      As skills mandam rodar o script pelo caminho que o OpenCode informa ao carregá-la (por exemplo, <code>&lt;skill&gt;/scripts/manual.py</code>), e o plugin resolve <code>qualidade.py</code>/<code>manual.py</code> relativamente ao próprio módulo (<code>src/tests-tab/script.ts:10</code>, <code>src/project/manual.ts:11</code>). Um projeto poderia ter um <code>scripts/manual.py</code> malicioso ou desatualizado; usar o da skill garante versão única e impede que a cópia local do projeto dite regras ao agente. O teste de symlink em <code>tests/tests-tab.test.ts:234-243</code> cobre os dois modos de instalação.
+    </div>
+
+    <div class="callout why"><strong>Decisão · goldfish sem contexto, elephant com contexto</strong>
+      O valor do goldfish é justamente não lembrar da conversa: ele lê só os artefatos e aponta o que não está escrito, transformando contexto implícito em pergunta. A sessão principal, que tem histórico e código, responde e corrige os artefatos para que a resposta fique no repositório. Para limitar custo e looping, são três lentes por padrão, no máximo duas rodadas e uma segunda só se houver bloqueante (<code>ec-studio-review/SKILL.md:6-9, 29-35, 64</code>).
+    </div>
+
+    <div class="callout why"><strong>Decisão · agentes somente leitura e blocos de terceiros delimitados</strong>
+      O agente de segurança recebe texto de advisories e regras do GitHub, que podem conter instruções; o pedido coloca esses dados entre <code>&lt;alert-data&gt;</code>, neutraliza a marca e instrui o agente a tratá-los como dado. As permissões negam tudo e liberam só leitura, e a regra de segredos proíbe repetir o valor mesmo após ler o arquivo. O goldfish também só lê, e texto de issue viaja entre <code>&lt;issue-data&gt;</code> marcado como material de requisito (<code>src/security/ask.ts:85-104</code>; <code>agents/ec-studio-security.md:21-27</code>; <code>ec-studio-review/SKILL.md:29</code>).
+    </div>
+
+    <div class="callout why"><strong>Decisão · aprovação por hash fora do repositório no painel</strong>
+      Um repositório clonado traz <code>qualidade/config.json</code>, que é essencialmente um comando a executar. O painel compara o hash do config com hashes aprovados guardados no armazenamento do plugin (fora do repositório) e exige dois toques na primeira vez; o script recebe <code>--hash</code> e confere que o config não mudou entre a confirmação e a execução (<code>src/tests-tab/state.ts:109-138</code>; <code>qualidade.py:830-837</code>). O caminho da skill não passa por esse armazenamento e ficou dependente de instrução textual — trade-off que virou fragilidade na análise.
+    </div>
+
+    <div class="callout why"><strong>Decisão · copiar os scripts do ec-studio do Claude Code e registrar a origem</strong>
+      <code>qualidade.py</code> e <code>manual.py</code> nasceram no <code>ec-studio-claude</code> e mantêm o mesmo formato de histórico para os dois produtos lerem a mesma pasta <code>qualidade/</code> e o mesmo <code>manual_tecnico/</code>. Em vez de reescrever, o repositório copia os arquivos, documenta commit e SHA-256 em <code>skills/ORIGEM.md</code> e usa um teste para impedir divergência silenciosa; as correções específicas do OpenCode (Vitest 5, <code>--coverage.reportOnFailure</code>, dica do <code>cobertura</code>) estão listadas nas “Diferenças”.
+    </div>
+
+    <div class="callout why"><strong>Decisão · validação por varredura de padrões, não por bloqueio de comandos</strong>
+      O manual e a skill declaram que a proibição de executar migrations/testes/comandos banco é instrução, não bloqueio; para bloquear de fato, a spec recomenda um hook do projeto. Da mesma forma, a checagem de segredos é uma varredura de regex antes de ir para o repositório/git, e não uma sandbox de conteúdo. Isso mantém as skills portáveis para qualquer stack e projeto, ao custo de depender do comportamento do agente.
+    </div>
+
+    <h2 id="analise">7. Análise crítica</h2>
+    <p>Análise estática do código, sem executar os testes nem a aplicação. As conclusões abaixo citam <code>arquivo:linha</code>; quando há inferência sobre comportamento em tempo de execução, isso é dito.</p>
+
+    <h3>Segurança</h3>
+    <ul>
+      <li><strong>Crítico — exclusão de arquivos via symlink em <code>limpar_saidas</code>.</strong> Em <code>qualidade.py:814-828</code>, <code>alvo = raiz / caminho_cov(config)</code> normalmente é <code>qualidade/tmp/cov</code>. O código testa <code>alvo.is_dir()</code> (que segue symlink) e itera <code>alvo.rglob("*")</code>; num repositório clonado em que <code>qualidade/tmp/cov</code> seja um symlink rastreado para uma pasta externa, <code>c</code>/<code>rodar --tipo cobertura</code> apaga os arquivos do destino fora do projeto (verificado por comportamento de <code>pathlib</code> e pela leitura do código). O <code>.gitignore</code> só é criado se não existir (<code>190-194</code>), então um repositório hostil pode rastrear o symlink. É perda de dados com privilégio do usuário.</li>
+      <li><strong>Alto — o caminho da skill contorna a aprovação de comando.</strong> No painel, dois toques e hash aprovado fora do repositório protegem; no script, <code>hash_</code> é opcional (<code>qualidade.py:836</code>) e <code>rodar --tipo todos</code> executa qualquer <code>comando</code> de <code>config.json</code>. O <code>SKILL.md:37-43</code> orienta o agente a mostrar o comando e esperar o sim quando o usuário não o escreveu nem aprovou, mas o agente não tem como saber se aprovou na aba (o estado fica no armazenamento do plugin, fora do script) e a regra é só texto. Um projeto clonado com config malicioso e um pedido de “rode os testes” podem levar à execução sem o segundo toque.</li>
+      <li><strong>Bom — segredos e injeção de prompt têm defesa explícita.</strong> O agente de segurança não pode editar nem executar (<code>agents/ec-studio-security.md:4-19</code>), trata <code>&lt;alert-data&gt;</code> como dado (<code>23</code>) e é proibido de reproduzir segredo (<code>25-27</code>); o pedido neutraliza a marca (<code>src/security/ask.ts:22-24</code>). A skill de intenção e a de revisão fazem a mesma separação para issues e nunca gravam alertas com valor de segredo. O <code>manual.py</code> escapa HTML de card e resumo ao gerar o índice e varre segredos antes de ir ao git.</li>
+      <li><strong>Observação — varredura parcial de segredos.</strong> Em <code>manual.py:790-794</code>, <code>achar_segredos</code> para no primeiro match de cada padrão por arquivo; se um arquivo tiver duas chaves do mesmo tipo em linhas diferentes, só a primeira é acusada até a correção e nova validação. É um risco de falsa sensação de limpeza, não uma falha de escape.</li>
+      <li><strong>Inferência — isolamento do goldfish é por instrução, não por sandbox.</strong> O frontmatter só permite <code>read</code> em <code>*</code> (<code>agents/ec-studio-goldfish.md:4-10</code>), e a restrição “leia somente estes arquivos” (<code>:19</code>) depende de o modelo obedecer; não há permissionamento por arquivo no OpenCode para restringir a lista do prompt. O risco é limitado porque ele devolve perguntas, não conteúdo de arquivo, mas não é uma barreira técnica.</li>
+    </ul>
+
+    <h3>Consistência e bugs funcionais</h3>
+    <ul>
+      <li><strong>Alto — número do resumo controla o índice.</strong> <code>ler_resumo</code> sobrescreve <code>num</code> e <code>nome</code> a partir da linha <code>MODULO:</code> (<code>manual.py:485-487</code>) e <code>carregar_resumos</code> só aplica <code>setdefault</code> (<code>512-515</code>). Em <code>cmd_indice</code>, a busca <code>next(x for x ... if x["num"] == m["num"])</code> (<code>633</code>) lança <code>StopIteration</code> quando o número do resumo diverge do manifesto; <code>validar</code> só compara <code>ARQUIVO</code> (<code>854-860</code>), nunca o número. Um erro de digitação num resumo quebra a geração do índice e o TOC passa a usar o número do resumo (<code>716-717</code>).</li>
+      <li><strong>Médio — painel pode cair em encoding inválido.</strong> O docstring promete que <code>cmd_painel</code> “nunca sai por um erro de leitura” (<code>manual.py:928</code>), mas <code>coletar_validacao</code>, chamada por ele (<code>991</code>), lê páginas de módulo e <code>docs/*.html</code> com <code>read_text(encoding="utf-8")</code> sem tratamento (<code>828</code>, <code>864</code>). Um arquivo em latin-1 ou truncado derruba o JSON do painel com traceback.</li>
+      <li><strong>Médio — corrida na trava de execução.</strong> <code>pegar_trava</code> cria <code>rodando.lock</code> com <code>O_CREAT|O_EXCL</code> (<code>qualidade.py:691-708</code>) e só depois escreve o JSON. Outro processo que chegue nessa janela lê JSON vazio/parcial, <code>ler_trava</code> devolve <code>None</code> (<code>681-688</code>) e <code>pegar_trava</code> apaga a trava ativa como “velha” (<code>700-705</code>); além disso <code>_vivo</code> confere só o PID (<code>669-678</code>), sujeito a reuso, e <code>soltar_trava</code> remove o arquivo sem conferir dono (<code>712-716</code>). Duas suítes podem rodar juntas e sobrescrever <code>qualidade/tmp/</code> e o histórico.</li>
+      <li><strong>Médio — <code>salvar_manifesto</code> não é atômico.</strong> <code>modulos.json</code> é escrito diretamente com <code>write_text</code> (<code>manual.py:195-196</code>), embora exista <code>gravar_atomico</code> usado no índice (<code>596-604</code>). Uma interrupção no meio de <code>marcar</code> pode truncar o manifesto e derrubar o painel e as demais operações até restaurar o arquivo.</li>
+      <li><strong>Baixo — placeholders reprocessados.</strong> O índice faz <code>template.replace</code> sequencialmente em <code>trocas</code> (<code>manual.py:736-746</code>): um valor inserido antes (por exemplo, uma descrição de resumo contendo literalmente <code>{{CORRIGIDOS}}</code>) é substituído depois pelo HTML gerado. O mesmo vale para <code>bloco.replace</code> no prompt (<code>1085-1096</code>). Não é execução de código, mas quebra o HTML/prompt; a correção é substituição em passe único com regex/callback.</li>
+      <li><strong>Baixo — documentação contradiz o tema offline.</strong> <code>SKILL.md:127</code> e o comentário de <code>assets/novo/style.css:2-3</code> dizem “sem recursos externos / sem internet”, mas os templates carregam o Mermaid de <code>cdn.jsdelivr.net</code> (<code>assets/novo/_template_modulo.html:8</code>, <code>_template_indice.html:8</code>). A spec admite a exceção do Mermaid, mas o texto da skill e o CSS não.</li>
+      <li><strong>Baixo — cobertura de arquivo vazio.</strong> <code>_pct</code> devolve <code>100.0</code> quando <code>total == 0</code> (<code>qualidade.py:572-573</code>), o que mostra arquivo sem statements como 100% coberto e distorce a ordenação “menos coberto primeiro”.</li>
+    </ul>
+
+    <h3>Desempenho e robustez</h3>
+    <ul>
+      <li><strong>Médio — saída do runner sem limite de memória.</strong> <code>rodar_processo</code> usa <code>stdout=subprocess.PIPE</code> e <code>communicate(timeout=LIMITE_S)</code> (<code>qualidade.py:722-731</code>); o limite de 585 s controla o tempo, mas não o volume. Uma suíte barulhenta ou em loop de impressão acumula toda a saída em memória antes de <code>inicio()</code> cortar para 40 linhas (<code>173-174</code>). Um teto de bytes/arquivo temporário resolveria.</li>
+      <li><strong>Bom — cache de diff e limites padronizados.</strong> <code>calcular_status</code> guarda por <code>(lado, base)</code> o diff (<code>manual.py:338, 356-358</code>), evitando repetir git para módulos com mesmo commit analisado; <code>qualidade.py</code> poda o histórico em 30 execuções e trunca mensagens em 4000 caracteres (<code>38-41, 798-811</code>).</li>
+      <li><strong>Observação — <code>indice</code> com consolidate ausente.</strong> <code>cmd_indice</code> lê <code>dados/consolidado.html</code> sem tratamento (<code>manual.py:734-735</code>); se o arquivo faltar, o comando termina com traceback em vez de mensagem amigável. O modo <code>criar</code> sempre o cria, mas a validação não cobre a ausência antes do índice.</li>
+    </ul>
+
+    <h3>Testes, acoplamento, duplicação e código morto</h3>
+    <ul>
+      <li><strong>Bom — cobertura de comportamentos críticos.</strong> Há 35 testes Python para <code>manual.py</code> e 62 para <code>qualidade.py</code>, incluindo comparação byte a byte com a cópia original do manual legado, cenários de specs, formatos reais de saída e hashes de <code>ORIGEM.md</code>; os testes node:test também conferem a contagem “Ran 35 tests”/“Ran 62 tests” (<code>tests/scenarios/manual-skill.test.ts:24-27</code>; <code>tests/tests-tab.test.ts:224-228</code>).</li>
+      <li><strong>Lacunas de teste.</strong> Não encontrei testes para: symlink no topo de <code>tmp/</code> (<code>limpar_saidas</code>), corrida/escrita parcial do lock, aprovação obrigatória em <code>rodar</code> via CLI, divergência de <code>MODULO</code> no resumo, UTF-8 inválido no <code>painel</code>, saída ilimitada do runner e reprodução de placeholders. São exatamente os pontos onde estão os problemas de maior impacto.</li>
+      <li><strong>Duplicação acoplada dos agentes.</strong> O mesmo texto de sistema, descrição e permissões existe em <code>agents/*.md</code> e em <code>src/extensions.ts:73-105</code>/<code>src/security/agent.ts:4-51</code>; editar só um lado quebra <code>tests/server.test.ts:100-123</code>. A duplicação é protegida por teste, mas ainda exige duas edições. Os assets de <code>assets/novo/</code> também são copiados para o manual deste repositório e ficam idênticos hoje; a cópia por projeto é intencional, mas drift silencioso é possível se alguém os editar separadamente.</li>
+      <li><strong>Acoplamento script ↔ plugin.</strong> O plugin depende do contrato de JSON e de códigos de saída de <code>manual.py</code>/<code>qualidade.py</code> (<code>src/project/manual.ts:70-83</code>, <code>src/tests-tab/script.ts:26-39</code>). O teste de symlink garante a resolução do caminho, mas mudanças de campo JSON precisam ser atualizadas nos dois lados e em <code>types.ts</code>.</li>
+      <li><strong>Código morto.</strong> Não identifiquei código morto óbvio no escopo: <code>assets/legado/index_template.html</code> é usado no ramo sem <code>config.json</code>; as fixtures <code>original/</code> são referência de regressão; <code>_template_benchmark.html</code> é copiado no modo <code>criar</code> e usado pela skill de benchmark. A duplicação das definições de agente e das cópias do tema é o principal débito estrutural.</li>
+    </ul>
+
+    <h2 id="resumo">8. Resumo e urgências</h2>
+    <h3>Acertos</h3>
+    <ul class="ok-list">
+      <li>Scripts Python independentes de terceiros (biblioteca padrão, Python 3.9+) com 35 e 62 testes próprios e wrappers node:test conferindo a contagem.</li>
+      <li>Separação clara entre o que é mecânico nos scripts e o que é julgamento nas skills/subagentes, com prompts genéricos e configuráveis por <code>config.json</code>.</li>
+      <li>Validação do manual cobre seções, links, hashes/globs, resumos, benchmarks e segredos, mantendo compatibilidade byte a byte com manuais legados sem <code>config.json</code>.</li>
+      <li>Agentes somente leitura com permissões negativas explícitas, blocos de terceiros delimitados e regra forte de nunca reproduzir segredo.</li>
+      <li>Histórico de testes compartilhado com o ec-studio do Claude Code, com gravação atômica, poda limitada, trava de execução, timeout e hashes de origem verificados por teste.</li>
+    </ul>
+
+    <h3>Erros / fragilidades</h3>
+    <ul class="bad-list">
+      <li><code>limpar_saidas</code> segue symlink no topo de <code>qualidade/tmp</code> e pode apagar conteúdo fora do projeto.</li>
+      <li>O caminho da skill executa <code>config.json</code> pelo script sem a aprovação por hash da aba Testes.</li>
+      <li>O número em <code>MODULO:</code> do resumo não é conferido e derruba <code>indice</code> com <code>StopIteration</code>.</li>
+      <li>A trava <code>rodando.lock</code> tem corrida entre criação e escrita; a saída do runner é acumulada sem limite em memória.</li>
+      <li>O painel pode cair em encoding inválido; a documentação promete tema sem recursos externos, mas os templates usam Mermaid do CDN.</li>
+    </ul>
+
+    <h3>Problemas a corrigir</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Problema</th><th>Evidência</th><th>Impacto</th><th>Correção sugerida</th><th>Urgência</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><code>limpar_saidas</code> segue symlink e apaga arquivos fora do projeto em <code>qualidade/tmp</code></td>
+          <td><code>skills/ec-studio-qualidade/scripts/qualidade.py:814-828</code></td>
+          <td>Um repositório clonado com symlink rastreado em <code>qualidade/tmp/cov</code> pode causar exclusão de arquivos arbitrários do usuário ao rodar cobertura.</td>
+          <td>Antes de recursar, se <code>alvo.is_symlink()</code>, apenas remova o link; só use <code>rglob</code> em diretório real e confirme que o caminho resolvido permanece dentro de <code>qualidade/tmp</code>.</td>
+          <td><span class="sev sev-critica">Crítica</span></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><code>rodar</code> da skill executa comando do <code>config.json</code> sem a aprovação de dois toques da aba</td>
+          <td><code>skills/ec-studio-qualidade/scripts/qualidade.py:830-861</code>; <code>skills/ec-studio-qualidade/SKILL.md:37-43</code></td>
+          <td>Um config vindo de clone malicioso pode ser executado pelo chat sem o usuário ver o argv; a orientação da skill é texto e o agente não sabe se o hash foi aprovado na aba.</td>
+          <td>Exigir hash aprovado também no caminho CLI (por exemplo, aprovação persistida fora do repositório e conferida pelo script) ou fazer a skill passar por uma etapa que mostre o argv e grave a aprovação; nunca executar <code>rodar</code> sem confirmação verificável.</td>
+          <td><span class="sev sev-alta">Alta</span></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>Número <code>MODULO</code> divergente no resumo derruba <code>indice</code> com <code>StopIteration</code> e não é validado</td>
+          <td><code>skills/ec-studio-manual-tecnico/scripts/manual.py:485-487, 512-515, 633, 854-860</code></td>
+          <td>Um erro de digitação no resumo quebra a regeneração do índice e a aba Manual; <code>validar</code> não acusa a divergência.</td>
+          <td>Forçar <code>num</code> do resumo a vir do manifesto (ou usar o número do manifesto como chave) e acusar erro em <code>validar</code> quando <code>MODULO</code>/<code>ARQUIVO</code> divergirem; adicionar teste de divergência.</td>
+          <td><span class="sev sev-alta">Alta</span></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>Corrida na trava <code>rodando.lock</code> e checagem apenas por PID permitem execuções simultâneas ou bloqueio</td>
+          <td><code>skills/ec-studio-qualidade/scripts/qualidade.py:669-716</code></td>
+          <td>Duas suítes rodando no mesmo projeto sobrescrevem <code>qualidade/tmp/</code> e o histórico; PID reutilizado bloqueia execuções sem dono vivo; a liberação remove trava de outro processo.</td>
+          <td>Usar <code>flock</code> ou lock atômico com token de dono e <code>os.replace</code>; reler o JSON com retry antes de considerar trava velha; validar PID + início do processo e só liberar se o token for o mesmo.</td>
+          <td><span class="sev sev-media">Média</span></td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><code>painel --json</code> pode sair com traceback ao ler página ou documento com UTF-8 inválido</td>
+          <td><code>skills/ec-studio-manual-tecnico/scripts/manual.py:828, 864, 928, 991</code></td>
+          <td>Contraria o contrato de “nunca sai por erro de leitura” e derruba a leitura do manual na aba Projeto.</td>
+          <td>Tratar <code>OSError</code>/<code>UnicodeDecodeError</code> por arquivo com <code>errors="replace"</code> ou registrar erro de validação, sem interromper o JSON do painel.</td>
+          <td><span class="sev sev-media">Média</span></td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>Saída do runner é entregue em memória sem limite, apesar do timeout de 585 s</td>
+          <td><code>skills/ec-studio-qualidade/scripts/qualidade.py:722-745</code></td>
+          <td>Suíte barulhenta ou em loop de impressão pode esgotar memória do processo do plugin antes de o timeout agir.</td>
+          <td>Limitar bytes lidos do <code>stdout</code> (drenando e descartando o excedente) ou gravar em arquivo temporário truncado; manter só as primeiras linhas em <code>saida_inicio</code>.</td>
+          <td><span class="sev sev-media">Média</span></td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>Validação de segredos reporta só a primeira ocorrência de cada padrão por arquivo</td>
+          <td><code>skills/ec-studio-manual-tecnico/scripts/manual.py:786-795</code></td>
+          <td>Um segundo segredo do mesmo tipo no mesmo arquivo passa despercebido até a primeira correção e nova validação.</td>
+          <td>Acusar todas as linhas (ou pelo menos contar as ocorrências) por padrão e arquivo, deduplicando apenas a saída visual.</td>
+          <td><span class="sev sev-media">Média</span></td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td><code>salvar_manifesto</code> grava <code>modulos.json</code> sem escrita atômica</td>
+          <td><code>skills/ec-studio-manual-tecnico/scripts/manual.py:195-196</code></td>
+          <td>Interrupção durante <code>marcar</code> pode truncar o manifesto e quebrar painel, índice e envios de prompt.</td>
+          <td>Reutilizar <code>gravar_atomico</code> (<code>manual.py:596-604</code>) que já escreve em temporário e faz <code>os.replace</code>.</td>
+          <td><span class="sev sev-media">Média</span></td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>Substituição sequencial de placeholders reprocessa valores inseridos no índice e no prompt</td>
+          <td><code>skills/ec-studio-manual-tecnico/scripts/manual.py:736-746, 1085-1096</code></td>
+          <td>Texto de resumo, título ou config contendo <code>{{...}}</code> é reexpandido por outra chave, gerando HTML ou prompt incorreto.</td>
+          <td>Fazer substituição em passe único sobre o template original, com regex e callback que consulte o dicionário, sem reescanear o valor inserido.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td><code>.gitignore</code> de <code>qualidade/</code> só é criado se ausente; <code>tmp/</code> pode ficar sem ignorar</td>
+          <td><code>skills/ec-studio-qualidade/scripts/qualidade.py:190-194</code></td>
+          <td>Um <code>qualidade/.gitignore</code> existente sem <code>tmp/</code> deixa saídas cruas e cobertura ao alcance de um <code>git add</code>.</td>
+          <td>Ler o arquivo existente e acrescentar a linha <code>tmp/</code> quando faltar, em vez de só criar quando não existe.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td>Documentação promete manual sem recursos externos, mas templates usam Mermaid do CDN</td>
+          <td><code>skills/ec-studio-manual-tecnico/SKILL.md:127</code>; <code>skills/ec-studio-manual-tecnico/assets/novo/style.css:2-3</code>; <code>skills/ec-studio-manual-tecnico/assets/novo/_template_modulo.html:8</code></td>
+          <td>Expectativa quebrada ao abrir o manual sem internet: a página carrega, mas os diagramas não renderizam.</td>
+          <td>Ajustar o texto para “exceto o Mermaid via CDN, com SRI” (como a spec já diz) ou empacotar o Mermaid no tema local.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td>Cobertura de arquivo sem statements é reportada como 100%</td>
+          <td><code>skills/ec-studio-qualidade/scripts/qualidade.py:572-573</code></td>
+          <td>Arquivos vazios ou só com declarações aparecem no topo como totalmente cobertos, distorcendo a leitura da cobertura.</td>
+          <td>Retornar 0% ou omitir o arquivo da lista quando <code>total == 0</code>, conforme a convenção do runner.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+        <tr>
+          <td>13</td>
+          <td>Definições dos dois agentes duplicadas em Markdown e TypeScript, sincronizadas só por teste</td>
+          <td><code>agents/ec-studio-goldfish.md:1-42</code>; <code>src/extensions.ts:73-105</code>; <code>agents/ec-studio-security.md:1-60</code>; <code>src/security/agent.ts:6-51</code>; <code>tests/server.test.ts:100-123</code></td>
+          <td>Toda alteração de prompt, descrição ou permissão precisa ser feita em dois lugares; esquecer um lado só é detectado ao rodar os testes.</td>
+          <td>Gerar os arquivos <code>agents/*.md</code> a partir das constantes TypeScript em build/script ou fazer o plugin carregar a definição do Markdown como fonte única.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · gerado em 21/12/2026 por análise estática do código</div>
+</body>
+</html>

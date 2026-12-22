@@ -1,0 +1,27 @@
+MODULO: 02 · Arquivos e Diffs
+ARQUIVO: 02-arquivos-diffs.html
+DESCRICAO: As abas Arquivos e Diffs do ec-studio: navegação de pastas com badges git, preview numerado limitado, lista de alterações e diff colorido, com abertura no Helix e envio de referência/revisão ao prompt do agente.
+SUBMODULOS: Aba Arquivos (estado e ações), Badges git de arquivos e pastas, Renderização da lista e do preview, Aba Diffs (estado e ações), Renderização da lista e do diff colorido
+ACERTOS:
+- Estado em SolidJS separado de views puras em Line[], com teclado e clique usando as mesmas ações
+- Abas somente leitura, sem envio automático ao agente e com texto externo sanitizado por plain()
+- Limites de proteção explícitos: preview de 1 MiB, detecção de binário em 8000 caracteres, 400 linhas de diff e 1000 entradas
+- Filtro e comparação compartilhados com rascunho e limpeza consistentes entre as abas
+- Integração com Helix, agente e aba Git resolvida por serviços reutilizados e sem duplicar o renderizador de diff
+ERROS:
+- Aba Diffs compara só contra HEAD e mostra sem diferenças para mudanças que existem apenas no stage com working tree igual ao HEAD
+- Estado open da doca permanece ativo no Workbench e prevalece sobre o cursor em Arquivos e Diffs
+- Releitura de 6 s roda listagem/preview/diff sem checar aba ativa ou mudança de arquivo e leituras do mesmo caminho podem concluir fora de ordem
+- Classificação de estado duplicada e divergente entre badges.ts e diff/view.ts em estados compostos como AM e ??
+- Erros de leitura/diff e limites de 1000 entradas/200 contagens são apresentados como ausência de conteúdo ou truncamento silencioso
+PROBLEMAS:
+- Alta | Aba Diffs mostra sem diferenças para mostrar em arquivo cujo diff está só no stage e cujo working tree voltou ao HEAD (MM/AD) | src/diff/state.ts:31-34
+- Média | open da doca permanece ativo no Workbench e tem precedência sobre o cursor em Arquivos e Diffs | src/files/state.ts:43-44
+- Média | Releitura periódica de 6 s executa listEntries mesmo com outra aba visível e relê preview/git diff inteiros sem checar alteração | src/files/state.ts:46-58
+- Média | Classificação do estado git duplicada e divergente entre Arquivos (badgeOf) e Diffs/Git (markOf) | src/files/badges.ts:17-24
+- Média | Leituras assíncronas do mesmo caminho podem terminar fora de ordem e sobrescrever o resultado mais novo | src/files/state.ts:46-54
+- Baixa | Falhas de leitura/diff viram mensagens enganosas pois readPreview captura qualquer erro e readDiff ignora exitCode/stderr | src/repo.ts:147-149
+- Baixa | Truncamento silencioso em diretório limitado a 1000 entradas e contagem de não rastreados limitada aos 200 primeiros | src/repo.ts:12,14-15,77-79,121
+- Baixa | Symlink para diretório é tratado como arquivo comum e o preview falha como inexistente | src/repo.ts:118-120
+- Baixa | Arquivo vazio exibe uma linha numerada 1 em vez de indicar arquivo vazio | src/repo.ts:146
+- Baixa | Colorização do diff não reconhece diff combinado de conflito nem metadados como No newline; marcadores viram linhas verdes/vermelhas | src/diff/view.ts:25-28

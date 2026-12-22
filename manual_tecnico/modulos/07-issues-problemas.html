@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Issues e problemas do manual — Manual Técnico</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="../assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>Módulo 07</small></div>
+  <nav><a href="../index.html">← Índice</a><a href="../index.html#consolidado">Consolidado</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Nesta página</h4>
+    <ol>
+      <li><a href="#visao-geral">1. Visão geral</a></li>
+      <li><a href="#componentes">2. Componentes</a></li>
+      <li><a href="#fluxos">3. Fluxos</a></li>
+      <li><a href="#regras">4. Regras de negócio</a></li>
+      <li><a href="#exemplos">5. Exemplos práticos</a></li>
+      <li><a href="#decisoes">6. Por que está assim</a></li>
+      <li><a href="#analise">7. Análise crítica</a></li>
+      <li><a href="#resumo">8. Resumo e urgências</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <h1>Issues e problemas do manual</h1>
+    <p class="lead">Transforma as issues abertas do repositório e os problemas registrados no Manual Técnico em trabalho rastreável na aba Specs: lista com urgência e vínculos às changes, comentários, fechamento com evidência, criação de issues a partir de changes e publicação em lote dos problemas do manual sem duplicar.</p>
+    <p class="meta">Escopo: <code>src/issues/*</code></p>
+
+    <h2 id="visao-geral">1. Visão geral</h2>
+    <p>O módulo é a sub-aba <strong>Issues</strong> da aba <strong>Specs</strong> do painel nativo (TUI) do ec-studio. Ele resolve três dores do ciclo de trabalho do desenvolvedor:</p>
+    <ul>
+      <li><strong>Ver o que importa primeiro</strong>: lista as issues abertas do provedor (GitHub, GitLab, Gitea/Forgejo) agrupadas pelos rótulos de urgência usados pelo manual (<code>Crítica</code>, <code>Alta</code>, <code>Média</code>, <code>Baixa</code>) e mostra as changes OpenSpec que citam cada uma no <code>INTENT.md</code>.</li>
+      <li><strong>Agir sem sair do terminal</strong>: comentar, fechar a issue de uma change já arquivada, abrir a issue no navegador ou no Helix, filtrar, trocar o remoto e o tipo de host, e propor uma change nova a partir de uma issue.</li>
+      <li><strong>Levar os problemas do Manual Técnico ao provedor</strong>: quando o repositório tem <code>manual_tecnico/</code> na mesma raiz do git, a sub-aba oferece a lista de problemas por urgência e cria issues com rótulos e uma marca oculta que liga cada issue ao problema de origem, uma a uma ou em lote.</li>
+    </ul>
+    <p><strong>Usuários</strong>: a pessoa desenvolvedora que usa o ec-studio com o OpenCode v2, tanto em projetos com OpenSpec quanto em projetos sem OpenSpec (a sub-aba Issues continua disponível quando as outras sub-abas não estão; ver a fronteira do módulo 06).</p>
+    <p><strong>Submódulos lógicos</strong>:</p>
+    <div class="grid">
+      <div class="card"><strong>Issues</strong> — leitura, vínculos, aviso de prontas para fechar, rascunho, comentário, fechamento e actions (<code>state.ts</code>, <code>view.ts</code>, <code>urgency.ts</code>).</div>
+      <div class="card"><strong>Identidade do problema</strong> — funções puras de id FNV-1a 64, marca HTML, ordenação, filtro, cerca de código e rascunho (<code>manual-problems.ts</code>).</div>
+      <div class="card"><strong>Problemas do manual</strong> — lista, leitura das issues com rótulo <code>manual-tecnico</code>, criação única, confirmação de duplicada e lote com ritmo/retentativa (<code>problems.ts</code>, <code>problems-view.ts</code>).</div>
+    </div>
+    <div class="callout why"><strong>Fronteira</strong> — este módulo <em>não</em> fala com a API do provedor nem guarda tokens: toda leitura e escrita passa pela interface <code>IssueOps</code> de <code>src/forge/*</code> (módulo 04). O vínculo com changes e a gravação do número no <code>INTENT.md</code> pertencem ao OpenSpec (módulo 06); a leitura do manual em si (<code>manual.py</code>, <code>project.panel()</code>) pertence ao módulo 08; teclas, painel, resumo e Helix pertencem ao módulo 01.</div>
+
+    <h2 id="componentes">2. Componentes</h2>
+
+    <h3>2.1 Arquivos e responsabilidades</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Arquivo</th><th>Papel</th><th>Depende de</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/issues/urgency.ts</code></td><td>Traduz rótulos de issue em índice de urgência (0 a 3 ou <code>NO_URGENCY</code>) e ordena por urgência, atualização e número.</td><td><code>forge/types.ts</code></td></tr>
+        <tr><td><code>src/issues/state.ts</code></td><td>Estado e ações da sub-aba Issues: leitura, vínculos, aviso, rascunho de issue/change, comentário, fechamento, Helix, troca de remoto/host, integração com os problemas do manual.</td><td>Solid, <code>core</code>, <code>spec/*</code>, <code>forge/*</code>, <code>project/*</code>, <code>helix</code>, <code>activity</code></td></tr>
+        <tr><td><code>src/issues/view.ts</code></td><td>Desenha a lista de issues, o detalhe da issue do cursor, as linhas de vínculo e o rascunho (<code>draftLines</code>, compartilhado com a view de Specs).</td><td><code>pane/lines.ts</code>, <code>ui-kit</code>, <code>forge/common.ts</code></td></tr>
+        <tr><td><code>src/issues/manual-problems.ts</code></td><td>Funções puras: normalização do texto, id FNV-1a de 64 bits, marca oculta, seleção de vínculo, montagem das linhas de problema, filtro, cerca de código e rascunho.</td><td><code>forge/types.ts</code>, <code>project/manual.ts</code>, <code>urgency.ts</code></td></tr>
+        <tr><td><code>src/issues/problems.ts</code></td><td>Estado da lista de problemas, leitura das issues com rótulo, criação de uma issue de problema e criação em lote com limite/retentativa.</td><td>Solid, <code>core</code>, <code>forge/*</code>, <code>project/*</code>, <code>manual-problems.ts</code></td></tr>
+        <tr><td><code>src/issues/problems-view.ts</code></td><td>Desenha a lista de problemas e o detalhe do problema do cursor.</td><td><code>pane/lines.ts</code>, <code>manual-problems.ts</code>, <code>problems.ts</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.2 Endpoints, rotas e controllers</h3>
+    <p>Este é um plugin de TUI: <strong>não há endpoints HTTP, rotas, controllers, jobs nem banco de dados</strong>. A superfície de entrada é o mapa de actions/teclas da sub-aba, consumido por <code>src/studio.ts</code> e <code>src/tabs.ts</code> (módulo 01).</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Action (id)</th><th>Tecla</th><th>Condição (<code>when</code>)</th><th>Efeito</th><th>Evidência</th></tr></thead>
+      <tbody>
+        <tr><td><code>new-issue</code></td><td><code>a</code></td><td>Sem campo/menu; na sub-aba Issues ou em Changes/Detalhe com change selecionada e sem edição aberta</td><td>Abre o campo de nova issue (em branco, de uma change ou do problema do cursor); o segundo <code>a</code> publica</td><td><code>state.ts:470</code>, <code>state.ts:643</code></td></tr>
+        <tr><td><code>new</code></td><td><code>n</code></td><td>Há issue no cursor</td><td>Lê o corpo da issue e põe no prompt o pedido <code>openspec-propose</code>; pede segundo toque se a issue já tem change ativa ou há rascunho no prompt</td><td><code>state.ts:292</code>, <code>state.ts:648</code></td></tr>
+        <tr><td><code>helix</code></td><td><code>e</code></td><td>Há issue no cursor</td><td>Lê a issue com comentários, grava <code>issues/issue-N.md</code> na pasta da sessão e abre no Helix</td><td><code>state.ts:272</code>, <code>state.ts:653</code></td></tr>
+        <tr><td><code>browse</code></td><td><code>o</code></td><td>Sem campo/menu e provedor pronto</td><td>Abre a issue do cursor (ou a lista) no navegador pelo CLI do provedor</td><td><code>state.ts:264</code>, <code>state.ts:654</code></td></tr>
+        <tr><td><code>comment</code></td><td><code>c</code></td><td>Há issue no cursor</td><td>Abre campo de comentário; Enter guarda e arma <code>publicar? c de novo</code>; o segundo <code>c</code> publica</td><td><code>state.ts:317</code>, <code>state.ts:655</code></td></tr>
+        <tr><td><code>apply</code></td><td><code>x</code></td><td>Há issue fechável (<code>canClose</code>)</td><td>Comenta o nome da change arquivada e fecha a issue em dois toques</td><td><code>state.ts:129</code>, <code>state.ts:362</code>, <code>state.ts:656</code></td></tr>
+        <tr><td><code>filter</code></td><td><code>f</code></td><td>Sem campo/menu e há issues</td><td>Filtra por título ou número (sem o <code>#</code>)</td><td><code>state.ts:145</code>, <code>state.ts:657</code></td></tr>
+        <tr><td><code>remote</code></td><td><code>t</code></td><td>Sem campo/menu e há mais de um remoto</td><td>Escolhe o remoto de onde vêm as issues e relê</td><td><code>state.ts:658</code></td></tr>
+        <tr><td><code>host-kind</code></td><td><code>p</code></td><td>Sem campo/menu e host é próprio</td><td>Troca se o host é GitLab ou Gitea/Forgejo e relê</td><td><code>state.ts:659</code></td></tr>
+        <tr><td><code>problems</code></td><td><code>m</code></td><td>Sem campo/menu, na sub-aba Issues e há problemas</td><td>Abre a lista de problemas do manual; na lista, volta às issues</td><td><code>state.ts:642</code>, <code>problems.ts:318</code></td></tr>
+        <tr><td><code>problem.new-issue</code></td><td><code>a</code></td><td>Lista de problemas aberta, com problema no cursor</td><td>Abre/preenche o campo do problema; duplicada e troca de rascunho pedem confirmação</td><td><code>state.ts:449</code>, <code>state.ts:639</code></td></tr>
+        <tr><td><code>problem.bulk</code></td><td><code>i</code></td><td>Há problemas visíveis sem issue, ligações conferidas, sem lote ativo e sem criação em curso</td><td>Primeiro toque arma a contagem; segundo cria em lote</td><td><code>problems.ts:168</code>, <code>problems.ts:235</code>, <code>problems.ts:319</code></td></tr>
+        <tr><td><code>problem.browse</code></td><td><code>o</code></td><td>Lista de problemas com cursor em um problema</td><td>Abre a página do módulo no navegador (via <code>project.openPage</code>)</td><td><code>problems.ts:320</code></td></tr>
+        <tr><td><code>problem.filter</code></td><td><code>f</code></td><td>Lista de problemas com ao menos um problema</td><td>Filtra por texto, evidência, módulo ou urgência</td><td><code>manual-problems.ts:92</code>, <code>problems.ts:324</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.3 Serviços/portas chamados indiretamente</h3>
+    <p>Não há classes de service neste módulo; a integração externa é a porta <code>IssueOps</code> (implementada por <code>github.ts</code>, <code>gitlab.ts</code> e <code>gitea.ts</code>, módulo 04), sempre executando <code>gh</code>, <code>glab</code> ou <code>tea</code> com a autenticação da pessoa.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Operação (<code>IssueOps</code>)</th><th>Onde é chamada</th><th>Para quê</th></tr></thead>
+      <tbody>
+        <tr><td><code>repo()</code></td><td><code>state.ts:173</code></td><td>Resolver o repositório real (inclui <code>gh repo set-default</code>), saber se issues estão habilitadas e se a leitura é possível</td></tr>
+        <tr><td><code>list()</code></td><td><code>state.ts:177</code></td><td>Listar issues abertas (até 1000, pedindo 1001 para detectar corte)</td></tr>
+        <tr><td><code>labelled('manual-tecnico')</code></td><td><code>problems.ts:124</code></td><td>Ler abertas e fechadas com o rótulo, até 500, para conferir vínculos por marca</td></tr>
+        <tr><td><code>view(n)</code></td><td><code>state.ts:179</code>, <code>state.ts:232</code>, <code>state.ts:375</code></td><td>Ler estado/título de issues ligadas fora da lista, verificar se já está fechada e buscar estado no aviso</td></tr>
+        <tr><td><code>body(n)</code></td><td><code>state.ts:306</code></td><td>Obter o corpo da issue para o pedido <code>openspec-propose</code></td></tr>
+        <tr><td><code>read(n)</code></td><td><code>state.ts:280</code></td><td>Obter texto Markdown com a issue e comentários para o Helix</td></tr>
+        <tr><td><code>browse(n)</code></td><td><code>state.ts:268</code></td><td>Abrir a issue ou a lista no navegador</td></tr>
+        <tr><td><code>comment(n, texto)</code></td><td><code>state.ts:347</code>, <code>state.ts:376</code></td><td>Publicar comentário ou avisar a change que resolveu</td></tr>
+        <tr><td><code>close(n)</code></td><td><code>state.ts:379</code></td><td>Fechar a issue de change arquivada</td></tr>
+        <tr><td><code>create(título, corpo, rótulos)</code></td><td><code>state.ts:532</code>, <code>problems.ts:152</code></td><td>Criar issue nova (sem rótulo ou com <code>manual-tecnico</code> + urgência)</td></tr>
+        <tr><td><code>ensureLabel(def)</code></td><td><code>problems.ts:148</code></td><td>Garantir <code>manual-tecnico</code> e o rótulo de urgência antes de criar</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.4 Estado, signals, memos e tipos</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Estado</th><th>Tipo/forma</th><th>Papel</th><th>Evidência</th></tr></thead>
+      <tbody>
+        <tr><td><code>state</code> (<code>IssuesState</code>)</td><td>signal com <code>isRead</code>, <code>isLoading</code>, <code>isReady</code>, <code>project</code>, <code>remotes</code>, <code>goneRemote</code>, <code>forge</code>, <code>isPreset</code>, <code>failure</code>, <code>error</code>, <code>issues</code>, <code>hasMore</code>, <code>linked</code></td><td>Retrato reativo da sub-aba; <code>EMPTY</code> é o estado inicial/limpo</td><td><code>state.ts:40</code>, <code>state.ts:57</code></td></tr>
+        <tr><td><code>closeErrors</code></td><td><code>Record&lt;number, string&gt;</code></td><td>Erro da última tentativa de fechar cada issue; mantém <code>x fechar</code> visível após falha</td><td><code>state.ts:97</code></td></tr>
+        <tr><td><code>comments</code></td><td><code>Record&lt;number, string&gt;</code></td><td>Texto de comentário guardado por issue</td><td><code>state.ts:98</code></td></tr>
+        <tr><td><code>draft</code></td><td><code>Draft</code> (<code>origin</code>, <code>root</code>, <code>text</code>, <code>problem</code>, <code>known</code>)</td><td>Rascunho da issue nova de uma origem (vazia, change ou problema)</td><td><code>state.ts:79</code>, <code>state.ts:99</code></td></tr>
+        <tr><td><code>isCreating</code></td><td>boolean</td><td>Trava global de criação de issue (qualquer origem)</td><td><code>state.ts:100</code></td></tr>
+        <tr><td><code>todos</code></td><td><code>Record&lt;change, Todo[]&gt;</code></td><td>Números que não entraram no <code>INTENT.md</code> e precisam ser postos à mão</td><td><code>state.ts:89</code>, <code>state.ts:101</code>, <code>state.ts:556</code></td></tr>
+        <tr><td><code>notice</code></td><td><code>number[]</code></td><td>Issues que ficaram prontas para fechar depois de uma change ser arquivada</td><td><code>state.ts:103</code>, <code>state.ts:217</code></td></tr>
+        <tr><td><code>links</code> / <code>linkOf</code></td><td>mapa <code>number → { active, archived }</code></td><td>Vínculos extraídos de <code>specs.project.changes</code> e <code>archived</code></td><td><code>state.ts:114</code></td></tr>
+        <tr><td><code>ordered</code> / <code>shown</code> / <code>current</code></td><td>memos</td><td>Lista ordenada por urgência, filtrada e issue do cursor (<code>issue:N</code>)</td><td><code>state.ts:144</code>, <code>state.ts:145</code>, <code>state.ts:150</code></td></tr>
+        <tr><td><code>Problems</code> (<code>isOpened</code>, <code>stored</code>, <code>made</code>, <code>progress</code>, <code>isSameRoot</code>)</td><td>signals + memos <code>all</code>, <code>shown</code></td><td>Lista de problemas, vínculos lidos do provedor, issues criadas na sessão e progresso do lote</td><td><code>problems.ts:62</code>, <code>problems.ts:65</code>, <code>problems.ts:77</code></td></tr>
+        <tr><td><code>ProblemRow</code></td><td><code>{ id, module, title, file, urgency, text, evidence }</code></td><td>Representação de um problema do manual na TUI e no rascunho</td><td><code>manual-problems.ts:9</code></td></tr>
+        <tr><td><code>Issue</code>, <code>LinkedIssue</code>, <code>LabelledIssue</code>, <code>Forge</code>, <code>IssueOps</code></td><td>tipos importados de <code>forge/types.ts</code></td><td>Contratos com o módulo 04 (não há persistência neste módulo)</td><td><code>forge/types.ts:22</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2.5 Temporizadores, limites e agendamentos</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Constante/timer</th><th>Valor</th><th>Onde</th><th>Comportamento</th></tr></thead>
+      <tbody>
+        <tr><td><code>LOOK_MS</code></td><td>5 000 ms</td><td><code>state.ts:33</code>, <code>state.ts:210</code></td><td>Timer do host que só relê quando a sub-aba está visível e passaram 60 s desde a última leitura</td></tr>
+        <tr><td><code>ISSUES_REFRESH_MS</code></td><td>60 000 ms</td><td><code>state.ts:32</code></td><td>Intervalo mínimo entre leituras automáticas da lista</td></tr>
+        <tr><td><code>MAX_LINKED_READS</code></td><td>10</td><td><code>state.ts:35</code></td><td>Teto de issues ligadas lidas por <code>view</code> fora da lista e de números novos no aviso de arquivamento</td></tr>
+        <tr><td><code>GAP_MS</code></td><td>2 000 ms</td><td><code>problems.ts:20</code></td><td>Espera entre problems consecutivos do lote</td></tr>
+        <tr><td><code>LIMIT_WAIT_MS</code></td><td>60 000 ms</td><td><code>problems.ts:22</code></td><td>Espera após limite do provedor ou timeout antes de repetir o mesmo problema</td></tr>
+        <tr><td><code>LIMIT_RETRIES</code></td><td>3</td><td><code>problems.ts:23</code></td><td>Repetições por problema em caso de limite; depois, o lote para</td></tr>
+        <tr><td><code>MAX_ISSUES</code> / <code>MAX_LABELLED</code></td><td>1000 / 500</td><td><code>forge/common.ts:11</code>, <code>forge/common.ts:13</code></td><td>Limites de leitura de issues abertas e de issues com o rótulo (fronteira do módulo 04)</td></tr>
+        <tr><td>Confirmação de dois toques</td><td>5 s (UI)</td><td><code>state.ts:300</code>, <code>problems.ts:237</code>, <code>pane/ui.ts:117</code></td><td>Armação expira e qualquer outra tecla desarma (fronteira do módulo 01)</td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>Jobs, commands, agendamentos e tabelas</strong>: não existem comandos de CLI próprios, jobs de fila nem tabelas. A “agenda” é apenas o timer em memória de 5 s que consulta o relógio do host; não há cron nem persistência de estado no repositório além do <code>INTENT.md</code> (via <code>spec/parse.ts</code>) e do arquivo temporário <code>issues/issue-N.md</code> na pasta da sessão.</p>
+
+    <h3>2.6 Páginas/linhas de interface</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Renderizador</th><th>Entrada</th><th>Conteúdo</th><th>Evidência</th></tr></thead>
+      <tbody>
+        <tr><td><code>issuesLines</code></td><td><code>issuesLines(issues, ui, on)</code></td><td>Cabeçalho do provedor/repositório, remoto e aviso de remoto sumido, estados de erro e botões de tipo de host, filtro, lista agrupada, corte de 1000, rascunho, botão nova issue e botão problemas do manual</td><td><code>view.ts:74</code></td></tr>
+        <tr><td><code>issueDetail</code></td><td><code>issueDetail(issues, on)</code></td><td>Coluna direita: número/título, URL, data, rótulos, vínculos, dica de fechamento e erro de fechamento</td><td><code>view.ts:111</code></td></tr>
+        <tr><td><code>draftLines</code></td><td><code>draftLines(issues, origin, width)</code></td><td>Linha do rascunho ou da pergunta armada (reaproveitada pelas changes)</td><td><code>view.ts:19</code></td></tr>
+        <tr><td><code>listLines</code> / <code>issueRows</code> / <code>linkLines</code></td><td>helpers internos</td><td>Agrupamento <code>Crítica · n</code>…<code>sem urgência · n</code>, linhas de issue, vínculo ativo/arquivado e múltiplas changes</td><td><code>view.ts:26</code>, <code>view.ts:34</code>, <code>view.ts:59</code></td></tr>
+        <tr><td><code>problemLines</code></td><td><code>problemLines(issues, ui, on)</code></td><td>Título com contagem e spinner, aviso de erro/500, progresso do lote, botão do lote, filtro, linhas de problema e evidência do cursor</td><td><code>problems-view.ts:39</code></td></tr>
+        <tr><td><code>problemDetail</code></td><td><code>problemDetail(issues, on)</code></td><td>Urgência, módulo, texto completo, evidência e caminho da página</td><td><code>problems-view.ts:61</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="fluxos">3. Fluxos</h2>
+
+    <h3>3.1 Leitura da lista de issues e aviso de prontas para fechar</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Abrir sub-aba Issues] --> B{Ja leu nesta sessao}
+  B -- nao --> C[read com oneAtATime]
+  B -- sim --> D[Mostrar lista anterior]
+  C --> E[detect.find remoto e provedor]
+  E --> F{Provedor conhecido}
+  F -- nao --> G[Estado de falha com causa e dica]
+  F -- sim --> H[ops.repo resolve repositorio]
+  H --> I[ops.list issues abertas ate 1000]
+  I --> J[ops.view issues ligadas fora da lista ate 10]
+  J --> K[publicar estado isReady]
+  K --> L[byUrgency ordena e mostra grupos]
+  T[Timer 5 s com sub-aba visivel] --> U{Passou 60 s}
+  U -- sim --> C
+  R[specs.onRead] --> N[noteArchived ve arquivadas novas]
+  N --> O[ops.view ate 10 issues]
+  O --> P[notice de prontas para fechar]
+    </pre>
+    <ol>
+      <li>Ao abrir a sub-aba Issues pela primeira vez na sessão, o <code>createEffect</code> dispara <code>read()</code> se ainda não leu nem está lendo (<code>state.ts:203</code>).</li>
+      <li><code>read</code> é embrulhado por <code>oneAtATime</code>, garantindo que duas leituras não rodem juntas; a lista anterior continua visível durante a leitura (<code>state.ts:183</code>, <code>state.ts:188</code>).</li>
+      <li><code>readNow</code> descobre o provedor/remoto com <code>detect.find</code>, resolve o repositório com <code>ops.repo()</code> e, se pronto, lista as issues abertas e busca o estado das issues ligadas a changes ativas que não estejam entre as abertas (até 10) (<code>state.ts:159</code>).</li>
+      <li>Se a rede falhar mas o estado anterior for do mesmo host/remoto, o erro é mostrado junto da lista anterior (<code>state.ts:167</code>); caso contrário a lista é limpa e só o erro aparece.</li>
+      <li>O timer de 5 s dispara nova leitura somente quando a sub-aba está à mostra e passaram 60 s da última tentativa (<code>state.ts:210</code>).</li>
+      <li>Quando a leitura do OpenSpec termina, <code>noteArchived</code> compara o conjunto de números que só têm changes arquivadas com o da leitura anterior e consulta <code>ops.view</code> para avisar, na faixa de avisos, as issues ainda abertas (<code>state.ts:217</code>).</li>
+    </ol>
+
+    <h3>3.2 Comentar e fechar a issue de uma change arquivada</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Tecla c na issue] --> B[Abrir campo de comentario]
+  B --> C[Enter guarda e arma publicar]
+  C --> D{Segundo c}
+  D -- nao --> E[Outra tecla desarma sem perder texto]
+  D -- sim --> F[ops.comment]
+  F --> G{Erro}
+  G -- sim --> H[Mostrar primeira linha e manter texto]
+  G -- nao --> I[Limpar comentario e reler issues]
+  X[Tecla x em issue resolvida] --> Y{Segundo x confirmado}
+  Y -- nao --> Z[Nada acontece]
+  Y -- sim --> W[ops.view verifica se ja fechada]
+  W --> V{Ja fechada}
+  V -- sim --> U[Remover da lista e avisar]
+  V -- nao --> Q{Marca ja comentada}
+  Q -- nao --> R[ops.comment nome da change arquivada]
+  Q -- sim --> S[ops.close]
+  R --> S
+  S --> T{Erro}
+  T -- nao --> U
+  T -- sim --> L[Guardar closeErrors e manter x fechar]
+    </pre>
+    <ol>
+      <li>O comentário usa o campo <code>issue-comment:N</code> e guarda o texto no signal <code>comments</code>; o Enter chama <code>keep</code> da UI e arma <code>comment:N</code>; o texto continua guardado se a pessoa desistir (<code>state.ts:317</code>).</li>
+      <li>A publicação ignora novos <code>c</code> enquanto roda, chama <code>ops.comment</code>, limpa o texto em caso de sucesso e relê a lista; em falha mantém o texto e mostra a primeira linha do erro (<code>state.ts:343</code>).</li>
+      <li>O fechamento exige <code>canClose</code>: a issue só é oferecida se todas as changes que a citam estão arquivadas e a data de atualização não é posterior à data da última change arquivada (ou se já houve uma falha anterior registrada em <code>closeErrors</code>) (<code>state.ts:69</code>, <code>state.ts:129</code>).</li>
+      <li>Ao confirmar, o painel verifica se a issue já foi fechada por outra pessoa; se não, comenta <code>Resolvida pela change OpenSpec `&lt;change&gt;` (arquivada).</code> e chama <code>ops.close</code>. O conjunto <code>commented</code> evita repetir o comentário quando o fechamento falhou depois de comentar (<code>state.ts:360</code>, <code>state.ts:376</code>).</li>
+    </ol>
+
+    <h3>3.3 Problemas do manual: lista, identidade e criação de uma issue</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Tecla m na sub-aba Issues] --> B[problems.open]
+  B --> C[project.readManual e readLinks]
+  C --> D{Raiz do manual igual a raiz do git}
+  D -- nao --> E[Lista vazia e botao some]
+  D -- sim --> F[problemsOf ordena por urgencia e modulo]
+  F --> G[ops.labelled manual-tecnico abertas e fechadas]
+  G --> H{Leitura ok e ate 500}
+  H -- nao --> I[Bloquear criacao e mostrar aviso]
+  H -- sim --> J[linksOf pela marca oculta HTML]
+  J --> K[Tecla a no problema]
+  K --> L{Ja tem issue}
+  L -- sim --> M[Pedir segundo a]
+  L -- nao --> N[Abrir campo preenchido]
+  M --> N
+  N --> O[Enter valida limites e arma publicar]
+  O --> P[Segundo a]
+  P --> Q[readLinks de novo e conferir block]
+  Q --> R[ensureLabel manual-tecnico e urgencia]
+  R --> S[ops.create com marca no fim do corpo]
+  S --> T[Gravar made e reler lista e links]
+    </pre>
+    <ol>
+      <li><code>problems.open</code> salva cursor/filtro das issues, limpa o campo/UI e chama <code>reload</code> (releitura do manual + <code>readLinks</code>) (<code>problems.ts:257</code>).</li>
+      <li>O manual só é considerado quando sua raiz real, resolvidos links simbólicos, é igual à raiz do git; caso contrário a lista fica vazia e o botão <code>m</code> não aparece (<code>problems.ts:69</code>).</li>
+      <li><code>problemsOf</code> achata os problemas de todos os módulos, calcula o id <code>&lt;módulo&gt;:&lt;12 hex&gt;</code> a partir do texto normalizado e da ordem de repetição, descarta urgências fora das quatro e ordena por urgência e número do módulo (<code>manual-problems.ts:72</code>).</li>
+      <li><code>readLinks</code> lista as issues com o rótulo <code>manual-tecnico</code> e monta o mapa id → issue: prefere a aberta de menor número, senão a fechada de maior; issue sem marca reconhecida não é ligada (<code>manual-problems.ts:56</code>).</li>
+      <li>Enquanto a leitura das ligações não termina, falhou ou passou de 500, <code>block()</code> explica por que não se pode criar e <code>a</code>/<code>i</code> não abrem o campo (<code>problems.ts:133</code>).</li>
+      <li>Em <code>a</code>, problema já ligado arma <code>já tem #n: nova issue? a de novo</code>; rascunho de outra origem pede <code>substituir rascunho</code>; o campo abre com <code>problemDraft(row)</code> (título, urgência, módulo, página, problema e evidência em cercas de código dinâmicas) (<code>state.ts:449</code>, <code>manual-problems.ts:99</code>, <code>manual-problems.ts:112</code>).</li>
+      <li>No segundo <code>a</code>, <code>publishProblem</code> relê as ligações, revalida <code>block()</code> e se o número do vínculo mudou; ordena a criação dos rótulos <code>manual-tecnico</code> e da urgência, chama <code>ops.create</code> com a marca oculta <code>&lt;!-- ec-studio:manual-problema id --&gt;</code> no fim do corpo, grava o número em <code>made</code> e relê lista/ligações (<code>state.ts:500</code>, <code>problems.ts:142</code>).</li>
+    </ol>
+
+    <h3>3.4 Criação em lote com ritmo, limite e releitura</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Tecla i ou botao do lote] --> B{canBatch}
+  B -- nao --> Z[Nada acontece]
+  B -- sim --> C{Confirmado com mesmo contador}
+  C -- nao --> D[Armar criar n issues em repo]
+  C -- sim --> E[readLinks de novo]
+  E --> F{block vazio}
+  F -- nao --> G[Avisar e encerrar lote]
+  F -- sim --> H[Filtrar problemas visiveis ainda sem issue]
+  H --> I[Criar issue do primeiro item]
+  I --> J{Resultado}
+  J -- sucesso --> K[Esperar 2 s e seguir]
+  J -- limite --> L[Esperar 60 s e tentar de novo ate 3]
+  L --> M{Timeout duvidoso}
+  M -- sim --> N[readLinks antes de repetir]
+  N --> O{Ja existe}
+  O -- sim --> K
+  O -- nao --> L
+  M -- nao --> I
+  J -- erro comum --> P[Parar no primeiro erro e reler]
+  K --> Q{Fim da lista}
+  Q -- sim --> R[Avisar n issues criadas e reler]
+    </pre>
+    <ol>
+      <li><code>canBatch</code> exige pelo menos um problema visível sem issue, <code>block()</code> vazio (ligações conferidas), ausência de lote em andamento e ausência de criação avulsa (<code>problems.ts:168</code>).</li>
+      <li>O primeiro toque arma pela chave <code>problems-bulk:&lt;n&gt;</code>, que inclui a contagem visível; mudar filtro/recontagem muda a chave e obriga novo toque, e o expire de 5 s da UI também desarma (<code>problems.ts:169</code>, <code>problems.ts:237</code>, <code>problems.ts:295</code>).</li>
+      <li>No segundo toque, relê as ligações mostrando <code>conferindo as issues já criadas…</code>, congela o conjunto dos ids visíveis sem issue que a pessoa confirmou e relê a lista de issues ao final (<code>problems.ts:235</code>).</li>
+      <li>Cada passo chama <code>step</code> pelo relógio do host: sucesso índice o próximo com <code>GAP_MS</code> (2 s); erro comum para o lote com <code>parou em k de n</code>; erro reconhecido como limite (<code>isLimitText</code>) espera <code>LIMIT_WAIT_MS</code> e repete até 3 vezes (<code>problems.ts:176</code>, <code>problems.ts:201</code>, <code>problems.ts:211</code>).</li>
+      <li>Se a tentativa que esbarrou no limite foi um <code>create</code> com texto de timeout, a flag <code>isDoubtful</code> força <code>readLinks</code> antes de repetir: se a marca já estiver ligada, o problema conta como criado e o lote segue sem duplicar (<code>problems.ts:215</code>, <code>problems.ts:231</code>).</li>
+      <li>Sair da lista, da aba ou recolher o painel não interrompe o lote; <code>restart</code> (troca de pasta do projeto) ou recarga do plugin chamam <code>drop()</code> e cancelam o timer pendente (<code>problems.ts:270</code>, <code>problems.ts:309</code>, <code>state.ts:590</code>).</li>
+    </ol>
+
+    <h2 id="regras">4. Regras de negócio</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Regra</th><th>Evidência</th></tr></thead>
+      <tbody>
+        <tr><td>R1</td><td>A urgência de uma issue vem dos rótulos <code>Crítica</code>, <code>Alta</code>, <code>Média</code> e <code>Baixa</code>, comparados em NFC e sem diferenciar maiúsculas; rótulo sem acento não conta, vários rótulos valem pelo mais alto e ausência cai em “sem urgência”.</td><td><code>urgency.ts:8</code>, <code>urgency.ts:12</code></td></tr>
+        <tr><td>R2</td><td>Dentro da mesma urgência, ordena por <code>updatedAt</code> decrescente e, no empate, pelo número maior.</td><td><code>urgency.ts:16</code></td></tr>
+        <tr><td>R3</td><td>A lista mostra títulos de grupo só quando há ao menos uma issue com rótulo de urgência visível após o filtro; o grupo final se chama <code>sem urgência</code>.</td><td><code>view.ts:61</code>, <code>view.ts:68</code></td></tr>
+        <tr><td>R4</td><td>Os vínculos vêm do campo <code>issues</code> do <code>INTENT.md</code> das changes ativas e arquivadas; mais de uma change ativa na mesma issue gera aviso âmbar <code>N changes: …</code>, sem bloquear.</td><td><code>state.ts:114</code>, <code>view.ts:28</code></td></tr>
+        <tr><td>R5</td><td>Uma issue só pode ser fechada pelo painel quando todas as changes que a citam estão arquivadas e a atualização dela não é posterior à data do arquivamento; após falha registrada em <code>closeErrors</code> ela continua oferecida.</td><td><code>state.ts:69</code>, <code>state.ts:129</code></td></tr>
+        <tr><td>R6</td><td>O fechamento comenta o nome da change arquivada mais recente e nunca comenta duas vezes para o mesmo par host/repo/número/change; issue já fechada é apenas removida da lista com aviso.</td><td><code>state.ts:359</code>, <code>state.ts:375</code></td></tr>
+        <tr><td>R7</td><td>Ações destrutivas ou que escrevem no provedor usam dois toques (emissão, comentário, fechamento, troca de rascunho, duplicada, lote); o primeiro só arma; outra tecla desarma e a armação expira em 5 s.</td><td><code>state.ts:300</code>, <code>state.ts:323</code>, <code>state.ts:454</code>, <code>problems.ts:237</code></td></tr>
+        <tr><td>R8</td><td>Título da issue tem no máximo 256 caracteres; a primeira linha não vazia é o título e o restante é o corpo; o corpo tem no máximo 65 536 caracteres menos o espaço da marca quando é issue de problema.</td><td><code>state.ts:420</code>, <code>state.ts:423</code>, <code>forge/common.ts:71</code>, <code>forge/common.ts:97</code></td></tr>
+        <tr><td>R9</td><td>Criar issue numa change grava o número no <code>issues</code> do <code>INTENT.md</code> pelo <code>addIssue</code>; se não puder gravar (arquivo em edição, formato desconhecido, número ausente ou falha de escrita), a issue fica criada e a change mostra o que acrescentar à mão até a leitura trazer o número.</td><td><code>state.ts:484</code>, <code>state.ts:537</code>, <code>state.ts:556</code></td></tr>
+        <tr><td>R10</td><td>O problema do manual é identificado por <code>&lt;módulo&gt;:&lt;12 hex do FNV-1a 64 de NFC+espaços colapsados+ordem de repetição&gt;</code>; evidência e urgência ficam fora da identidade; o mesmo texto em módulos diferentes gera ids diferentes.</td><td><code>manual-problems.ts:35</code>, <code>manual-problems.ts:38</code>, <code>manual-problems.ts:46</code></td></tr>
+        <tr><td>R11</td><td>O vínculo problema→issue é reconhecido pela marca HTML <code>&lt;!-- ec-studio:manual-problema id --&gt;</code> no corpo; entre várias, vale a aberta de menor número ou, sem aberta, a fechada de maior; issue com o rótulo e sem marca válida não é ligada.</td><td><code>manual-problems.ts:51</code>, <code>manual-problems.ts:56</code>, <code>manual-problems.ts:60</code></td></tr>
+        <tr><td>R12</td><td>Antes de criar a issue de um problema, o painel garante os rótulos <code>manual-tecnico</code> (cor <code>5319E7</code>) e o da urgência na ordem, sem alterar rótulos existentes com outra caixa/NFD; os já conferidos ficam em cache por remoto, e uma falha de criação limpa o cache dos dois para reconferir depois.</td><td><code>manual-problems.ts:22</code>, <code>manual-problems.ts:30</code>, <code>problems.ts:141</code>, <code>problems.ts:155</code></td></tr>
+        <tr><td>R13</td><td>Nada é criado se as issues com <code>manual-tecnico</code> não estiverem conferidas: leitura pendente, falha de leitura ou <code>hasMore</code> acima de 500 bloqueiam <code>a</code> e escondem o botão e <code>i</code> do lote.</td><td><code>problems.ts:29</code>, <code>problems.ts:133</code>, <code>problems.ts:168</code></td></tr>
+        <tr><td>R14</td><td>O texto do problema e da evidência vai em blocos de código cuja cerca é maior que qualquer sequência de crases interna, para que menções, referências e HTML não sejam interpretados no provedor; a pergunta de publicação só lista menções fora desses blocos.</td><td><code>manual-problems.ts:99</code>, <code>state.ts:411</code></td></tr>
+        <tr><td>R15</td><td>A lista de problemas só aparece quando o manual foi lido com sucesso, a raiz real do manual é a raiz real do repositório do projeto, há ao menos um problema e o provedor está pronto; a contagem do botão não depende do filtro.</td><td><code>problems.ts:71</code>, <code>problems.ts:77</code>, <code>problems.ts:83</code></td></tr>
+        <tr><td>R16</td><td>O filtro de problemas acha, sem diferenciar maiúsculas, em texto, evidência, número do módulo ou urgência; o filtro de issues acha em título ou número (com ou sem <code>#</code>).</td><td><code>manual-problems.ts:92</code>, <code>state.ts:145</code></td></tr>
+        <tr><td>R17</td><td>No lote: só entram os problemas visíveis pelo filtro no momento da confirmação que continuam sem issue após a releitura; um problema por vez, 2 s entre eles; limite/timeout espera 60 s e repete até 3 vezes; timeout de <code>create</code> relê vínculos antes de repetir; erro comum para no primeiro; sua contagem final é <code>N issues criadas</code>.</td><td><code>problems.ts:224</code>, <code>problems.ts:235</code>, <code>problems.ts:201</code>, <code>problems.ts:215</code>, <code>problems.ts:176</code>, <code>problems.ts:197</code></td></tr>
+        <tr><td>R18</td><td>A lista de issues relê ao abrir pela primeira vez, em <code>r</code> visível, após cada ação de escrita e no máximo a cada 60 s com a sub-aba visível; duas leituras nunca rodam juntas e uma falha de rede não apaga a lista do mesmo repositório.</td><td><code>state.ts:167</code>, <code>state.ts:183</code>, <code>state.ts:203</code>, <code>state.ts:210</code>, <code>state.ts:594</code></td></tr>
+        <tr><td>R19</td><td>A issue nova de uma issue existente (<code>n</code>) só vai ao prompt com o corpo lido e delimitado em <code>&lt;issue-data&gt;</code>; se o prompt mudou durante a leitura, o painel avisa e não troca o conteúdo. Se já há change ativa ou texto no prompt, exige segundo toque.</td><td><code>state.ts:292</code>, <code>state.ts:308</code>, <code>forge/common.ts:74</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="exemplos">5. Exemplos práticos</h2>
+
+    <h3>5.1 Abrir a lista de issues e navegar</h3>
+    <p>Cenário plausível: no painel, a pessoa vai à aba Specs (<code>4</code>), avança até a sub-aba Issues com <code>]</code> (ou clique no rótulo) e vê o topo <code>GitHub · acme/app</code>, grupos <code>Crítica · 2</code>, <code>Alta · 1</code> e <code>sem urgência · 3</code>. O módulo não roda nada por conta própria fora do CLI do provedor, mas por trás o <code>IssueOps</code> executa comandos equivalentes a:</p>
+    <pre><code>gh repo view acme/app --json nameWithOwner,hasIssuesEnabled,url
+gh issue list -R acme/app --state open --limit 1001 --json number,title,labels,updatedAt,url</code></pre>
+    <p>Para filtrar, <code>f</code> e digitar <code>#12</code> ou <code>export</code>; para abrir a issue no navegador, <code>o</code>; para abrir issue e comentários no Helix, <code>e</code>, que grava <code>issue-7.md</code> sob a pasta de sessão do ec-studio (por exemplo, <code>$XDG_RUNTIME_DIR/opencode-ec-studio/&lt;sessão&gt;/issues/issue-7.md</code>) e chama o Helix.</p>
+
+    <h3>5.2 Comentar e fechar uma issue resolvida por change arquivada</h3>
+    <p>Cenário: a change <code>add-export</code> citava a issue <code>#12</code> no <code>INTENT.md</code> e foi arquivada em 20/12/2026; a issue continua aberta e ainda não foi atualizada no provedor.</p>
+    <ol>
+      <li>Na linha da <code>#12</code> aparece <code>⇐ add-export (arquivada)</code> e, à direita, <code>x fechar</code>.</li>
+      <li>Teclar <code>c</code>, digitar <code>resolvida no merge</code>, Enter e teclar <code>c</code> de novo publica o comentário; o painel chama <code>ops.comment</code> (no GitHub, <code>gh issue comment 12 -R acme/app --body-file=&lt;arquivo temporário&gt;</code>) e mostra <code>comentário publicado em #12</code>.</li>
+      <li>Teclar <code>x</code> duas vezes (segundo toque em até 5 s) verifica o estado, comenta <code>Resolvida pela change OpenSpec `add-export` (arquivada).</code> e chama <code>ops.close</code> (<code>gh issue close 12 -R acme/app</code>); a linha sai da lista e surge <code>#12 fechada</code>.</li>
+      <li>Se o <code>close</code> falhar depois do comentário, a linha permanece com <code>x fechar</code> e a primeira linha do erro; o segundo toque em <code>x</code> tenta fechar sem comentar de novo.</li>
+    </ol>
+
+    <h3>5.3 Criar issue nova a partir de uma change</h3>
+    <p>Cenário: na sub-aba Detalhe da change <code>add-export</code>, a pessoa tecla <code>a</code>. O campo abre com o título do intent e o corpo com objetivo, problema, critérios e o nome da change. Após editar:</p>
+    <pre><code>Exportar relatório em CSV
+
+O time financeiro precisa exportar os relatórios mensais em CSV.
+
+change: add-export</code></pre>
+    <p>Enter guarda e arma <code>publicar issue "Exportar relatório em CSV" em acme/app e ligar a add-export? a de novo</code>. O segundo <code>a</code> chama <code>ops.create</code> (no GitHub, <code>gh issue create -R acme/app --title="Exportar relatório em CSV" --body-file=&lt;arquivo&gt;</code>), grava o número no frontmatter do <code>INTENT.md</code> da change de origem (mesmo que a seleção mude durante a criação) e mostra <code>issue #13 criada</code>. Se o número não puder ser gravado, aparece na change o lembrete <code>#13 criada: acrescente 13 em issues do INTENT.md</code>.</p>
+
+    <h3>5.4 Listar problemas do manual e criar a issue de um crítico</h3>
+    <p>Cenário: o projeto tem <code>manual_tecnico/</code> na raiz do git com 170 problemas. Na sub-aba Issues aparece o botão <code>problemas do manual (170) (m)</code>.</p>
+    <ul>
+      <li>Teclar <code>m</code>: carrega a lista ordenada (por exemplo, <code>Crítica · 03 · Descartar um arquivo marcado com git add -N o deixa com 0 byte</code>).</li>
+      <li>Filtrar com <code>f</code> e digitar <code>git.ts</code>: a lista passa a mostrar só problemas cujo texto ou evidência contenham <code>git.ts</code> (busca sem diferenciar maiúsculas).</li>
+      <li>Teclar <code>o</code> com o cursor no problema: abre a página <code>manual_tecnico/modulos/03-git.html</code> no navegador, se o caminho for um arquivo <code>.html</code> simples dentro do manual.</li>
+      <li>Teclar <code>a</code>: o campo abre assim (sem a marca, que só entra na publicação):</li>
+    </ul>
+    <pre><code>Descartar um arquivo marcado com git add -N o deixa com 0 byte
+
+**Urgência:** Crítica
+**Módulo:** 03 · Git: status, commit e sincronização
+**Manual:** `manual_tecnico/modulos/03-git.html`
+
+**Problema:**
+
+````text
+Descartar um arquivo marcado com git add -N o deixa com 0 byte
+````
+
+**Evidência:**
+
+````text
+mods/ec-studio/hooks/git.ts:408
+````</code></pre>
+    <p>Enter valida os limites (256 no título; 65 536 menos o espaço da marca no corpo) e arma <code>publicar issue "Descartar um arquivo…" em acme/app? a de novo</code>. O segundo <code>a</code> relê as issues com rótulo <code>manual-tecnico</code>, verifica se o problema já ganhou issue entre a abertura e a confirmação, garante os rótulos <code>manual-tecnico</code> e <code>Crítica</code> (<code>gh label create ... --color B60205 --description "Urgência crítica (manual técnico)"</code> quando faltam), cria a issue com a marca <code>&lt;!-- ec-studio:manual-problema 03:&lt;12 hex&gt; --&gt;</code> no fim do corpo e mostra <code>issue #41 criada</code>. O problema passa a exibir <code>#41 aberta</code>.</p>
+
+    <h3>5.5 Criar em lote</h3>
+    <p>Cenário: filtro em <code>Crítica</code> deixando 2 problemas visíveis, um deles já com issue. O botão diz <code>criar a issue do problema sem issue do filtro</code>. O primeiro <code>i</code> arma <code>criar 1 issue em acme/app? i de novo</code>; o segundo cria:</p>
+    <ol>
+      <li>Mostra <code>conferindo as issues já criadas…</code>, relê as issues com <code>manual-tecnico</code>, confirma que o problema visível ainda não tem issue e cria a primeira.</li>
+      <li>Se houver mais de uma, espera 2 s entre uma e outra, mostrando <code>criando 2 de 8…</code>; se o provedor limita, mostra <code>o GitHub limitou a criação: tento 3 de 8 de novo em 60 s (repetição 1 de 3)</code> e tenta de novo.</li>
+      <li>Ao final avisa <code>8 issues criadas</code> e relê a lista de issues e as ligações; o botão atualiza a contagem ou some.</li>
+      <li>Se a leitura das ligações falhar (<code>HTTP 502</code>), nada é criado e a lista mostra <code>não consegui conferir as issues já criadas: r tenta de novo</code>.</li>
+    </ol>
+
+    <h2 id="decisoes">6. Por que está implementado assim</h2>
+    <div class="callout why"><strong>Decisão 1 — Tudo pelo CLI do provedor, com login da pessoa</strong><br>O módulo não conhece tokens nem chama API HTTP: usa a porta <code>IssueOps</code> que executa <code>gh</code>, <code>glab</code> ou <code>tea</code>. O ganho é nunca pedir/guardar credenciais e herdar login, SSO e escopo do ambiente; o custo é depender de CLIs instalados e pagar spawn de processo por operação, além de diferenças entre provedores absorvidas em <code>forge/*</code> (<code>state.ts:110</code>, <code>problems.ts:124</code>).</div>
+    <div class="callout why"><strong>Decisão 2 — Identidade do problema por hash do texto normalizado em vez de título na issue</strong><br>Usar <code>módulo + texto NFC/colapsado + ordem</code> com FNV-1a 64 (12 hex) faz a ligação sobreviver a mudança de linha de evidência e a reordenação de módulos, e o mesmo algoritmo do ec-studio do Claude Code permite que os dois reconheçam a marca criada pelo outro (teste de paridade em <code>tests/scenarios/manual-problems.test.ts:163</code>, pulado se a referência não estiver ao lado). O trade-off documentado no README é assumido: reescrever o texto do problema cria outra identidade e perde o vínculo automaticamente (<code>manual-problems.ts:35</code>, <code>manual-problems.ts:46</code>).</div>
+    <div class="callout why"><strong>Decisão 3 — Marca em comentário HTML e texto do manual em blocos de código com cerca dinâmica</strong><br>A marca <code>&lt;!-- ec-studio:manual-problema … --&gt;</code> é invisível na página da issue, não atrapalha leitores humanos e é estável no Markdown. Já o texto do manual poderia conter <code>@menções</code>, <code>#123</code> ou HTML; colocá-lo dentro de uma cerca maior que qualquer crase do próprio texto impede que o GitHub interprete menções/referências e reduz injeção de Markdown (<code>manual-problems.ts:99</code>, <code>manual-problems.ts:112</code>). O custo é um corpo maior e o desconto de <code>MARK_ROOM</code> no limite (<code>manual-problems.ts:53</code>, <code>state.ts:417</code>).</div>
+    <div class="callout why"><strong>Decisão 4 — Dois toques e releitura obrigatória para não duplicar issues</strong><br>Criar, comentar, fechar, trocar rascunho deduplicar e o lote passam por confirmação armada com expiração e por releitura das issues ligadas antes de escrever. O custo é mais atrito e mais chamadas ao CLI; o benefício é não duplicar issue quando outra pessoa cria entre abrir e confirmar, quando a criação estoura o tempo (<code>create</code> ambíguo) ou quando o plugin é recarregado no meio do lote (<code>state.ts:300</code>, <code>state.ts:459</code>, <code>problems.ts:215</code>, <code>problems.ts:235</code>).</div>
+    <div class="callout why"><strong>Decisão 5 — Limites explícitos e leitura conservadora</strong><br><code>MAX_LINKED_READS = 10</code> e <code>MAX_LABELLED = 500</code> limitam processo e chamadas ao provedor por leitura; <code>oneAtATime</code> evita corrida; falha de rede preserva a lista anterior do mesmo repositório; o timer só roda com a sub-aba visível. O custo são cortes silenciosos em cenários grandes (ver problemas 2 e 8 na análise) e atraso de até 60 s na atualização automática (<code>state.ts:35</code>, <code>state.ts:183</code>, <code>problems.ts:29</code>).</div>
+    <div class="callout why"><strong>Decisão 6 — Exigir a raiz do manual igual à raiz do git</strong><br>Sem isso, um manual de outra pasta poderia gerar issues no repositório errado ou misturar problemas de outro projeto; comparar <code>fs.real</code> das duas raízes aceita links simbólicos e mantém a regra previsível de “um manual por repositório” (<code>problems.ts:69</code>). O trade-off é não suportar manual em subpasta ou repositório irmão (<code>project/manual.py</code> aceita, mas a sub-aba Issues não lista).</div>
+    <div class="callout why"><strong>Decisão 7 — Cache de rótulos por remoto com invalidação em falha</strong><br>Conferir <code>manual-tecnico</code> e urgência a cada issue geraria duas listagens de rótulos por issue no lote. O cache em <code>labelled</code> reduz isso a uma vez por remoto e ainda reconfere os dois rótulos quando uma criação falha, cobrindo rótulo apagado/renomeado no meio da sessão (<code>problems.ts:141</code>, <code>problems.ts:155</code>).</div>
+    <div class="callout why"><strong>Decisão 8 — Lote lento e com retentativa, sem cancelar por navegação</strong><br>O GitHub limita criação em rajada (<code>secondary rate limit</code>); 2 s entre issues, 60 s de espera e até 3 repetições tornam o lote confiável, e manter o lote rodando ao trocar de aba evita perder trabalho. O trade-off é um lote lento sem botão de cancelar (só recarregar/restartar ou esperar), e a parada no primeiro erro comum evita insistir contra permissão negada (<code>problems.ts:20</code>, <code>problems.ts:201</code>, <code>problems.ts:226</code>).</div>
+
+    <h2 id="analise">7. Análise crítica</h2>
+
+    <h3>7.1 Pontos fortes verificados</h3>
+    <ul>
+      <li><strong>Separação clara entre regra pura e efeito</strong>: <code>urgency.ts</code> e <code>manual-problems.ts</code> são sem estado e testáveis diretamente; <code>state.ts</code> e <code>problems.ts</code> concentram I/O e efeitos Solid; <code>view.ts</code> e <code>problems-view.ts</code> só traduzem estado em linhas. Isso reduz acoplamento e facilita testar cenários completos com <code>host-fake</code>.</li>
+      <li><strong>Cobertura de cenários ampla e ligada às specs</strong>: os arquivos <code>tests/scenarios/issues-*.test.tsx</code>, <code>manual-problems.test.ts</code> e <code>manual-batch.test.ts</code> declaram 180 casos <code>it</code> (181 execuções com o laço de dois rótulos), cobrindo lista, grupos, provedores, falhas, vínculos, dois toques, rótulos, lote, limite, timeout e recarga; o caso de identidade ainda compara com a referência do Claude Code quando disponível (<code>tests/scenarios/manual-problems.test.ts:163</code>).</li>
+      <li><strong>Proteção contra duplicação pensada de ponta a ponta</strong>: a marca oculta + leitura das issues com rótulo + <code>isDoubtful</code> + cache de rótulos + bloqueio quando não se sabe o estado das ligações formam uma barreira coerente; é um ponto difícil de manter correto e aqui está bem coberto (<code>problems.ts:133</code>, <code>problems.ts:142</code>, <code>problems.ts:215</code>, <code>state.ts:449</code>).</li>
+      <li><strong>Resiliência de UI</strong>: leituras <code>oneAtATime</code>, preservação da lista anterior em falha do mesmo repositório, distinção entre <code>isReady</code> e falha transitória, e confirmação com expiração evitam perda de contexto e ações acidentais (<code>state.ts:167</code>, <code>state.ts:183</code>, <code>pane/ui.ts:116</code>).</li>
+      <li><strong>Fronteira de segurança nas issues</strong>: o módulo trata o texto da issue como dado de terceiros; <code>issueAsk</code> limpa controles e neutraliza o delimitador <code>&lt;issue-data&gt;</code>, e os títulos/rótulos da lista são limpos em <code>forge/common.ts</code> (<code>forge/common.ts:38</code>, <code>forge/common.ts:71</code>, <code>state.ts:309</code>).</li>
+    </ul>
+
+    <h3>7.2 Pontos fracos, riscos e débitos (com evidência)</h3>
+    <ul>
+      <li><strong>Texto do manual sem limpeza de caracteres de controle na TUI</strong> (verificado): <code>normalizeProblem</code> normaliza Unicode e espaços, mas mantém ANSI/controles (<code>manual-problems.ts:35</code>), e <code>problems-view.ts</code> imprime <code>row.text</code>, <code>row.evidence</code>, <code>row.title</code> diretamente (<code>problems-view.ts:25</code>, <code>problems-view.ts:70</code>, <code>problems-view.ts:73</code>); o mesmo vale para <code>draftLines</code> (<code>view.ts:22</code>) e para o título usado em <code>publishAsk</code> (<code>state.ts:409</code>). O teste que protege o título de issue contra escapes ANSI (<code>tests/scenarios/issues-list.test.tsx:47</code>) não tem equivalente para <code>manual_tecnico/</code>, que é conteúdo versionado do repositório e pode vir de um clone não confiável. A limpeza existe no módulo vizinho e poderia ser reutilizada (<code>forge/common.ts:38</code>).</li>
+      <li><strong>Corte silencioso em 10 issues ligadas e no aviso de arquivamento</strong> (verificado): <code>MAX_LINKED_READS = 10</code> (<code>state.ts:35</code>) é aplicado em <code>outside()</code> antes de saber quais números já foram lidos (<code>state.ts:137</code>–<code>141</code>), e o callback de <code>specs.onRead</code> só lê mais se algum número do conjunto de 10 estiver sem estado (<code>state.ts:240</code>). Logo, a 11ª issue ligada fora da lista aberta nunca é lida; e em <code>noteArchived</code>, <code>fresh</code> é cortado em 10 antes da consulta (<code>state.ts:221</code>), então um arquivamento que atinge mais de 10 issues só avisa as 10 primeiras, embora todas entrem em <code>resolved</code>. Isso contraria a spec de “O Detalhe SHALL listar as issues vinculadas, com título e estado” (<code>openspec/specs/github-issues/spec.md:220</code>) em repositórios grandes.</li>
+      <li><strong>Falha parcial no fechamento só é recuperável em memória</strong> (verificado): se o comentário é publicado e o <code>close</code> falha, a issue fica em <code>closeErrors</code> e <code>canClose</code> a mantém oferecida (<code>state.ts:129</code>–<code>134</code>, <code>state.ts:377</code>–<code>381</code>). Porém <code>commented</code> e <code>closeErrors</code> são limpos em <code>restart</code> (<code>state.ts:597</code>–<code>605</code>) e não persistem entre sessões; como o comentário atualizou <code>updatedAt</code> da issue, se a data local/UTC ficar posterior à data da pasta de arquivamento, <code>isResolved</code> passa a devolver falso (<code>state.ts:69</code>–<code>76</code>) e a issue deixa de oferecer <code>x fechar</code>. Um retry só reapareceria se a regra de data permitisse, e aí <code>commented</code> vazio recommentaria. É um caso de borda, mas a recuperação fica dependente de o usuário fechar pelo navegador.</li>
+      <li><strong>Estado local <code>made</code> nunca é limpo nem podado</strong> (verificado): <code>made</code> é criado em <code>problems.ts:65</code>, consultado como fallback em <code>linkOf</code> (<code>problems.ts:112</code>–<code>116</code>) e não é tocado em <code>restart()</code> (<code>problems.ts:309</code>–<code>315</code>), ao contrário de <code>labelled</code> e <code>stored</code>. Como ele tem precedência só depois de <code>byId</code>, uma issue criada na sessão e depois apagada/transferida no provedor continua aparecendo como <code>#n aberta</code>; entradas de repositórios anteriores também ficam na memória até o fim do processo.</li>
+      <li><strong><code>MARK_ROOM</code> acoplado a módulo de 2 dígitos</strong> (inferido do código, sem teste): o tamanho reservado usa <code>markOf('00:000000000000')</code> (<code>manual-problems.ts:53</code>), enquanto o id real aceita módulo <code>\d{2,}</code> (<code>manual-problems.ts:49</code>). Um manual com 100+ módulos gera marcas maiores e um corpo no limite validado em <code>keep()</code> (<code>state.ts:417</code>) pode passar de 65 536 ao receber a marca, sendo rejeitado pelo provedor; o efeito é raro mas real.</li>
+      <li><strong>Ordem que define a identidade depende da ordem das chaves do JSON</strong> (inferido): <code>problemsOf</code> percorre <code>Object.entries(problemas ?? {})</code> e só depois ordena por urgência/número (<code>manual-problems.ts:75</code>–<code>89</code>). Para o mesmo texto repetido no mesmo módulo em urgências diferentes, o <code>order</code> que entra no hash é a ordem em que as chaves de urgência aparecem no objeto vindo do <code>manual.py</code>, e não necessariamente uma ordem estável do manual; mover um duplicado de urgência pode trocar os ids e o vínculo entre as duas cópias.</li>
+      <li><strong>Duplicação da validação de rascunho/limite</strong> (verificado): a checagem de título/corpo e o desconto de <code>MARK_ROOM</code> aparecem em <code>state.ts:415</code>–<code>427</code> e de novo no lote em <code>problems.ts:224</code>–<code>226</code>, e o split de título/corpo é repetido em <code>state.ts:408</code>, <code>state.ts:420</code>, <code>state.ts:509</code> e <code>problems.ts:224</code>. O quadro de tons de urgência também é duplicado (<code>view.ts:16</code> e <code>problems-view.ts:13</code>), um por índice e outro por nome. É débito de manutenção de baixo risco.</li>
+      <li><strong>Lacunas de teste nos bordas acima</strong> (verificado pela leitura dos arquivos): não há cenário para escapes no manual, mais de 10 vínculos/11 issues arquivadas, falha parcial de fechamento seguida de restart/virada de dia, nem teste direto de <code>isResolved</code> nas fronteiras de fuso. Os testes existentes são fracos em validar o corte de <code>MAX_LINKED_READS</code> e a retenção de <code>made</code> após <code>restart</code>.</li>
+    </ul>
+
+    <h2 id="resumo">8. Resumo e urgências</h2>
+    <h3>Acertos</h3>
+    <ul class="ok-list">
+      <li>Identidade do problema determinística (FNV-1a 64, NFC, espaços colapsados, evidência fora) e compatível com o ec-studio do Claude Code, coberta por teste de paridade.</li>
+      <li>Proteção contra duplicação em camadas: dois toques, releitura obrigatória das issues com rótulo, marca oculta no corpo, <code>isDoubtful</code> + releitura em timeout e cache de rótulos com invalidação em falha.</li>
+      <li>Fluxo de leitura resiliente: <code>oneAtATime</code>, preservação da lista anterior em falha do mesmo repositório, timer só com a sub-aba visível e estados de falha com causa/dica.</li>
+      <li>Separação limpa entre funções puras (<code>urgency.ts</code>, <code>manual-problems.ts</code>), efeitos/estado (<code>state.ts</code>, <code>problems.ts</code>) e renderização (<code>view.ts</code>, <code>problems-view.ts</code>), com 180 declarações de cenário de teste (181 execuções) nas suítes do módulo.</li>
+      <li>Fronteira de segurança preservada nas issues: nenhum token próprio, texto de terceiros limpo em <code>forge/common.ts</code> e delimitador <code>&lt;issue-data&gt;</code> neutralizado no pedido de change.</li>
+    </ul>
+    <h3>Erros / fragilidades</h3>
+    <ul class="bad-list">
+      <li>Texto de problema/evidência/título do manual chega à TUI sem <code>cleanText</code>/<code>cleanLine</code>, abrindo caminho para escapes de terminal via <code>manual_tecnico/</code> de repositório não confiável.</li>
+      <li><code>MAX_LINKED_READS = 10</code> corta silenciosamente a leitura de issues ligadas fora da lista aberta e o aviso de prontas para fechar em arquivamentos com mais de 10 issues.</li>
+      <li>Falha parcial ao fechar (comentário ok, <code>close</code> falhou) se perde com restart/recarga ou na virada de dia, porque <code>closeErrors</code> e <code>commented</code> só existem em memória e <code>isResolved</code> passa a reprovar a issue.</li>
+      <li><code>made</code> nunca é limpo em <code>restart</code> nem podado pelas leituras do provedor, deixando vínculos obsoletos na sessão.</li>
+      <li><code>MARK_ROOM</code> fixo em 2 dígitos, ordem de identidade dependente de chaves de urgência do JSON, validação de rascunho duplicada e lacunas de teste nos bordas acima.</li>
+    </ul>
+    <h3>Problemas a corrigir</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Problema</th><th>Evidência</th><th>Impacto</th><th>Correção sugerida</th><th>Urgência</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Texto do manual (problema, evidência e título) chega à TUI e ao rascunho sem limpeza de caracteres de controle/ANSI</td><td><code>src/issues/manual-problems.ts:35</code> · <code>src/issues/problems-view.ts:25</code> · <code>src/issues/problems-view.ts:70</code></td><td>Um manual versionado em repositório não confiável pode injetar escapes que manipulam terminal/painel; o mesmo cuidado já existe para issues em <code>forge/common.ts</code></td><td>Aplicar <code>cleanLine</code>/<code>cleanText</code> ao montar <code>ProblemRow</code> e no título do rascunho, espelhando o tratamento das issues</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>2</td><td><code>MAX_LINKED_READS = 10</code> corta silenciosamente a leitura de issues ligadas fora da lista e o aviso de prontas para fechar</td><td><code>src/issues/state.ts:35</code> · <code>src/issues/state.ts:140</code> · <code>src/issues/state.ts:221</code></td><td>Changes que citam mais de 10 issues fechadas/fora das abertas ficam sem título/estado no Detalhe; arquivamento em lote só avisa as 10 primeiras issues</td><td>Não truncar antes de filtrar as já lidas; ler por lotes com aviso de corte ou paginação; limitar só a apresentação, não o aviso</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>3</td><td>Falha parcial ao fechar (comentário gravado, <code>close</code> falhou) deixa de ser recuperável após restart/recarga ou virada de dia</td><td><code>src/issues/state.ts:129</code> · <code>src/issues/state.ts:377</code> · <code>src/issues/state.ts:597</code></td><td>A issue perde <code>x fechar</code> no painel e só pode ser fechada pelo navegador; se voltar a ser oferecida, o comentário de fechamento pode ser duplicado porque <code>commented</code> também foi limpo</td><td>Derivar o estado de fechamento parcial do conteúdo da issue (comentário de fechamento já presente) ou persistir <code>commented</code>/<code>closeErrors</code> por issue até o fechamento</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>4</td><td>Mapa <code>made</code> de issues criadas na sessão não é limpo em <code>restart</code> nem podado quando o provedor deixa de listar a issue</td><td><code>src/issues/problems.ts:65</code> · <code>src/issues/problems.ts:115</code> · <code>src/issues/problems.ts:309</code></td><td>Mantém <code>#n aberta</code> obsoleto para issue apagada/transferida e acumula entradas de repositórios antigos na memória da sessão</td><td>Limpar <code>made</code> no <code>restart</code> ou manter apenas entradas confirmadas pela última leitura bem-sucedida do repositório atual</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>5</td><td><code>MARK_ROOM</code> presume módulo de 2 dígitos e desconta um espaço fixo de marca que fica curto para módulos de 3+ dígitos</td><td><code>src/issues/manual-problems.ts:49</code> · <code>src/issues/manual-problems.ts:53</code> · <code>src/issues/state.ts:417</code></td><td>Em manual com 100+ módulos, um corpo no limite pode ultrapassar 65 536 caracteres ao receber a marca e ser rejeitado pelo provedor</td><td>Calcular o espaço da marca com o id real da linha ou usar um tamanho máximo consistente com <code>ID</code></td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>6</td><td>Ordem usada no id de problemas duplicados no mesmo módulo depende da ordem das chaves de urgência no objeto JSON</td><td><code>src/issues/manual-problems.ts:75</code></td><td>Mover um problema duplicado de urgência pode trocar os ids das duas cópias e transferir o vínculo com a issue existente para a cópia errada</td><td>Fixar a ordem de atribuição de <code>order</code> pela ordem do manifesto/sumário antes de agrupar por urgência</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>7</td><td>Validação de rascunho/limite com marca e split título/corpo duplicados entre o fluxo individual e o lote, além de tons de urgência repetidos</td><td><code>src/issues/state.ts:415</code> · <code>src/issues/problems.ts:224</code> · <code>src/issues/view.ts:16</code> · <code>src/issues/problems-view.ts:13</code></td><td>Alterações futuras de limite ou de montagem precisam ser feitas em vários pontos e podem divergir entre <code>a</code> e <code>i</code></td><td>Extrair uma única função de validação/montagem do rascunho de problema e unificar o mapa de tons de urgência</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>8</td><td>Faltam testes de regressão para escapes ANSI no manual, mais de 10 vínculos, falha parcial de fechamento com restart/virada de dia e fronteiras de <code>isResolved</code></td><td><code>tests/scenarios/issues-list.test.tsx:47</code> · <code>tests/scenarios/manual-problems.test.ts:163</code></td><td>Os casos de borda acima podem regredir sem que a suíte acuse, e o corte de 10 não tem cenário próprio</td><td>Adicionar cenários em <code>manual-problems.test.ts</code>, <code>manual-batch.test.ts</code> e <code>issues-actions.test.tsx</code> exercitando esses limites</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · gerado em 21/12/2026 por análise estática do código</div>
+</body>
+</html>

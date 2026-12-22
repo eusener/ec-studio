@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Git, branches e worktrees — Manual Técnico</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="../assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>Módulo 03</small></div>
+  <nav><a href="../index.html">← Índice</a><a href="../index.html#consolidado">Consolidado</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Nesta página</h4>
+    <ol>
+      <li><a href="#visao-geral">1. Visão geral</a>
+        <ul>
+          <li><a href="#submodulos">Submódulos</a></li>
+          <li><a href="#fronteiras">Fronteiras</a></li>
+        </ul>
+      </li>
+      <li><a href="#componentes">2. Componentes</a>
+        <ul>
+          <li><a href="#conceitos-web">Conceitos web e equivalentes</a></li>
+          <li><a href="#modulos-codigo">Módulos de código</a></li>
+          <li><a href="#teclas">Teclas da aba Git</a></li>
+          <li><a href="#comandos-git">Comandos git emitidos</a></li>
+          <li><a href="#limites">Limites e tempos</a></li>
+        </ul>
+      </li>
+      <li><a href="#fluxos">3. Fluxos</a>
+        <ul>
+          <li><a href="#fluxo-releitura">Releitura do estado</a></li>
+          <li><a href="#fluxo-commit">Commit e mensagem com IA</a></li>
+          <li><a href="#fluxo-merge">Merge, previsão e conflitos</a></li>
+          <li><a href="#fluxo-branches">Branches, worktrees e limpeza</a></li>
+        </ul>
+      </li>
+      <li><a href="#regras">4. Regras de negócio</a></li>
+      <li><a href="#exemplos">5. Exemplos práticos</a></li>
+      <li><a href="#decisoes">6. Por que está assim</a></li>
+      <li><a href="#analise">7. Análise crítica</a>
+        <ul>
+          <li><a href="#analise-seguranca">Segurança</a></li>
+          <li><a href="#analise-desempenho">Desempenho</a></li>
+          <li><a href="#analise-consistencia">Consistência e acoplamento</a></li>
+          <li><a href="#analise-testes">Testes e cobertura</a></li>
+        </ul>
+      </li>
+      <li><a href="#resumo">8. Resumo e urgências</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <h1>Git, branches e worktrees</h1>
+    <p class="lead">A aba Git do ec-studio entrega o ciclo de versionamento dentro do OpenCode: stage, mensagem de commit (manual ou gerada pelo modelo), commit, sincronização com remotos, branches, merge, rebase, cherry-pick, resolução assistida de conflitos, stash, tags, worktrees, clone, histórico e blame. Tudo roda no painel via processos <code>git</code>, sem abrir um terminal à parte.</p>
+    <p class="meta">Escopo: <code>src/git/*</code> (14 arquivos TypeScript, aproximadamente 2.570 linhas). Consome <code>src/repo.ts</code>, <code>src/agent.ts</code>, <code>src/helix.ts</code>, <code>src/diff/*</code> e <code>src/spec/parse.ts</code>; registra as sub-abas CI e Segurança de <code>src/git/subs.ts</code>.</p>
+
+    <h2 id="visao-geral">1. Visão geral</h2>
+    <p>O módulo resolve um problema prático de quem usa o OpenCode: o agente altera arquivos e cria branches, mas sem sair da sessão a pessoa precisava voltar ao terminal para revisar o status, separar o que entra no commit, escrever a mensagem, mesclar ou limpar branches. A aba Git mantém esse fluxo no próprio painel, com teclado no estilo vim e clique equivalentes, ao lado da conversa.</p>
+    <ul>
+      <li><strong>Quem usa:</strong> desenvolvedores que operam o ec-studio no OpenCode, num repositório git local, com ou sem remoto.</li>
+      <li><strong>O que oferece:</strong> status em duas listas (em stage e alterações), commits com mensagem gerada por IA ciente da change do OpenSpec, push/fetch/pull, stash por entrada, branches locais e remotos, upstream, merge (padrão, <code>--no-ff</code>, <code>--squash</code>, <code>--ff-only</code>, <code>--no-commit</code>), rebase, cherry-pick, previsão de conflitos, faixa de operação parada com resolução por lado/agente, reverter e emendar commits, tags, worktrees, clone, histórico e blame no Helix.</li>
+      <li><strong>Fora do escopo:</strong> rebase interativo (não-objetivo explícito em <code>openspec/changes/archive/2026-12-21-git-tab-parity/design.md:14-16</code>), resolução de conflitos automática sem confirmação, e o conteúdo das sub-abas CI e Segurança (módulos 04 e 05).</li>
+    </ul>
+
+    <h3 id="submodulos">Submódulos</h3>
+    <div class="grid">
+      <div class="card">
+        <h4>Status e sincronização</h4>
+        <p><code>status.ts</code> e <code>message.ts</code>: stage/unstage, descarte seguro, campo da mensagem, geração por IA, commit, push, fetch, pull, descarte e menu de histórico/blame. Evidência: <code>src/git/status.ts:25-125</code>.</p>
+      </div>
+      <div class="card">
+        <h4>Operação parada e conflitos</h4>
+        <p><code>conflicts.ts</code>: detecção de merge, rebase, cherry-pick e revert interrompidos; continuar, pular, abortar; manter nosso/deles; marcar resolvido; pedidos ao agente. Evidência: <code>src/git/conflicts.ts:17-83</code>.</p>
+      </div>
+      <div class="card">
+        <h4>Branches, upstream e limpeza</h4>
+        <p><code>branches.ts</code> e <code>cleanup.ts</code>: criar, trocar, renomear, deletar local e remoto, upstream, menu de merge/rebase/cherry-pick com previsão, marcas <code>[gone]</code>/mesclado/worktree e limpeza em lote. Evidência: <code>src/git/branches.ts:23-292</code>, <code>src/git/cleanup.ts:16-84</code>.</p>
+      </div>
+      <div class="card">
+        <h4>Stash, commits e tags</h4>
+        <p><code>stash.ts</code>, <code>commits.ts</code> e <code>tags.ts</code>: guardar/recuperar/aplicar/descartar stash por hash conferido; reverter, emendar; criar e enviar tags leves. Evidência: <code>src/git/stash.ts:12-51</code>, <code>src/git/commits.ts:14-65</code>, <code>src/git/tags.ts:11-41</code>.</p>
+      </div>
+      <div class="card">
+        <h4>Worktrees e clone</h4>
+        <p><code>trees.ts</code> e <code>clone.ts</code>: listar/criar/remover worktrees ao lado da principal; clonar URL ou <code>dono/repo</code> para pasta vizinha. Evidência: <code>src/git/trees.ts:13-106</code>, <code>src/git/clone.ts:16-59</code>.</p>
+      </div>
+      <div class="card">
+        <h4>Aba, Workbench e sub-abas</h4>
+        <p><code>tab.ts</code>, <code>parts.ts</code> e <code>subs.ts</code>: montagem da aba, detalhe do item no Workbench, ações contextuais e registro de sub-abas. Evidência: <code>src/git/tab.ts:53-261</code>, <code>src/git/subs.ts:1-9</code>.</p>
+      </div>
+    </div>
+
+    <h3 id="fronteiras">Fronteiras com os outros módulos</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Dependência</th><th>Módulo</th><th>O que é usado</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/repo.ts</code>, <code>src/types.ts</code>, <code>src/studio.ts</code>, <code>src/tabs.ts</code>, <code>src/core.ts</code>, <code>src/pane/*</code></td><td>01 · Núcleo</td><td>Leitura do estado do repositório com os parsers de <code>commands.ts</code>; montagem da aba, teclas, store, notificações, fields/menus e confirmação de dois toques.</td></tr>
+        <tr><td><code>src/diff/view.ts</code></td><td>02 · Arquivos e Diffs</td><td><code>markOf</code> para a marca XY do arquivo, <code>diffText</code> e <code>noRepo</code> no detalhe/estado sem repositório.</td></tr>
+        <tr><td><code>src/ci/*</code></td><td>04 · CI e provedores</td><td>Sub-aba CI registrada em <code>GIT_SUBS</code>, com <code>mark</code> exibido no cabeçalho da aba Git.</td></tr>
+        <tr><td><code>src/security/*</code></td><td>05 · Alertas de segurança</td><td>Sub-aba Segurança registrada em <code>GIT_SUBS</code>, com <code>badge</code> no cabeçalho.</td></tr>
+        <tr><td><code>src/spec/parse.ts</code>, <code>goals</code></td><td>06 · OpenSpec e Specs</td><td><code>changeOfBranch</code> e objetivos das changes para a mensagem de commit/merge; <code>spec/state.ts</code> usa a API de <code>branches</code> (<code>switchTo</code>, <code>make</code>) para criar/trocar o branch da change.</td></tr>
+        <tr><td><code>src/agent.ts</code>, <code>src/helix.ts</code></td><td>01 · Núcleo</td><td>Inserção de pedidos no prompt sem enviar e abertura de arquivos no Helix.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="componentes">2. Componentes</h2>
+    <h3 id="conceitos-web">Conceitos web e equivalentes neste módulo</h3>
+    <p>O ec-studio é um plugin local de TUI: não há servidor HTTP, banco de dados, filas de jobs nem páginas web neste módulo. A tabela abaixo registra a ausência e o equivalente concreto no código.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Conceito</th><th>Situação</th><th>Equivalente no módulo</th></tr></thead>
+      <tbody>
+        <tr><td>Endpoints (método, rota, controller, permissão)</td><td>Não se aplica</td><td>Teclas e cliques mapeados em <code>actions</code> da aba (<code>src/git/tab.ts:72-123</code>) e <code>TAB_KEYS.git</code> (<code>src/tabs.ts:78-97</code>). Não há controle de permissão: a autorização é a do usuário e dos CLIs (<code>git</code>, <code>gh</code>) na máquina.</td></tr>
+        <tr><td>Services</td><td>Não se aplica</td><td><code>src/git/commands.ts</code> concentra a execução de git e os parsers; <code>src/git/parts.ts</code> fornece o contexto compartilhado (<code>git()</code>, avisos, cursor, recusa, <code>stopped</code>, <code>attempt</code>).</td></tr>
+        <tr><td>Models e tabelas</td><td>Não se aplica</td><td>Tipos em <code>src/types.ts:8-84</code>: <code>Repo</code>, <code>Change</code>, <code>Worktree</code>, <code>Operation</code>, <code>MergeMode</code>, <code>StashEntry</code>, <code>CommitEntry</code>, <code>TagEntry</code> e <code>CleanupEntry</code>; estado reativo em store Solid via <code>createRepo</code> (<code>src/git/parts.ts:18-29</code>).</td></tr>
+        <tr><td>Jobs</td><td>Não há fila de jobs</td><td>Operações assíncronas com <code>busy(...)</code> (<code>src/core.ts:96-108</code>) e fila de escrita por repositório em <code>gitIn</code> (<code>src/git/commands.ts:47-69</code>).</td></tr>
+        <tr><td>Agendamentos</td><td>Não há cron do módulo</td><td>Releitura periódica de 6 s disparada pelo núcleo (<code>src/studio.ts:337-340</code>, <code>REFRESH_MS</code> em <code>src/repo.ts:11</code>) e timeouts por comando (20 s padrão, 60 s commit, 120 s rede, 600 s clone, 20 s previsão, 60 s geração de texto).</td></tr>
+        <tr><td>Páginas do frontend</td><td>Não há HTML próprio</td><td>Linhas/colunas desenhadas pela TUI: linhas da aba Git (<code>statusLines</code>, <code>conflictLines</code>, <code>branchLines</code>, <code>cleanupLines</code>, <code>stashLines</code>, <code>logLines</code>, <code>tagLines</code>, <code>treeLines</code>), detalhe do Workbench (<code>src/git/tab.ts:160-226</code>) e sub-abas Status/CI/Segurança.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="modulos-codigo">Módulos de código de <code>src/git/*</code></h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Arquivo</th><th>Responsabilidade</th><th>Principais exports</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/git/commands.ts</code> (987 linhas)</td><td>Como o git roda, parsers da saída, operações, prompts de commit/merge, validação de clone/tag/branch, previsão de merge e leitura dos lados de operação.</td><td><code>gitIn</code>, <code>networkEnv</code>, <code>parseStatus</code>, <code>parseWorktrees</code>, <code>readOperation</code>, <code>readDiff</code>, <code>buildPrompt</code>, <code>cleanMessage</code>, <code>stage</code>, <code>unstage</code>, <code>commit</code>, <code>push</code>, <code>merge</code>, <code>rebase</code>, <code>previewMerge</code>, <code>readSides</code>, <code>cloneTarget</code>, <code>addWorktree</code>, <code>readCleanup</code>, <code>fileHistory</code>, <code>fileBlame</code>.</td></tr>
+        <tr><td><code>src/git/parts.ts</code></td><td>Estado compartilhado da aba: store do repositório, função <code>git()</code> ligada ao root atual, toasts, <code>under</code>/<code>around</code>, <code>stopped</code>, <code>attempt</code>, leitura de arquivo dentro da pasta do git.</td><td><code>createRepo</code>, <code>createParts</code>, <code>DETACHED</code>.</td></tr>
+        <tr><td><code>src/git/tab.ts</code></td><td>Junta as seções da sub-aba Status, botões, ações contextuais, detalhe do Workbench (commit/branch) e ciclo de sub-abas por sessão.</td><td><code>createGitTab</code>, <code>headLine</code>, <code>aheadBehind</code>, <code>GitSub</code>.</td></tr>
+        <tr><td><code>src/git/status.ts</code></td><td>Stage, unstage, mensagem, commit, push, pull, fetch, descarte, histórico/blame e linhas de Em stage/Alterações.</td><td><code>createStatus</code>, <code>statusLines</code>.</td></tr>
+        <tr><td><code>src/git/message.ts</code></td><td>Campo da mensagem, geração pelo modelo (commit ou merge), limpeza da resposta e regra da mensagem do merge que espera.</td><td><code>createMessage</code>, <code>GENERATE_MS</code>.</td></tr>
+        <tr><td><code>src/git/conflicts.ts</code></td><td>Faixa da operação parada, conflitos por arquivo, manter lado, marcar resolvido, continuar/pular/abortar e pedidos ao agente.</td><td><code>createConflicts</code>, <code>conflictLines</code>.</td></tr>
+        <tr><td><code>src/git/branches.ts</code></td><td>Criar, trocar, renomear, deletar local/remoto, upstream, menus e previsão de merge; linhas da seção Branches.</td><td><code>createBranches</code>, <code>branchLines</code>.</td></tr>
+        <tr><td><code>src/git/cleanup.ts</code></td><td>Lista e remoção em lote de branches mescladas no principal e <code>[gone]</code>.</td><td><code>createCleanup</code>, <code>cleanupLines</code>.</td></tr>
+        <tr><td><code>src/git/stash.ts</code></td><td>Guardar, aplicar, pop e descartar entradas de stash, conferindo o hash da entrada.</td><td><code>createStash</code>, <code>stashLines</code>.</td></tr>
+        <tr><td><code>src/git/commits.ts</code></td><td>Últimos commits com marca de não enviados; menu de reverter e emendar.</td><td><code>createCommits</code>, <code>logLines</code>, <code>commitLines</code>.</td></tr>
+        <tr><td><code>src/git/tags.ts</code></td><td>Lista das 10 tags mais recentes, criar tag leve no HEAD e enviar ao remoto.</td><td><code>createTags</code>, <code>tagLines</code>.</td></tr>
+        <tr><td><code>src/git/trees.ts</code></td><td>Lista de worktrees com caminho compacto e estado limpo/sujo, criação ao lado da principal e remoção em dois toques.</td><td><code>createTrees</code>, <code>treeLines</code>.</td></tr>
+        <tr><td><code>src/git/clone.ts</code></td><td>Campo de clone, verificação de destino e execução de <code>git clone</code> ou <code>gh repo clone</code>.</td><td><code>createClone</code>, <code>cloneLines</code>.</td></tr>
+        <tr><td><code>src/git/subs.ts</code></td><td>Ordem das sub-abas extras da aba Git (CI e Segurança).</td><td><code>GIT_SUBS</code>.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="teclas">Teclas da aba Git</h3>
+    <p>Fonte única: <code>src/tabs.ts:78-97</code>; as ações vivem em <code>src/git/tab.ts:72-123</code> e só aparecem quando <code>when()</code> é verdadeiro.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Tecla</th><th>Ação</th><th>Quando vale</th></tr></thead>
+      <tbody>
+        <tr><td><code>x</code></td><td>Descartar alteração do arquivo ou apagar arquivo novo (dois toques)</td><td>Cursor numa linha da lista Alterações</td></tr>
+        <tr><td><code>o</code></td><td>Continuar merge/rebase/cherry-pick/revert; num merge, usa a mensagem escrita durante a espera</td><td>Operação parada e sem conflitos restantes</td></tr>
+        <tr><td><code>z</code></td><td>Abortar a operação (dois toques) ou remover a worktree do cursor (dois toques; segundo par para forçar suja)</td><td>Operação parada ou cursor numa worktree</td></tr>
+        <tr><td><code>c</code></td><td>Fazer commit; sem mensagem, gera uma pelo modelo para revisar</td><td>Em repositório</td></tr>
+        <tr><td><code>i</code></td><td>Editar a mensagem do commit; Enter guarda e commita</td><td>Em repositório</td></tr>
+        <tr><td><code>m</code></td><td>Gerar mensagem (commit ou merge à espera) com o modelo atual</td><td>Em repositório</td></tr>
+        <tr><td><code>a</code> / <code>u</code></td><td>Pôr tudo em stage / tirar tudo do stage</td><td>Em repositório</td></tr>
+        <tr><td><code>s</code> / <code>t</code> / <code>p</code></td><td>Push (cria upstream quando falta) / fetch com prune / pull com merge</td><td>Em repositório (pull exige upstream)</td></tr>
+        <tr><td><code>w</code></td><td>Guardar mudanças no stash ou, com árvore limpa, fazer pop da entrada mais recente</td><td>Há mudanças ou stash</td></tr>
+        <tr><td><code>n</code></td><td>Nova branch; nas Worktrees, nova worktree</td><td>Sem operação parada, ou cursor em Worktrees</td></tr>
+        <tr><td><code>b</code></td><td>Trocar para branch local ou remoto (remoto cria local que acompanha)</td><td>Sem operação parada</td></tr>
+        <tr><td><code>v</code></td><td>Numa branch: merge/rebase/cherry-pick com previsão de conflitos; num arquivo: histórico/blame</td><td>Sem operação parada (ou num arquivo)</td></tr>
+        <tr><td><code>d</code></td><td>Deletar branch local do cursor; num remoto, apagar no remoto (dois toques)</td><td>Sem operação parada</td></tr>
+        <tr><td><code>e</code></td><td>Abrir arquivo do cursor no Helix</td><td>Cursor num arquivo</td></tr>
+        <tr><td><code>y</code> / <code>@</code></td><td>Pedir ao agente revisão/resolução de arquivo; fora de arquivo, numa operação: resolver tudo ou revisar o merge</td><td>Arquivo, conflitos ou merge sem conflitos</td></tr>
+        <tr><td><code>l</code> / Enter / clique</td><td>Acionar a linha: stage/unstage, trocar branch, abrir menu de commit, botões de renomear/upstream, stash, tag, limpar mescladas, clonar, resolver conflito</td><td>Linha acionável do cursor</td></tr>
+        <tr><td><code>[</code> / <code>]</code></td><td>Trocar de sub-aba (Status, CI, Segurança)</td><td>Em repositório</td></tr>
+      </tbody>
+    </table></div>
+    <p>Além das teclas, a aba usa menus, campos e confirmações do núcleo (módulo 01): <code>ui.confirmed</code> arma por 5 s (<code>CONFIRM_MS</code>, <code>src/pane/ui.ts:14,122-134</code>), outra tecla diferente cancela o armado, e <code>submit</code> que retorna <code>false</code> reabre o campo com o texto digitado (<code>src/pane/ui.ts:166-178</code>).</p>
+
+    <h3 id="comandos-git">Comandos git emitidos</h3>
+    <p>Todo comando passa por <code>gitIn</code> (<code>src/git/commands.ts:56-69</code>), que prefixa <code>git --literal-pathspecs</code> e usa <code>--</code> antes de caminhos. A exceção deliberada é <code>git stash push -u</code>, sem a opção e sem caminho.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Grupo</th><th>Operação da aba</th><th>Comando</th><th>Timeout / observação</th></tr></thead>
+      <tbody>
+        <tr><td>Leitura de estado (consumida por <code>src/repo.ts</code>, módulo 01)</td><td>Ler repositório</td><td><code>rev-parse --show-toplevel</code>, <code>rev-parse --verify --quiet HEAD</code>, <code>status --porcelain=v1 -b -z -uall</code>, <code>diff --numstat --no-renames -z</code>, <code>ls-files --others --ignored --exclude-standard --directory -z</code>, <code>worktree list --porcelain</code>, <code>for-each-ref</code> (heads/remotes, merged, tracking, tags, symrefs), <code>stash list --format=%H%x09%gs</code>, <code>log -n 10</code>, <code>log @{upstream}..HEAD</code>, <code>remote</code></td><td>Padrão 20 s; em paralelo via <code>Promise.all</code>; leituras com <code>GIT_OPTIONAL_LOCKS=0</code></td></tr>
+        <tr><td>Status e descarte</td><td>Stage, unstage, descartar/apagar</td><td><code>add -- path</code>, <code>restore --staged -- path</code>, <code>add -A</code>, <code>restore --staged -- .</code>, <code>restore --worktree -- path</code>, <code>clean -f -- path</code>, <code>rm -f -- path</code></td><td>20 a 30 s (<code>src/git/commands.ts:231-234,441-446</code>)</td></tr>
+        <tr><td>Commit e sincronização</td><td>Commit, push, fetch, pull</td><td><code>commit -m</code>, <code>commit --amend [--no-edit | -m]</code>, <code>push</code> ou <code>push -u remote branch</code>, <code>fetch --all --prune</code>, <code>pull --no-rebase --no-edit</code></td><td>60 s commit; 120 s rede; rede com <code>GH_PROMPT_DISABLED=1</code> e <code>GIT_SSH_COMMAND</code> com <code>-o BatchMode=yes</code> quando o programa é ssh</td></tr>
+        <tr><td>Conflitos e operações</td><td>Merge, rebase, cherry-pick, revert, continuar/pular/abortar</td><td><code>merge --no-edit</code>, <code>merge --no-ff --no-edit</code>, <code>merge --squash</code>, <code>merge --ff-only</code>, <code>merge --no-commit --no-ff</code>, <code>rebase branch</code>, <code>cherry-pick hash</code>, <code>revert --no-edit hash</code>, <code>commit --no-edit</code> (merge), <code>-c core.editor=true op --continue</code>, <code>-c core.editor=true rebase --skip</code>, <code>op --abort</code>, <code>checkout --ours/--theirs -- path</code>, <code>rm --quiet -- path</code>, <code>add -- path</code>, <code>add -A -- path</code></td><td>60 a 120 s; <code>GIT_EDITOR=true</code> e <code>core.editor=true</code> impedem editor interativo (<code>src/git/commands.ts:267-299</code>)</td></tr>
+        <tr><td>Branches</td><td>Criar, trocar, renomear, deletar, upstream, remoto</td><td><code>check-ref-format --branch</code>, <code>show-ref --verify --quiet refs/heads/x</code>, <code>switch -c name</code>, <code>switch branch</code>, <code>switch -c branch --track remote/branch</code>, <code>branch -m old new</code>, <code>branch -d/-D branch</code>, <code>is-ancestor</code> via <code>merge-base</code>, <code>ls-remote --exit-code --heads remote refs/heads/branch</code>, <code>fetch remote +refs/heads/...:refs/remotes/...</code>, <code>branch --set-upstream-to=remote/branch</code>, <code>push -u remote HEAD:refs/heads/branch</code>, <code>push remote --delete refs/heads/branch</code></td><td>30 a 120 s; <code>src/git/commands.ts:332-384,640-653,722-752</code></td></tr>
+        <tr><td>Previsão e conflitos</td><td>Prever merge, ler lados</td><td><code>merge-tree --write-tree --name-only --no-messages -z HEAD branch</code>, <code>merge-base HEAD MERGE_HEAD</code>, <code>log --oneline -20</code>, <code>log -1 --format=%h %s REBASE_HEAD</code>, <code>rev-parse --git-path</code></td><td>Previsão 20 s; exit 1 indica conflitos; git antigo (129/uso) vira <i>unsupported</i> (<code>src/git/commands.ts:803-834</code>)</td></tr>
+        <tr><td>Stash e commits</td><td>Stash, log, reverter, emendar</td><td><code>stash push -u</code>, <code>stash pop [ref]</code>, <code>stash apply ref</code>, <code>stash drop ref</code>, <code>rev-parse --verify --quiet ref</code> (conferir hash), <code>rev-list --parents -n 1</code>, <code>branch -r --contains HEAD</code>, <code>log -20 HEAD..branch</code></td><td>60 a 120 s (<code>src/git/commands.ts:408-460,600-627</code>)</td></tr>
+        <tr><td>Limpeza</td><td>Listar e apagar mescladas</td><td><code>branch --merged main</code>, <code>for-each-ref refs/heads</code>, <code>rev-parse --verify --quiet main^{commit}</code>, <code>merge-base --is-ancestor branch main</code>, <code>branch -D branch</code></td><td>60 s (<code>src/git/commands.ts:661-709</code>, <code>src/git/cleanup.ts:32</code>)</td></tr>
+        <tr><td>Tags</td><td>Criar e enviar tag</td><td><code>check-ref-format refs/tags/name</code>, <code>rev-parse -q --verify refs/tags/name</code>, <code>tag name</code>, <code>push remote refs/tags/name</code></td><td>120 s push (<code>src/git/commands.ts:930-948</code>)</td></tr>
+        <tr><td>Worktrees</td><td>Listar, criar, remover</td><td><code>worktree list --porcelain</code>, <code>worktree add -q [-b] branch target</code>, <code>worktree remove [--force] path</code></td><td>60 a 120 s; alvo <code>&lt;principal&gt;-&lt;branch com / trocado por -&gt;</code> (<code>src/git/commands.ts:303-330</code>)</td></tr>
+        <tr><td>Clone</td><td>Clonar</td><td><code>gh --version</code>, <code>gh repo clone target dest</code> ou <code>git --literal-pathspecs clone -- target dest</code></td><td>10 min (<code>CLONE_MS</code>); validação prévia em <code>cloneTarget</code> (<code>src/git/commands.ts:754-801</code>)</td></tr>
+        <tr><td>Histórico e detalhe</td><td>Histórico, blame, commit/branch no Workbench</td><td><code>log -1 --format=%h -- path</code>, <code>log --follow -n 50 -p --date=short</code>, <code>blame --date=short -- path</code>, <code>show --format= --name-status -z -m --first-parent hash</code>, <code>log -n 30 ref</code></td><td>60 s; histórico cortado em 5.000 linhas; arquivos gravados em <code>sessionDir/git/</code> (<code>src/git/commands.ts:950-987</code>, <code>src/git/status.ts:66-75</code>)</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="limites">Limites, tempos e constantes</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Constante</th><th>Valor</th><th>Onde</th><th>Efeito</th></tr></thead>
+      <tbody>
+        <tr><td><code>MAX_BRANCHES</code></td><td>12</td><td><code>src/git/commands.ts:11</code></td><td>Branches locais e remotas exibidos na seção; menus <code>b</code>/<code>v</code> alcançam todos.</td></tr>
+        <tr><td><code>MAX_DIFF_LINES</code></td><td>400</td><td><code>src/git/commands.ts:12</code></td><td>Diff de arquivo cortado, com aviso para abrir no Helix.</td></tr>
+        <tr><td><code>MAX_PROMPT_DIFF</code></td><td>14.000 caracteres</td><td><code>src/git/commands.ts:13</code></td><td>Diff enviado ao modelo para gerar mensagem.</td></tr>
+        <tr><td><code>MAX_COMMITS</code> / <code>MAX_TAGS</code></td><td>10 / 10</td><td><code>src/git/commands.ts:460,598</code></td><td>Últimos commits e tags mais recentes exibidos pelo estado do repositório.</td></tr>
+        <tr><td><code>MAX_FORESEEN</code></td><td>8</td><td><code>src/git/branches.ts:19</code></td><td>Arquivos em conflito listados na previsão do menu.</td></tr>
+        <tr><td><code>MAX_MERGE_SUBJECTS</code></td><td>30</td><td><code>src/git/commands.ts:896</code></td><td>Assuntos de commits do merge enviados ao prompt.</td></tr>
+        <tr><td><code>PREVIEW_MS</code> / <code>GENERATE_MS</code></td><td>20.000 / 60.000 ms</td><td><code>src/git/commands.ts:805</code>, <code>src/git/message.ts:12</code></td><td>Limite da previsão de merge e da geração de texto.</td></tr>
+        <tr><td><code>CLONE_MS</code></td><td>600.000 ms</td><td><code>src/git/commands.ts:762</code></td><td>Limite do clone.</td></tr>
+        <tr><td><code>MAX_HISTORY_LINES</code></td><td>5.000 linhas</td><td><code>src/git/commands.ts:952</code></td><td>Corte do arquivo de histórico gravado para o Helix.</td></tr>
+        <tr><td><code>CONFIRM_MS</code></td><td>5.000 ms</td><td><code>src/pane/ui.ts:14</code></td><td>Tempo para o segundo toque de uma ação armada.</td></tr>
+        <tr><td><code>REFRESH_MS</code></td><td>6.000 ms</td><td><code>src/repo.ts:11</code></td><td>Releitura periódica do estado do repositório e das abas.</td></tr>
+        <tr><td><code>MAX_COUNTED</code> / <code>MAX_TREE_LOOKS</code></td><td>200 / 10</td><td><code>src/repo.ts:15-17</code></td><td>Arquivos não rastreados cujas linhas são contadas; worktrees cujo estado sujo é sondado.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="fluxos">3. Fluxos</h2>
+
+    <h3 id="fluxo-releitura">3.1 Releitura do estado e desenho da aba</h3>
+    <pre class="mermaid">
+flowchart TD
+  T[Timer de 6 s ou tecla r] --> C[core.tick ou core.refresh]
+  C --> L[createRepo.load]
+  L --> R[gitIn rev-parse show-toplevel]
+  R -->|fora de repo| E[EMPTY_REPO com gitError]
+  R -->|dentro| P[Promise.all de leituras git]
+  P --> D[parseStatus parseWorktrees parseTracking etc]
+  D --> M[Monta Repo e reconcile no store]
+  M --> S[tab.reload leLook cleanup.reload refreshPreview]
+  S --> A[lines e detail desenham a aba]
+</pre>
+    <ol>
+      <li><code>createRepo.load</code> (<code>src/git/parts.ts:23-28</code>) lê o <code>cwd</code> da sessão e chama <code>readRepoState</code>; se o <code>cwd</code> mudou durante a leitura, descarta o resultado.</li>
+      <li>Fora de um repositório, retorna <code>EMPTY_REPO</code> com <code>gitError</code> <code>missing</code> (git ausente) ou <code>not-repo</code> (<code>src/repo.ts:41-47</code>). A aba mostra a orientação de <code>noRepo</code> e, quando o git existe, o botão <code>clonar</code> (<code>src/git/tab.ts:126-131</code>).</li>
+      <li>Dentro, as leituras rodam em paralelo e os parsers de <code>commands.ts</code> produzem <code>branch</code>, <code>ahead/behind</code>, <code>changes</code>, <code>worktrees</code>, <code>branches</code>, <code>remotes</code>, <code>stash</code>, <code>commits</code>, <code>unpushed</code>, <code>tags</code>, <code>mainBranch</code>, <code>operation</code> e <code>remoteNames</code> (<code>src/repo.ts:48-112</code>).</li>
+      <li><code>git.reload</code> (<code>src/git/tab.ts:250</code>) ainda atualiza o detalhe do Workbench (<code>readLook</code>), a lista de limpeza aberta (<code>cleanup.reload</code>) e a previsão de merge em menu aberto (<code>refreshPreview</code>).</li>
+      <li>O desenho é puro: <code>lines</code> compõe conflitos, status, botões, branches, stash, commits, tags e worktrees; <code>detail</code> mostra o diff do arquivo, os commits de uma branch, os arquivos/mensagem de um commit ou a lista de ações (<code>src/git/tab.ts:125-226</code>).</li>
+    </ol>
+
+    <h3 id="fluxo-commit">3.2 Stage, mensagem (manual ou IA), commit e sincronização</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Arquivo em Alteracoes] -->|tecla l ou a| B[git add]
+  B --> C[Arquivo em Em stage]
+  C -->|tecla m| D{Operacao e merge}
+  D -->|sim| E[Le MERGE_HEAD e diff staged]
+  D -->|nao| F[Le diff cached e goal da change]
+  E --> G[host.generateText com 60 s]
+  F --> G
+  G -->|sem suporte ou vazio| H[Toast e texto manual com i]
+  G -->|resposta| I[cleanMessage tira cercas e coautoria]
+  I --> J[Campo da mensagem]
+  H --> J
+  J -->|c ou Enter| K[git commit ou commit de merge]
+  K -->|falha| L[Toast com primeira linha do erro]
+  K -->|ok| M[Limpa campo e relê repo]
+  M -->|tecla s| N[push com ou sem set upstream]
+  M -->|tecla t| O[fetch all prune]
+  M -->|tecla p| P[pull no rebase ou merge]
+</pre>
+    <ol>
+      <li>Stage e unstage: <code>l</code>/clique alterna a linha em <code>Alterações</code> ou <code>Em stage</code>; <code>a</code> e <code>u</code> agem em tudo (<code>src/git/status.ts:119-122,127-168</code>).</li>
+      <li>Sem mensagem, <code>c</code> chama <code>message.generate</code>; com mensagem, executa <code>git commit -m</code> (<code>src/git/status.ts:37-49</code>). <code>i</code> abre o campo de quatro linhas; Enter guarda o texto e tenta o commit.</li>
+      <li>A geração usa <code>host.generateText</code> com corrida contra 60 s; resposta vazia, ausência da API ou erro viram aviso e o campo fica para digitação manual (<code>src/git/message.ts:42-61</code>, <code>src/git/commands.ts:187-225</code>).</li>
+      <li>Num merge à espera sem conflitos, <code>m</code> gera a mensagem do commit de merge a partir dos commits que entram (até 30), do resumo em stage e, se o branch que entra for <code>feat/&lt;change&gt;</code>, do nome e objetivo da change (<code>src/git/message.ts:62-88</code>, <code>src/git/commands.ts:893-926</code>).</li>
+      <li>Push sem upstream usa <code>push -u</code> no remoto padrão; pull só com upstream; falhas mostram a primeira linha útil do stderr, filtrando a linha <code>To &lt;url&gt;</code> (<code>src/git/status.ts:88-100</code>, <code>src/paths.ts:8</code>).</li>
+    </ol>
+
+    <h3 id="fluxo-merge">3.3 Previsão de conflitos, operação parada e resolução</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Tecla v numa branch] --> B[Menu abre e dispara foresee]
+  B --> C[git merge-tree write-tree HEAD branch]
+  C -->|exit 0| D[Menu mostra sem conflitos previstos]
+  C -->|exit 1| E[Menu lista arquivos em conflito]
+  C -->|git antigo ou 20 s| F[Menu diz previsao indisponivel]
+  D --> G[Escolha com dois toques]
+  E --> G
+  F --> G
+  G --> H[git merge rebase cherry-pick]
+  H -->|exit 0| I[Toast e releitura]
+  H -->|conflitos| J[diff filtered U nao vazio]
+  J --> K[Faixa da operacao e linhas por arquivo]
+  K --> L[ours theirs agente ou resolvido]
+  L -->|resolvido sem marcadores| M[git add -A]
+  M -->|sem conflitos e tecla o| N[commit no-edit ou op continue]
+  K -->|tecla z e confirmacao| O[op abort]
+  K -->|rebase e pular| P[op skip com editor true]
+</pre>
+    <ol>
+      <li>Ao abrir o menu do <code>v</code>, <code>foresee</code> dispara <code>previewMerge</code> e marca o menu com <code>prevendo…</code>; a resposta só é aplicada se o branch e o HEAD ainda forem os mesmos (<code>src/git/branches.ts:158-180</code>). O HEAD mudando com o menu aberto reexecuta a previsão (<code>src/git/branches.ts:286-290</code>).</li>
+      <li><code>previewMerge</code> usa <code>merge-tree --write-tree</code>; exit 0 limpo, exit 1 conflitos (caminhos separados por NUL depois do OID da árvore), 129/uso/timeout vira <code>unsupported</code>, demais erros viram <code>failed</code> (<code>src/git/commands.ts:809-834</code>).</li>
+      <li>Quando uma operação para, <code>parts.stopped</code> distingue falha comum de conflito consultando <code>diff --name-only --diff-filter=U</code> (<code>src/git/parts.ts:53-60</code>). <code>readOperation</code> detecta a operação pelos arquivos <code>MERGE_HEAD</code>, <code>rebase-merge</code>, <code>rebase-apply</code>, <code>CHERRY_PICK_HEAD</code> e <code>REVERT_HEAD</code> (<code>src/git/commands.ts:146-171</code>).</li>
+      <li>Cada arquivo em conflito ganha <code>helix</code>, <code>nosso</code>, <code>deles</code> (dois toques), <code>agente</code> e <code>resolvido</code>. <code>resolvido</code> recusa se o arquivo ainda tiver linhas <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> ou <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> (<code>src/git/conflicts.ts:52-59</code>, <code>src/git/commands.ts:91-92</code>). <code>nosso</code>/<code>deles</code> usam <code>checkout --ours/--theirs</code> e <code>add</code>; se o lado escolhido apagou o arquivo, usa <code>rm</code> (<code>src/git/commands.ts:275-297</code>).</li>
+      <li>O agente recebe pedidos montados com os lados lidos sob demanda: branches e commits do merge, alvo/branch/commit do rebase, commit do cherry-pick ou revert, sempre pedindo para não commitar nem continuar (<code>src/git/commands.ts:836-891</code>, <code>src/agent.ts:16-46</code>). No rebase, o pedido explica que os lados estão invertidos.</li>
+      <li><code>continuar</code> recusa com conflitos abertos; num merge, usa a mensagem do campo somente se ela foi escrita/gerada depois que o merge parou (<code>message.ofWaitingMerge</code>, <code>src/git/message.ts:94-95</code>), senão chama <code>commit --no-edit</code>; nas demais operações usa <code>-c core.editor=true op --continue</code> (<code>src/git/conflicts.ts:21-31</code>, <code>src/git/commands.ts:269-271</code>).</li>
+    </ol>
+
+    <h3 id="fluxo-branches">3.4 Branches, worktrees e limpeza</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Tecla n] --> B{Cursor em Worktrees}
+  B -->|sim| C[addWorktree valida nome e destino]
+  C --> D[git worktree add -b ou branch existente]
+  D --> E[Toast e releitura]
+  B -->|nao| F[createBranch valida check-ref-format e show-ref]
+  F --> G[git switch -c nomes]
+  H[Tecla b] --> I[Menu de branches locais e remotos]
+  I -->|local| J[switchBranch]
+  I -->|remoto| K[trackBranch switch -c track]
+  L[Tecla d] --> M{Local remoto ou menu}
+  M -->|local| N[confirmed del branch]
+  N --> O[deleteBranch -d]
+  O -->|nao mesclado| P[Armado force e pede -D]
+  M -->|remoto| Q[confirmed rdel e push delete]
+  R[Limpar mescladas] --> S[readCleanup branch merged e gone]
+  S --> T[Lista com motivo]
+  T -->|dois toques| U[isContainedIn e branch -D]
+  T -->|todas dois toques| V[Releitura confere chave da lista]
+</pre>
+    <ol>
+      <li>Criar branch: <code>check-ref-format --branch</code>, recusa de nome existente via <code>show-ref</code>, depois <code>git switch -c</code>; erros e nomes inválidos reabrem o campo com o texto (<code>src/git/commands.ts:342-353</code>, <code>src/git/branches.ts:56-74</code>).</li>
+      <li>Trocar: branch local em uso em outra worktree é recusado antes do git (<code>isElsewhere</code>); branch remoto vira local com <code>switch -c nome --track remoto/ramo</code>, separando o remoto pelo maior prefixo conhecido (<code>src/git/branches.ts:29,47-54</code>, <code>src/git/commands.ts:337-338,520-526</code>).</li>
+      <li>Deletar local: <code>-d</code> em dois toques; se o git recusar por não mesclado (ou pela dica <code>branch -D</code>), arma <code>force:&lt;branch&gt;</code> e mostra o pedido de <code>-D</code> (<code>src/git/commands.ts:371-384</code>, <code>src/git/branches.ts:123-143</code>). Deletar remoto lê o hash curto antes e executa <code>push remoto --delete refs/heads/ramo</code>; o toast diz qual hash era (<code>src/git/commands.ts:640-653</code>).</li>
+      <li>Worktrees: o nome do alvo é o caminho da principal sufixado por <code>-&lt;branch&gt;</code> com cada <code>/</code> trocado por <code>-</code>; pasta existente (mesmo vazia) é recusada; branch existente é usado com <code>worktree add target branch</code>, novo com <code>-b</code> (<code>src/git/commands.ts:303-323</code>, <code>src/git/trees.ts:19-41</code>). Remover a principal ou a da sessão é recusado; suja pede o segundo par <code>forçar?</code> e usa <code>--force</code>, mantendo o branch (<code>src/git/trees.ts:43-60</code>).</li>
+      <li>Limpeza: a lista junta <code>branch --merged principal</code> e branches <code>[gone]</code>, excluindo o branch atual, o principal e os que apontam para o commit do principal; sem principal, <code>readCleanup</code> devolve <code>undefined</code> e o painel recusa (<code>src/git/commands.ts:661-691</code>, <code>src/git/cleanup.ts:23-31</code>). Cada item apaga após conferir <code>isContainedIn</code>; <code>todas</code> relê a lista e aborta se a chave ordenada dos nomes mudou (<code>src/git/cleanup.ts:34-69</code>, <code>src/git/commands.ts:693-698</code>).</li>
+    </ol>
+
+    <h2 id="regras">4. Regras de negócio</h2>
+    <ol>
+      <li><strong>Caminho sempre literal.</strong> Toda chamada a git inclui <code>--literal-pathspecs</code> e usa <code>--</code> antes de caminhos, para que <code>*</code>, <code>?</code>, <code>[</code> e <code>]</code> no nome não alcancem vizinhos. A única exceção é <code>git stash push -u</code>, porque com a opção os arquivos novos ficam na pasta e o <code>pop</code> depois falha (<code>src/git/commands.ts:50-61</code>; exigência em <code>openspec/specs/git-workflow/spec.md:356-374</code>).</li>
+      <li><strong>Uma escrita por repositório; leituras não travam o índice.</strong> Comandos de escrita entram numa fila por root em <code>WeakMap&lt;System, Map&gt;</code>; leituras rodam direto com <code>GIT_OPTIONAL_LOCKS=0</code> para a atualização de 6 s não disputar <code>index.lock</code> com o agente ou ações (<code>src/git/commands.ts:47-69</code>).</li>
+      <li><strong>Sem prompts escondidos e sem editor.</strong> Todos os comandos levam <code>GIT_TERMINAL_PROMPT=0</code>, <code>GIT_EDITOR=true</code> e <code>GIT_OPTIONAL_LOCKS=0</code>; comandos de rede levam <code>GH_PROMPT_DISABLED=1</code> e, quando o programa de SSH é <code>ssh</code>, <code>-o BatchMode=yes</code> preservando o <code>GIT_SSH_COMMAND</code>/<code>core.sshCommand</code> da pessoa; outro programa (ex.: plink) não recebe a opção (<code>src/git/commands.ts:31-45,60</code>).</li>
+      <li><strong>Dois toques em ação destrutiva ou reescrita.</strong> Descarte, deletar branch local/remoto, remover worktree, abortar operação, manter nosso/deles, <code>-D</code> forçado, merge/rebase/cherry-pick/revert, emendar, reverter e ações em lote pedem confirmação em dois toques; trocar de tecla cancela o armado; 5 s expiram (<code>src/pane/ui.ts:108-145</code>).</li>
+      <li><strong>Operação parada bloqueia mexer em branches.</strong> <code>isFree</code> exige repositório e <code>operation === ''</code> para trocar, criar ou deletar branch e para abrir o menu de opções; durante a operação a faixa mostra continuar/pular/abortar/agente e os arquivos (<code>src/git/tab.ts:68-70,78-123</code>, <code>src/git/branches.ts:299-300</code>).</li>
+      <li><strong>Nomes são validados antes do git.</strong> Branch usa <code>check-ref-format --branch</code> e checa existência; tag exige não vazia, sem <code>-</code> inicial, <code>check-ref-format refs/tags/x</code> e <code>rev-parse --verify</code>; worktree valida o nome do branch e recusa pasta existente; clone aceita apenas URL <code>https://</code>, <code>ssh://</code>, <code>git@host:caminho</code> ou <code>dono/repo</code>, recusando alvo iniciado por <code>-</code>, <code>ext::</code>, caminho local e nome final inválido (<code>src/git/commands.ts:303-323,342-364,740-801,930-945</code>).</li>
+      <li><strong>Remoto padrão.</strong> Ações que não pedem remoto usam o remoto do upstream atual, senão <code>origin</code>, senão o único remoto; com vários sem <code>origin</code> ou nenhum, recusam dizendo que não há remoto definido (<code>defaultRemote</code>, <code>src/git/commands.ts:503-514</code>). Referências remotas são separadas pelo maior nome de remoto que é prefixo, então <code>team/up/feat/x</code> resolve remoto <code>team/up</code> e branch <code>feat/x</code> (<code>src/git/commands.ts:520-526</code>).</li>
+      <li><strong>Upstream explícito.</strong> O campo <code>upstream</code> recebe <code>&lt;remoto&gt;/&lt;branch&gt;</code>; remoto desconhecido é recusado sem rede; se o branch remoto existe (exit 0 de <code>ls-remote</code>), faz fetch da ref e <code>branch --set-upstream-to</code>; se o remoto respondeu que não existe (exit 2), faz <code>push -u remoto HEAD:refs/heads/branch</code>; qualquer outro exit é falha (<code>src/git/commands.ts:717-752</code>).</li>
+      <li><strong>Previsão de conflitos não altera o estado.</strong> <code>merge-tree --write-tree</code> não toca árvore, índice, HEAD nem refs; objetos soltos são permitidos e saem no próximo <code>gc</code>; resultado é rotulado como do merge, limita a 8 caminhos e nunca bloqueia as escolhas; git sem suporte ou 20 s sem resposta mostra indisponibilidade (<code>src/git/commands.ts:803-834</code>, <code>src/git/branches.ts:158-180</code>).</li>
+      <li><strong>Conflitos: marcadores e lados.</strong> <code>resolvido</code> recusa enquanto houver linha iniciada por sete <code>&lt;</code> ou sete <code>&gt;</code>; <code>nosso</code>/<code>deles</code> escolhem o lado inteiro e já marcam resolvido; arquivo apagado por um lado é removido com <code>git rm</code>; no rebase o prompt explica que os lados estão invertidos; cherry-pick e revert apontam o commit e o branch (<code>src/git/commands.ts:89-92,275-299,864-891</code>, <code>src/agent.ts:12-25</code>).</li>
+      <li><strong>Mensagem gerada por IA.</strong> Instruções fixas pedem Conventional Commits em pt-BR, primeira linha imperativa, minúscula, sem ponto final, até 72 caracteres, tipos definidos, até três tópicos opcionais, sem cercas/citações/coautoria/citar IA; a resposta é limpa de cercas e linhas <code>Co-Authored-By:</code>/<code>Generated with</code>; nada em stage (fora de merge) ou conflitos abertos num merge recusam antes de chamar o modelo; a chamada tem 60 s e nunca cria sessão auxiliar (<code>src/git/commands.ts:187-225</code>, <code>src/git/message.ts:11-88</code>).</li>
+      <li><strong>Mensagem do merge que espera.</strong> Só vale se o texto do campo mudou depois que o merge parou; o texto anterior é preservado; ao continuar com mensagem nova o campo é esvaziado; ao continuar sem mensagem nova usa a mensagem padrão do git e mantém o campo (<code>src/git/message.ts:27-39,94-95</code>, <code>src/git/conflicts.ts:21-31</code>).</li>
+      <li><strong>Merge, rebase, revert e cherry-pick.</strong> Modos de merge: padrão com <code>--no-edit</code>, <code>--no-ff --no-edit</code>, <code>--squash</code> (deixa em stage sem commit), <code>--ff-only</code>, <code>--no-commit --no-ff</code> (para antes do commit esperando <code>continuar</code>); rebase reaplica o branch atual sobre o escolhido; cherry-pick lista até 20 commits de <code>HEAD..branch</code>; revert recusa commit de merge e usa <code>--no-edit</code>; abortar usa <code>op --abort</code>; pular só aparece em rebase (<code>src/git/commands.ts:244-273,600-627</code>, <code>src/git/branches.ts:182-225</code>, <code>src/git/commits.ts:49-61</code>, <code>src/git/conflicts.ts:104-121</code>).</li>
+      <li><strong>Emendar com recusas.</strong> Só para o commit mais recente; recusa com operação em andamento, HEAD solto, nada em stage e campo vazio, ou commit já presente em qualquer branch remoto conhecido desde o último fetch (<code>branch -r --contains HEAD</code>); com texto no campo troca a mensagem e esvazia; sem texto usa <code>--no-edit</code> (<code>src/git/commits.ts:29-42</code>, <code>src/git/commands.ts:609-618</code>).</li>
+      <li><strong>Descarte respeita índice e arquivo novo.</strong> Não rastreado (<code>??</code>) é apagado com <code>clean -f</code>; recém-marcado (<code> A</code> ou <code> R</code>, inclusive lido como renomeação de <code>git add -N</code>) é apagado com <code>rm -f</code> saindo do índice; rastreado volta ao índice com <code>restore --worktree</code>; o que está em stage e o índice de outros arquivos não mudam; se o arquivo continuar no disco, o painel recusa dizer “apagado” (<code>src/git/commands.ts:429-446</code>, <code>src/git/status.ts:51-64</code>).</li>
+      <li><strong>Stash vinculado ao hash.</strong> Cada entrada é identificada por <code>stash@{n}</code> e hash; antes de pop/apply/drop, confere se <code>rev-parse stash@{n}</code> ainda é o mesmo hash, senão recusa e pede conferir a lista; <code>w</code> guarda com <code>-u</code> quando há mudanças e, com árvore limpa, faz pop da entrada mais recente; descartar exige dois toques (<code>src/git/commands.ts:408-427</code>, <code>src/git/stash.ts:15-50</code>).</li>
+      <li><strong>Limpeza segura.</strong> Ficam fora da lista o branch atual, o principal e os que apontam para o commit do principal; apagar um item confere <code>merge-base --is-ancestor branch principal</code>; se não está contido, recusa e arma <code>forçar (-D)</code>; <code>todas</code> usa a chave dos nomes ordenados e relê a lista antes de apagar, desistindo se mudou; o resumo conta apagadas e recusadas (<code>src/git/commands.ts:655-709</code>, <code>src/git/cleanup.ts:34-69</code>).</li>
+      <li><strong>Worktrees.</strong> Lista todas com caminho compacto relativo à pasta vizinha da principal (ou <code>~</code>), marca principal e sessão atual e mostra limpa/suja; criar usa o nome do branch como pasta vizinha e reaproveita branch existente ou cria novo; remover nunca apaga o branch, não remove a principal nem a da sessão, e suja exige <code>z</code> duas vezes + <code>forçar?</code> duas vezes (<code>src/git/trees.ts:43-105</code>, <code>src/git/commands.ts:303-330</code>).</li>
+      <li><strong>Clone.</strong> Destino é a pasta da sessão (sem repo) ou a pasta ao lado da worktree principal, com o nome final do repositório; pasta existente recusa antes de rodar; <code>dono/repo</code> exige <code>gh</code>; alvo GitHub com <code>gh</code> disponível usa <code>gh repo clone</code>, senão <code>git clone --</code>; falha que deixou pasta avisa o caminho; timeout de 10 min (<code>src/git/commands.ts:756-801</code>, <code>src/git/clone.ts:20-44</code>).</li>
+      <li><strong>Histórico e blame.</strong> Arquivo sem commits é recusado; histórico segue renomeações com <code>--follow</code>, últimos 50 commits com diff, cortado em 5.000 linhas; blame linha a linha com hash, autor e data; ambos gravados em <code>sessionDir/git/&lt;slug&gt;.history.diff|.blame.txt</code> e abertos no Helix (<code>src/git/commands.ts:950-987</code>, <code>src/git/status.ts:66-75</code>).</li>
+      <li><strong>Leitura e desenho não executam git na renderização.</strong> A leitura dos lados de operação e dos prompts só acontece por ação (<code>src/git/commands.ts:858-863</code>); o Workbench lê commits/branches em efeito ao mudar o alvo e guarda se a chave ainda é a atual (<code>src/git/tab.ts:171-196</code>).</li>
+    </ol>
+
+    <h2 id="exemplos">5. Exemplos práticos</h2>
+
+    <div class="callout">
+      <strong>Cenário 1 · Commit no branch de uma change</strong>
+      <p>O branch atual é <code>feat/add-export</code> e existe uma change <code>add-export</code> com objetivo. A pessoa marca os arquivos com <code>a</code> (ou <code>l</code> em cada um), tecla <code>m</code> e revisa o campo antes de <code>c</code>.</p>
+<pre><code># Teclas no painel: a  →  m  →  (revisar)  →  c
+# Equivalente git do commit final:
+git commit -m "feat(export): exporta os dados"
+</code></pre>
+      <p>O prompt enviado ao modelo inclui o nome e o objetivo da change (sem citá-los na mensagem final) e o diff em stage cortado em 14.000 caracteres; a resposta é limpa de cercas e de linhas de coautoria (<code>src/git/commands.ts:187-215</code>, <code>src/git/message.ts:70-74</code>).</p>
+    </div>
+
+    <div class="callout">
+      <strong>Cenário 2 · Merge com previsão de conflito e resolução pelo agente</strong>
+      <p>Com o cursor em <code>feat/x</code>, <code>v</code> abre o menu. Enquanto <code>git merge-tree</code> roda, aparece <code>prevendo…</code>; com conflito em <code>a.ts</code>, o menu lista o arquivo e marca <code>1 conflito previsto</code>. Escolher <code>merge</code> pede <code>merge? l de novo</code>. Depois do conflito, a faixa mostra <code>merge em andamento</code>.</p>
+<pre><code># Teclas: v  →  merge (l l)  →  y (resolver tudo)  →  editar no agente  →  l (resolvido)  →  o (continuar)
+# Fluxo git equivalente:
+git merge-tree --write-tree --name-only --no-messages -z HEAD feat/x
+git merge --no-edit feat/x
+git checkout --ours -- a.ts   # ou "deles", ou resolver e:
+git add -A -- a.ts
+git commit --no-edit
+</code></pre>
+      <p>O pedido ao agente inclui os dois branches, até 20 commits de cada lado desde a base comum e os arquivos em conflito; nada é enviado automaticamente ao prompt (<code>src/git/commands.ts:864-873</code>, <code>src/git/conflicts.ts:62-81</code>).</p>
+    </div>
+
+    <div class="callout">
+      <strong>Cenário 3 · Merge <code>--no-commit</code> com mensagem gerada</strong>
+      <p>No menu de <code>feat/add-export</code>, escolher <code>--no-commit</code> deixa as mudanças em stage e o merge à espera. Teclar <code>m</code> gera uma mensagem a partir dos commits que entram e do objetivo da change; <code>o</code> cria o commit de merge com o texto do campo e esvazia o campo. Se o campo tinha <code>wip</code> antes do merge e não foi tocado, <code>o</code> usa a mensagem padrão do git e mantém <code>wip</code> (<code>openspec/specs/git-workflow/spec.md:148-157</code>).</p>
+<pre><code>Merge de feat/add-export em principal:
+
+Commits que entram:
+- feat: exporta csv
+Resumo das mudanças:
+ csv.ts | 12 ++++++++++++
+</code></pre>
+    </div>
+
+    <div class="callout">
+      <strong>Cenário 4 · Worktree para trabalhar em paralelo</strong>
+      <p>Cursor na seção Worktrees, <code>n</code>, digitar <code>feat/y</code> e Enter. Se o repositório está em <code>/home/ana/p/app</code>, a worktree nasce em <code>/home/ana/p/app-feat-y</code>, num branch novo <code>feat/y</code> (ou no branch existente com esse nome), e aparece como <code>../app-feat-y</code> (<code>src/git/commands.ts:303-323</code>, <code>src/git/trees.ts:74-105</code>). Para remover uma worktree suja: <code>z</code> duas vezes (mostra <code>forçar?</code>), depois <code>z</code> duas vezes de novo; a pasta some e o branch continua.</p>
+<pre><code>git worktree add -q -b feat/y /home/ana/p/app-feat-y
+# Remoção:
+git worktree remove /home/ana/p/app-feat-y            # recusa se suja
+git worktree remove --force /home/ana/p/app-feat-y    # só depois de confirmar
+</code></pre>
+    </div>
+
+    <div class="callout">
+      <strong>Cenário 5 · Limpar branches mescladas e <code>[gone]</code></strong>
+      <p>Na seção Branches, o botão <code>limpar mescladas</code> lista, por exemplo, <code>feat/a · mesclada</code>, <code>feat/b · mesclada · [gone]</code> e <code>feat/c · [gone]</code>. Apagar <code>feat/c</code> com dois toques é recusado (<code>feat/c não está no main</code>) e arma <code>forçar feat/c (-D)</code>. O botão <code>todas</code> mostra <code>apagar 3 branches (feat/a, feat/b, feat/c)</code>; o segundo toque relê a lista e apaga só as contidas no principal, dizendo <code>2 apagadas, 1 recusada</code> (<code>src/git/cleanup.ts:48-69</code>, <code>src/git/commands.ts:693-709</code>).</p>
+<pre><code>git branch --merged main --format=%(refname:lstrip=2)
+git merge-base --is-ancestor feat/a main &amp;&amp; echo contida
+git branch -d feat/a
+</code></pre>
+    </div>
+
+    <div class="callout">
+      <strong>Cenário 6 · Upstream novo, stash e tags</strong>
+      <p>No branch <code>feat/z</code> sem upstream, o botão <code>upstream</code> abre o campo com <code>origin/feat/z</code> (se o remoto padrão for <code>origin</code>). Confirmar um branch que não existe no remoto cria-o com <code>push -u origin HEAD:refs/heads/feat/y</code>; um que já existe faz fetch e <code>branch --set-upstream-to</code>, sem push (<code>src/git/commands.ts:717-752</code>).</p>
+<pre><code># Stash:
+w            # com mudanças: git stash push -u
+w            # árvore limpa: git stash pop  (confere hash antes)
+# Lista: aplicar = git stash apply stash@{0} | pop | descartar (l l) = git stash drop
+# Tag:
+git tag v1.2.0
+git push origin refs/tags/v1.2.0
+</code></pre>
+    </div>
+
+    <div class="callout">
+      <strong>Cenário 7 · Clonar e recusas</strong>
+      <p>Em <code>~/p/app</code> com <code>gh</code> instalado, <code>clonar</code> + <code>acme/lib</code> chama <code>gh repo clone acme/lib /home/ana/p/lib</code> e mostra <code>~/p/lib</code>. Sem <code>gh</code>, o painel diz que <code>dono/repo</code> precisa do <code>gh</code> e pede URL; com URL <code>git@github.com:acme/lib.git</code>, roda <code>git clone --</code> (<code>src/git/commands.ts:774-801</code>, <code>src/git/clone.ts:22-44</code>).</p>
+<pre><code>cloneTarget('acme/lib', '/home/ana/p', true)
+// { kind: 'ok', name: 'lib', dest: '/home/ana/p/lib',
+//   argv: ['gh', 'repo', 'clone', 'acme/lib', '/home/ana/p/lib'] }
+cloneTarget('--upload-pack=touch x', '/home/ana/p', true)
+// { kind: 'refused', why: '"--upload-pack=touch x" não é uma URL ...' }
+</code></pre>
+    </div>
+
+    <div class="callout">
+      <strong>Cenário 8 · Histórico e blame no Helix</strong>
+      <p>Em <code>src/a.ts</code> modificado, <code>v</code> abre <code>histórico</code>/<code>blame</code>. O histórico segue renomeações e é escrito em um arquivo temporário da sessão, por exemplo <code>~/.../opencode-ec-studio/&lt;sessao&gt;/git/src__a.ts.history.diff</code>, aberto no Helix; um arquivo não rastreado sem commits recebe a recusa <code>ainda não tem commits</code> (<code>src/git/status.ts:66-86</code>, <code>src/git/commands.ts:950-987</code>).</p>
+<pre><code>git log --follow -n 50 -p --date=short --format='commit %h  %ad  %an%n    %s' -- src/a.ts
+git blame --date=short -- src/a.ts
+</code></pre>
+    </div>
+
+    <h2 id="decisoes">6. Por que está implementado assim</h2>
+
+    <div class="callout why">
+      <strong>D1 · Portar os comandos em bloco, com caminho literal</strong>
+      O módulo nasceu da paridade com a versão do Claude (<code>openspec/changes/archive/2026-12-21-git-tab-parity/design.md:20-22</code>, commit <code>f5aa9b9</code>). <code>src/git/commands.ts</code> recebe a dependência <code>Git</code> em vez de chamar o processo direto, o que permite testá-lo em repositórios git de verdade. O <code>--literal-pathspecs</code> global custa uma pequena exceção para <code>stash push -u</code>, mas elimina um risco real de um nome com glob apagar ou marcar arquivos vizinhos.
+      <em>Trade-off:</em> todo comando precisa passar por <code>gitIn</code>; qualquer chamada fora dele perde a proteção e a fila (os testes verificam isso em <code>tests/git-commands.test.ts:117-152</code>).
+    </div>
+
+    <div class="callout why">
+      <strong>D2 · Uma seção por arquivo devolvendo linhas do modelo comum</strong>
+      Em vez de um componente visual por seção, cada seção (<code>status</code>, <code>conflicts</code>, <code>branches</code>, <code>cleanup</code>, <code>stash</code>, <code>commits</code>, <code>tags</code>, <code>trees</code>, <code>clone</code>) devolve <code>Line[]</code> com células acionáveis. Teclado e clique viram a mesma coisa (<code>src/pane/lines.ts:16-23</code>). O Workbench mantém duas colunas (lista e detalhe) porque o usuário pediu a melhor interface para o OpenCode, mesmo a referência usando uma coluna só (<code>design.md:24-26</code>).
+      <em>Trade-off:</em> cada seção precisa cuidar do próprio estado de armado e dos rótulos contextuais; surgem casos de borda (ex.: menu de commit estático na seção 7).
+    </div>
+
+    <div class="callout why">
+      <strong>D3 · Mensagem de commit pelo texto gerado do próprio OpenCode</strong>
+      A geração usa <code>host.generateText</code> com corrida de 60 s, sem criar sessão auxiliar; se a versão instalada não oferecer, o painel avisa e o campo continua para digitação (<code>design.md:28-30</code>, <code>src/git/message.ts:42-61</code>). A limpeza posterior tira cercas e linhas de coautoria, mas preserva menções no meio do texto (teste em <code>tests/git-commands.test.ts:323-325</code>).
+      <em>Trade-off:</em> a API é experimental e o prompt enviado carrega até 14.000 caracteres de diff; por isso o resultado nunca é commitado sem revisão: <code>m</code> só preenche o campo e <code>c</code> commita o texto visível.
+    </div>
+
+    <div class="callout why">
+      <strong>D4 · Fila de escrita por repositório e leituras sem lock</strong>
+      Para não disputar <code>index.lock</code> entre ações do painel e o agente, escritas são serializadas por root em uma <code>WeakMap</code>; leituras usam <code>GIT_OPTIONAL_LOCKS=0</code> e rodam em paralelo (<code>src/git/commands.ts:31-32,47-69</code>; <code>design.md:32-34</code>). O teste com tempo controlado confirma que duas escritas no mesmo repo não começam juntas, outro repo não espera e a leitura não entra na fila (<code>tests/git-commands.test.ts:180-214</code>).
+      <em>Trade-off (inferência):</em> uma leitura pode observar um estado intermediário de uma escrita em andamento (por exemplo, durante um merge), e o mapa interno de filas por root não é podado enquanto o <code>System</code> viver.
+    </div>
+
+    <div class="callout why">
+      <strong>D5 · Sem prompts escondidos nem editor</strong>
+      Um pedido de senha em terminal ou um editor aberto pelo git congelaria o painel sem mostrar nada. Por isso <code>GIT_TERMINAL_PROMPT=0</code>, <code>GIT_EDITOR=true</code>, <code>core.editor=true</code> no <code>--continue</code>, <code>GH_PROMPT_DISABLED=1</code> e <code>BatchMode=yes</code> só quando o programa de SSH é <code>ssh</code> — o plink não conhece a opção (<code>src/git/commands.ts:31-45</code>; <code>design.md:36-38</code>).
+      <em>Trade-off:</em> um remoto que exigir senha interativa falha rápido com erro visível; a pessoa precisa do <code>ssh-agent</code>/credencial configurada. É preferível a travar.
+    </div>
+
+    <div class="callout why">
+      <strong>D6 · Limites explícitos em vez de operações sem fim</strong>
+      Tempos e cortes estão em <code>design.md:40-42</code>: atualização de 6 s, 20 s por leitura/previsão, 10 min para clonar, 60 s para gerar mensagem, diff de exibição em 400 linhas, prompt em 14.000 caracteres, até 12 branches exibidos, 10 commits/tags, 8 conflitos previstos, 30 assuntos de merge, 200 arquivos não rastreados contados e 10 worktrees sondadas (<code>src/git/commands.ts:10-13</code>, <code>src/repo.ts:11-17</code>). O que passa é cortado com aviso ou alcançável por menu.
+      <em>Trade-off:</em> listas longas exigem usar <code>b</code>/<code>v</code> (menus) ou o terminal; é o preço de uma aba que não estoura a tela nem o tempo de resposta.
+    </div>
+
+    <div class="callout why">
+      <strong>D7 · Pedidos ao agente portados sem mudar o texto</strong>
+      <code>conflictAsk</code>, <code>resolveAllAsk</code> e <code>mergeReviewAsk</code> vêm da referência <code>../ec-studio-claude/mods/ec-studio/hooks/agent.ts</code>, e <code>SYSTEM</code>/<code>MERGE_SYSTEM</code>/<code>buildPrompt</code> de <code>hooks/git.ts</code>; como <code>generateText</code> recebe um único texto, as instruções vêm antes dos dados (<code>design.md:44-46</code>, <code>src/git/commands.ts:187-225,898-915</code>, <code>src/agent.ts:16-46</code>).
+      <em>Trade-off:</em> os textos ficam em português e são testados por comportamento; mudar o formato do prompt exige mexer em <code>src/spec/parse.ts</code> e nos testes de cenário.
+    </div>
+
+    <div class="callout why">
+      <strong>D8 · Clone só por alvo reconhecido e sem caminho local</strong>
+      <code>cloneTarget</code> recusa antes de qualquer processo um alvo iniciado por <code>-</code>, <code>ext::</code>, caminho local e nome final que não seja pasta simples; <code>dono/repo</code> exige <code>gh</code>; alvos GitHub com <code>gh</code> usam o CLI (<code>src/git/commands.ts:768-801</code>; <code>design.md:48-50</code>). O comentário em <code>:796-798</code> explica por que o alvo vai antes de qualquer <code>--</code> no <code>gh repo clone</code>: o que vem depois de <code>--</code> chega ao git como opção.
+      <em>Trade-off:</em> protocolos como <code>git://</code> e <code>file://</code> são recusados; para repositório local, a pessoa usa o terminal.
+    </div>
+
+    <div class="callout why">
+      <strong>D9 · Dois toques, revalidação e recusas como padrão de segurança de trabalho</strong>
+      O risco da aba é agir sobre trabalho real, então toda operação destrutiva ou reescrita pede dois toques em 5 s, e ações em lote releem o repositório antes de executar: a limpeza compara a chave dos nomes confirmados, o stash confere o hash da entrada (<code>src/pane/ui.ts:122-134</code>, <code>src/git/cleanup.ts:48-69</code>, <code>src/git/stash.ts:15-20</code>). Testes de cenário cobrem as recusas e o segundo par de toques (<code>tests/scenarios/git-branches.test.tsx:343-412</code>, <code>tests/scenarios/git-conflicts.test.tsx:48-60</code>).
+      <em>Trade-off:</em> mais atrito para o uso diário; mitigado pelo rótulo <code>? l de novo</code> na linha e no rodapé.
+    </div>
+
+    <div class="callout why">
+      <strong>D10 · Previsão com <code>merge-tree --write-tree</code>, com degradação para git antigo</strong>
+      A previsão do merge precisava ser verdadeira sem tocar árvore, índice, HEAD ou refs; <code>merge-tree --write-tree</code> atende, ao custo de gravar objetos soltos até o próximo <code>gc</code> (<code>src/git/commands.ts:809-834</code>). O README exige git 2.23 (<code>README.md:18</code>), mas <code>--write-tree</code> existe a partir do 2.38; um git antigo responde uso/129 e o menu mostra <code>previsão indisponível</code> sem bloquear as escolhas (teste em <code>tests/scenarios/git-branches.test.tsx:231-243</code>).
+      <em>Trade-off:</em> em versões antigas não há previsão; em repositórios grandes, abrir o menu com frequência gera objetos extras no object store.
+    </div>
+
+    <div class="callout why">
+      <strong>D11 · Worktree como pasta vizinha determinística</strong>
+      A pasta é <code>&lt;principal&gt;-&lt;branch&gt;</code> com <code>/</code> trocado por <code>-</code>, para ficar ao lado da principal, compacta na tela e fácil de achar no terminal (<code>src/git/commands.ts:303-322</code>; spec <code>openspec/specs/git-worktrees/spec.md:16-25</code>). Branch existente é reaproveitado em vez de criar outro.
+      <em>Trade-off (inferência):</em> dois branches como <code>feat/x</code> e <code>feat-x</code> colidem no mesmo destino; o segundo é recusado como <code>já existe</code>, e a pessoa precisa escolher outro nome ou criar pelo terminal.
+    </div>
+
+    <div class="callout why">
+      <strong>D12 · Histórico e blame saem do painel de texto e abrem no Helix</strong>
+      Em vez de tentar renderizar diffs longos na TUI, o painel grava o texto em um arquivo temporário da sessão e abre o Helix, reutilizando o integrador de <code>src/helix.ts</code> (herdr em pane com zoom ou <code>xdg-terminal-exec</code>) (<code>src/git/status.ts:66-75</code>, <code>src/helix.ts:20-74</code>). O caminho usa <code>lookSlug</code> para achatar diretórios em <code>__</code> (<code>src/git/commands.ts:986-987</code>).
+      <em>Trade-off (inferência):</em> dois arquivos cujos caminhos só diferem por <code>/</code> versus <code>__</code> colidem no mesmo nome temporário; e o arquivo precisa de <code>hx</code> instalado.
+    </div>
+
+    <h2 id="analise">7. Análise crítica</h2>
+    <p>Os pontos abaixo foram verificados por leitura de código; quando UMA conclusão é inferência, está marcada. Fiz verificações pontuais de comandos git em pastas temporárias (<code>git 2.56.1</code>) sem tocar no repositório do projeto; os testes do projeto não foram executados.</p>
+
+    <h3 id="analise-seguranca">Segurança</h3>
+    <ul>
+      <li><strong>Achado positivo:</strong> caminhos vão sempre por <code>git --literal-pathspecs</code> e depois de <code>--</code> (<code>src/git/commands.ts:50-61,231-234,441-446</code>), validado por um teste que varre todo <code>src/</code> (<code>tests/git-commands.test.ts:117-152</code>). Isso impede que um nome de arquivo com <code>*</code>, <code>?</code> ou <code>[</code> alcance outros arquivos.</li>
+      <li><strong>Achado positivo:</strong> alvo de clone é validado contra lista fechada de formas e nome de pasta, recusando <code>-</code>, <code>ext::</code> e caminhos locais antes de rodar qualquer processo (<code>src/git/commands.ts:768-801</code>); tags usam <code>check-ref-format</code> e <code>refs/tags/</code> completo; refs remotas usam prefixo <code>refs/heads/</code> (<code>src/git/commands.ts:640-653,930-948</code>).</li>
+      <li><strong>Achado positivo:</strong> comandos de rede não podem pedir senha nem abrir editor; <code>plain()</code> do kit remove caracteres de controle da saída antes de desenhar na TUI (<code>src/ui-kit.ts:157</code>), limitando injeção de escape por nomes de arquivo/branch vindos do git. Nenhum segredo é lido ou guardado pelo módulo.</li>
+      <li><strong>Endurecimento (Baixa):</strong> alguns comandos passam o nome do branch/ref direto depois das opções, sem <code>--</code> nem prefixo <code>refs/heads/</code>: <code>switchBranch</code> (<code>src/git/commands.ts:334</code>), <code>deleteBranch</code> (<code>:373</code>), <code>merge</code> (<code>:250-259</code>), <code>rebase</code> (<code>:264</code>), <code>renameBranch</code> (<code>:361</code>) e <code>trackBranch</code> (<code>:338</code>). Verifiquei em pasta temporária que uma ref local chamada <code>-foo</code> (criável por <code>git update-ref</code>, embora <code>check-ref-format --branch</code> a recuse) faz <code>git branch -d -foo</code> e <code>git switch -foo</code> falharem como opção desconhecida. Como a própria UI não cria esses nomes, o risco prático é baixo; prefixar <code>refs/heads/</code> ou usar <code>--</code> fecha a porta.</li>
+      <li><strong>Sem achado de injeção de comando:</strong> todos os processos usam <code>execFile</code> com argv (sem shell) (<code>src/exec.ts:29-32</code>); o único <code>GIT_SSH_COMMAND</code> modificado é o do próprio ambiente/config do usuário, acrescido de <code>-o BatchMode=yes</code> (<code>src/git/commands.ts:35-45</code>).</li>
+    </ul>
+
+    <h3 id="analise-desempenho">Desempenho</h3>
+    <ul>
+      <li><strong>Leitura periódica pesada (Média):</strong> o núcleo chama <code>core.tick()</code> a cada 6 s independentemente da aba à mostra (<code>src/studio.ts:337-340</code>), o que chama <code>createRepo.load</code> (<code>src/git/parts.ts:23-26</code>) e <code>git.reload</code> (<code>src/git/tab.ts:250</code>). Cada rodada dispara cerca de 16 processos git em paralelo (<code>src/repo.ts:48-67</code>), lê até 200 arquivos não rastreados de até 1 MiB cada para contar linhas (<code>src/repo.ts:14-15,73-81</code>) e executa <code>git status</code> em até 10 worktrees extras (<code>src/repo.ts:16-17,83-89</code>). Em repositórios com muitos arquivos ignorados/não rastreados ou worktrees, isso vira I/O e CPU recorrente. Além disso, com o cursor num branch/commit no Workbench, <code>readLook</code> roda <code>git log</code> de novo a cada atualização, mesmo sem o alvo mudar (<code>src/git/tab.ts:171-196,250</code>) — inferência a partir do fluxo de <code>reload</code>.</li>
+      <li><strong>Processo extra por comando de rede (Baixa):</strong> para cada <code>push</code>, <code>fetch</code>, <code>pull</code> ou <code>ls-remote</code>, <code>networkEnv</code> executa <code>git config core.sshCommand</code> antes do comando principal (<code>src/git/commands.ts:35-45,60</code>), acrescentando um processo por operação de rede. Poderia ser lido uma vez por root e cacheado junto com o ambiente.</li>
+      <li><strong>Previsão grava objetos (trade-off documentado):</strong> cada abertura do menu <code>v</code> roda <code>merge-tree --write-tree</code>, que grava objetos soltos no object store até o próximo <code>gc</code> (<code>src/git/commands.ts:809-818</code>). É o preço de prever sem tocar na árvore/índice/HEAD; aceitável se o menu não for aberto em rajada.</li>
+    </ul>
+
+    <h3 id="analise-consistencia">Consistência, acoplamento e código morto</h3>
+    <ul>
+      <li><strong>Bug confirmado — <code>unstage</code> em repositório sem commits (Alta):</strong> <code>unstage</code> e <code>unstageAll</code> usam <code>git restore --staged</code> (<code>src/git/commands.ts:232,234</code>), que resolve <code>HEAD</code> como origem e falha com exit 128 quando o repositório ainda não tem commit. Reproduzi em pasta temporária: <code>git init; echo a &gt; a.ts; git add a.ts; git restore --staged -- a.ts</code> devolve <code>fatal: não foi possível resolver 'HEAD'</code>. Na UI, <code>l</code> num arquivo em stage e <code>u</code> (desmarcar tudo) mostram o erro e o arquivo continua em stage. Correção: quando não há <code>HEAD</code> (o mesmo critério <code>base === EMPTY_TREE</code> de <code>src/repo.ts:49-51</code>), usar <code>git rm --cached --quiet -- path</code> (ou <code>git restore --staged --source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 -- path</code>, que testei e funciona).</li>
+      <li><strong>Bug confirmado — <code>w</code> de stash durante operação parada (Alta):</strong> a ação <code>stash</code> só verifica <code>repo.isRepo &amp;&amp; stash.can()</code> (<code>src/git/tab.ts:100</code>), sem exigir <code>repo.operation === ''</code>. Com um merge <code>--no-commit</code> à espera (sem conflitos), teclar <code>w</code> executa <code>git stash push -u</code> (<code>src/git/stash.ts:40-47</code>). Reproduzi em pasta temporária: o stash sai com sucesso e <code>MERGE_HEAD</code> desaparece; depois de <code>git stash pop</code> o merge não volta como operação, fica só a mudança em stage. As alterações não somem (estão no stash), mas o estado de <code>continuar</code>/<code>abortar</code> da operação é perdido sem aviso. Correção: desligar <code>stash</code> (ou recusar em <code>stash.toggle</code>) quando <code>repo.operation !== ''</code>.</li>
+      <li><strong>Bug — <code>mainBranchOf</code> aceita branch remota sem local (Média):</strong> quando o <code>origin/HEAD</code> aponta para <code>main</code> e não existe <code>refs/heads/main</code> local, <code>mainBranchOf</code> devolve <code>target</code> (o nome remoto) em vez de <code>''</code> (<code>src/git/commands.ts:579</code>). Com isso <code>mainBranch</code> não é vazio, e <code>readCleanup</code> executa <code>git branch --merged main</code> e <code>rev-parse main^{commit}</code> contra algo inexistente: as saídas falham e a lista sai vazia, de modo que <code>limpar mescladas</code> diz <code>não há branches para limpar</code> em vez de recusar sem principal (como faria com <code>mainBranch === ''</code>, <code>src/git/commands.ts:665-685</code>). Cenário plausível: pessoa renomeia o <code>main</code> local para <code>tronco</code> e mantém o remoto em <code>main</code>. Correção: só devolver o nome local quando ele existir em <code>locals/current</code>; se não existir, usar <code>''</code> ou resolver explicitamente o ref remoto nos comandos de limpeza.</li>
+      <li><strong>Inconsistência — menu de commit estático (Baixa, inferência):</strong> os menus de branch passaram a usar getters para acompanhar o repositório no commit <code>d12b4d9</code> (<code>src/git/branches.ts:224,239</code>), mas o menu de commit monta um array fixo e só inclui <code>emendar</code> para o hash que era o mais recente na abertura (<code>src/git/commits.ts:45-62</code>), enquanto <code>amend</code> sempre age em <code>HEAD</code> (<code>src/git/commits.ts:29-35</code>). Se um commit novo entrar com o menu aberto (por exemplo, pela própria tecla <code>c</code>, que continua ativa com menu aberto), escolher <code>emendar</code> no menu antigo reescreve o commit novo, não o exibido. O guard <code>whyNotAmend</code> só barra commit já enviado/operação/HEAD solto; não confere se o hash ainda é <code>HEAD</code>.</li>
+      <li><strong>Inconsistência — constante MAX_BRANCHES e o armado de <code>forçar</code> (Baixa):</strong> <code>branchLines</code> exibe no máximo 12 branches locais e 12 remotas (<code>src/git/commands.ts:11</code>, <code>src/git/branches.ts:316-325</code>), mas ao recusar a deleção de um branch não mesclado <code>erase</code> faz <code>ui.moveTo('br:'+branch)</code> e arma <code>force:branch</code> mesmo que a linha não exista na tela (<code>src/git/branches.ts:134-136</code>). Nesse caso a pergunta de <code>question()</code> não é desenhada (ela só é montada para os itens visíveis, <code>:321-322</code>), o cursor cai no primeiro stop e a tecla <code>d</code> acaba armando deleção de outra linha (<code>src/git/branches.ts:138-143,270-285</code>). Correção: mostrar a linha armada ou transformar o forçar num menu próprio.</li>
+      <li><strong>Inconsistência — clique em branch ignora <code>isFree</code> (Baixa):</strong> durante uma operação parada, a tecla <code>b</code>/<code>d</code> é bloqueada por <code>isFree</code> (<code>src/git/tab.ts:106,112</code>), e o menu de opções some (<code>src/git/branches.ts:299-300</code>), mas o <code>press</code> da linha da branch ainda chama <code>switchTo</code> e os botões <code>renomear</code>/<code>upstream</code> continuam visíveis (<code>src/git/branches.ts:313,318</code>, <code>:47-54</code>). O git recusa o <code>switch</code> durante merge/rebase (verifiquei: <code>fatal: não é possível mudar de branch durante um merge</code>), então não há perda; apenas um erro cru vindo do git em vez da mensagem amigável do painel. Renomear durante merge é aceito pelo git e funciona. Correção: checar <code>repo.operation === ''</code> no <code>switchTo</code> e esconder os botões de renomear/upstream (ou explicar a recusa).</li>
+      <li><strong>Inconsistência — <code>parseNumstat</code> trunca nome com tabulação (Baixa):</strong> <code>const [added, removed, path] = line.split('\t')</code> (<code>src/git/commands.ts:80</code>) pega só o primeiro pedaço do caminho se o arquivo tiver tab no nome (válido no Linux; <code>git diff --numstat -z</code> não escapa o nome). A contagem de linhas fica 0 para esses arquivos. Correção: separar apenas os dois primeiros tabs (<code>line.indexOf('\t')</code> duas vezes).</li>
+      <li><strong>Duplicação — limpeza chama git cru (Baixa):</strong> <code>cleanup.ts:32</code> executa <code>git()(['branch','-D', branch], 60_000)</code> em vez de reutilizar <code>deleteBranch(git, branch, true)</code> de <code>src/git/commands.ts:371-384</code>. Funciona (e há verificação de contenção antes), mas duplica a operação e perde o retorno tipado; se a assinatura ou tratamento de erro de <code>deleteBranch</code> evoluir, os dois caminhos divergem. O mesmo vale para o uso direto de <code>git()</code> só na limpeza.</li>
+      <li><strong>Acoplamento:</strong> <code>src/git/commands.ts</code> tem 987 linhas e mistura execução de processo, parsers, textos de prompt de IA, validação de clone, previsão de merge e leitura dos lados (<code>src/git/commands.ts:1-987</code>). É testável e coeso o suficiente (tudo é "o que o painel pede ao git"), mas qualquer mudança em prompt/validação mexe no mesmo arquivo das operações. <code>tab.ts</code> depende de <code>diff</code> (módulo 02), <code>agent</code>/<code>helix</code>/<code>core</code> (01), <code>spec</code> via <code>Goals</code> (06 e indiretamente o tipo <code>Branches</code> em <code>spec/state.ts:10</code>) e <code>subs.ts</code> importa <code>ci</code> e <code>security</code> (04/05). As dependências estão documentadas em <code>src/git/subs.ts:1-9</code> e <code>design.md:24-26</code>; são acoplamentos de aba, não de domínio de git.</li>
+      <li><strong>Código morto:</strong> não identifiquei exports ou funções sem uso dentro de <code>src/git/*</code>: todos os parsers, operações e renderizadores são consumidos por <code>repo.ts</code>, pela própria aba, por <code>ci</code>/<code>security</code> (via <code>headLine</code>) ou pelos testes. O parâmetro <code>parts</code> de <code>cloneLines</code>/<code>cleanupLines</code> etc. é usado onde precisa; não encontrei ramo inalcançável nos parsers.</li>
+    </ul>
+
+    <h3 id="analise-testes">Testes e cobertura</h3>
+    <ul>
+      <li><strong>Forte:</strong> os comandos são testados contra repositórios git reais em pastas temporárias com <code>HOME</code>, <code>GIT_CONFIG_GLOBAL</code> e <code>LC_ALL</code> isolados (<code>tests/git-repo.ts:12-22</code>), e há uma verificação de que nenhum teste chama <code>git</code> direto fora dos ajudantes (<code>tests/git-commands.test.ts:44-56</code>). Os cenários de UI usam o harness com git de verdade (<code>tests/git-base.ts:11-25</code>) e cobrem stage/commit/unstage, push/pull/fetch, descarte (<code>add -N</code>, renomeação, falha), stash por entrada, branches, remoto com barra no nome, upstream, merge nos cinco modos, rebase/pular, cherry-pick, conflitos (nosso/deles/agente/resolver tudo/revisar), mensagem do merge, reverter/emendar, tags, clone, histórico/blame, worktrees e limpeza (<code>tests/scenarios/git-*.test.tsx</code>).</li>
+      <li><strong>Lacunas que deixaram passar os bugs acima (inferência):</strong> não há teste de <code>unstage</code> em repositório sem commits; não há teste de <code>w</code> durante merge parado; não há cenário com mais de 12 branches para o armado <code>forçar</code>; não há cenário com <code>origin/HEAD</code> apontando para branch ausente localmente; não há teste de menu de commit aberto atravessando um commit novo; <code>parseNumstat</code> não cobre nome com tab. Um teste de cenário para cada um é curto com a infraestrutura existente.</li>
+      <li><strong>Qualidade dos testes de ambiente:</strong> <code>tests/git-commands.test.ts:179-260</code> cobre fila por root, timeout com <code>isLate</code>, leituras sem lock, <code>BatchMode</code> no ssh e preservação de <code>core.sshCommand</code>, além de editor nunca aberto; <code>:266-352</code> cobre remotos com barra, stash com <code>log.date</code> personalizado, remoto padrão, corte de diff/prompt, clone e worktree com pasta existente. É um bom padrão a manter para as correções.</li>
+    </ul>
+
+    <h2 id="resumo">8. Resumo e urgências</h2>
+    <h3>Acertos</h3>
+    <ul class="ok-list">
+      <li>Comandos com <code>--literal-pathspecs</code>, <code>--</code> antes de caminhos e exceção única documentada para <code>stash push -u</code>, cobertos por teste que varre <code>src/</code>.</li>
+      <li>Fila de escrita por repositório e leituras com <code>GIT_OPTIONAL_LOCKS=0</code>, evitando disputa de <code>index.lock</code> com o agente.</li>
+      <li>Confirmações de dois toques, recusas antes de ações destrutivas e revalidação da lista/hash no momento de apagar (<code>cleanup</code> e <code>stash</code>).</li>
+      <li>Previsão de conflitos sem tocar árvore, índice, HEAD ou refs, com degradação clara (<code>prevendo…</code>, <code>previsão indisponível</code>) e lados explicados ao agente, inclusive a inversão do rebase.</li>
+      <li>Testes com repositórios git reais e ambiente isolado, cobrindo quase todos os cenários da spec e as proteções de processo/rede.</li>
+    </ul>
+    <h3>Erros / fragilidades</h3>
+    <ul class="bad-list">
+      <li><code>unstage</code> e <code>unstageAll</code> falham em repositório sem commits por usarem <code>git restore --staged</code> sem <code>HEAD</code>.</li>
+      <li>A tecla <code>w</code> de stash continua ativa durante merge parado e remove <code>MERGE_HEAD</code>, perdendo o estado de continuar/abortar.</li>
+      <li>Releitura periódica de 6 s dispara ~15 processos git, até 200 leituras de arquivos não rastreados, até 10 <code>git status</code> de worktrees e novamente o <code>git log</code> do alvo do Workbench.</li>
+      <li><code>mainBranchOf</code> aceita branch remota sem equivalente local, fazendo a limpeza de mescladas falhar em silêncio.</li>
+      <li>Casos de borda de UI/consistência: menu de commit estático, armado de <code>forçar</code> em branch fora das 12 exibidas, cliques em branch durante operação, <code>parseNumstat</code> com tab no nome, operando de branch sem <code>--</code>/ref completa e <code>branch -D</code> cru na limpeza.</li>
+    </ul>
+
+    <h3>Problemas a corrigir</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Problema</th><th>Evidência</th><th>Impacto</th><th>Correção sugerida</th><th>Urgência</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><code>unstage</code> e <code>unstageAll</code> usam <code>git restore --staged</code>, que falha em repositório sem commits (sem <code>HEAD</code>)</td>
+          <td><code>src/git/commands.ts:232</code>, <code>src/git/commands.ts:234</code></td>
+          <td>Em repositório novo, <code>l</code> num arquivo em stage e <code>u</code> não tiram nada do stage; só resta o terminal.</td>
+          <td>Detectar ausência de <code>HEAD</code> (como <code>base === EMPTY_TREE</code>) e usar <code>git rm --cached --quiet -- path</code> ou <code>restore --staged --source=&lt;empty-tree&gt; -- path</code>; cobrir com teste.</td>
+          <td><span class="sev sev-alta">Alta</span></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>Atalho <code>w</code> de stash continua habilitado durante operação parada e apaga <code>MERGE_HEAD</code> ao guardar</td>
+          <td><code>src/git/tab.ts:100</code>, <code>src/git/stash.ts:40-47</code></td>
+          <td>Um merge <code>--no-commit</code> em espera deixa de existir como operação após <code>w</code>; <code>continuar</code>/<code>abortar</code> somem e o pop volta só como mudanças em stage.</td>
+          <td>Exigir <code>repo.operation === ''</code> na ação <code>stash</code> (ou recusar em <code>stash.toggle</code>) e avisar durante operação parada.</td>
+          <td><span class="sev sev-alta">Alta</span></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>Releitura periódica pesada: <code>git.reload</code> relê o Workbench a cada 6 s e cada tick lê até 200 arquivos não rastreados e sonda até 10 worktrees</td>
+          <td><code>src/git/tab.ts:250</code>, <code>src/git/parts.ts:23-26</code>, <code>src/repo.ts:73-89</code>, <code>src/studio.ts:337-340</code></td>
+          <td>I/O e CPU recorrentes em repositórios grandes ou com muitas worktrees, mesmo com a aba Git fechada; latência de atualização piora.</td>
+          <td>Só reexecutar <code>readLook</code> quando o alvo mudar; contar linhas de não rastreados sob demanda; sondar worktrees só com a aba Git ativa ou a um intervalo maior.</td>
+          <td><span class="sev sev-media">Média</span></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><code>mainBranchOf</code> devolve branch do remoto que não existe localmente, quebrando <code>readCleanup</code> e <code>isContainedIn</code> contra ref inexistente</td>
+          <td><code>src/git/commands.ts:579</code>, <code>src/git/commands.ts:665-685</code></td>
+          <td>Com <code>origin/HEAD</code> em <code>main</code> e sem <code>main</code> local, <code>limpar mescladas</code> não recusa nem lista as mescladas; diz que não há o que limpar.</td>
+          <td>Só retornar o alvo quando existir branch local correspondente; caso contrário retornar <code>''</code> ou resolver o ref remoto explicitamente na limpeza.</td>
+          <td><span class="sev sev-media">Média</span></td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>Menu de commit monta itens fixos e <code>amend</code> não confere se o hash do menu ainda é o <code>HEAD</code></td>
+          <td><code>src/git/commits.ts:45-63</code>, <code>src/git/commits.ts:29-35</code></td>
+          <td>Inferência: se um commit novo surgir com o menu aberto, <code>emendar</code> reescreve o commit novo em vez do commit cujo menu está na tela.</td>
+          <td>Usar getter reativo como em <code>branches.ts:224</code> e passar o hash esperado ao guard/amend, recusando se <code>HEAD</code> mudou.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td><code>parseNumstat</code> faz <code>split('\t')</code> e trunca caminho de arquivo com tabulação no nome</td>
+          <td><code>src/git/commands.ts:80</code></td>
+          <td>Arquivos com tab no nome ficam com contagem de linhas 0 nas listas.</td>
+          <td>Dividir só nos dois primeiros tabs, preservando o resto como caminho.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>Forçar deleção de branch além dos 12 exibidos arma <code>force:</code> sem linha visível; <code>d</code> em outra linha arma outra deleção</td>
+          <td><code>src/git/branches.ts:134-136</code>, <code>src/git/branches.ts:316-322</code></td>
+          <td>Pessoa recebe aviso de “forçar” sem onde confirmar; pode armar deleção de outro branch sem querer.</td>
+          <td>Exibir a linha armada (ou abrir menu de confirmação com <code>forçar</code>) e fazer <code>removeHere</code> validar o branch armado antes de agir.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>Clique na linha da branch e botões renomear/upstream não respeitam <code>isFree</code> durante operação parada</td>
+          <td><code>src/git/branches.ts:313-318</code>, <code>src/git/branches.ts:47-54</code>, <code>src/git/tab.ts:69-70</code></td>
+          <td>Ação oferecida que o git recusa com erro cru (“não é possível mudar de branch durante um merge”); UX inconsistente.</td>
+          <td>Checar <code>repo.operation === ''</code> em <code>switchTo</code> e condicionar os botões de renomear/upstream; mostrar recusa amigável.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>Refs/branches lidos do repositório são passados como operando de opções sem <code>--</code> nem prefixo <code>refs/heads/</code></td>
+          <td><code>src/git/commands.ts:334</code>, <code>src/git/commands.ts:250-259</code>, <code>src/git/commands.ts:373</code></td>
+          <td>Ref criada por fora com nome iniciado por <code>-</code> (ex.: <code>update-ref refs/heads/-foo</code>) é interpretada como opção pelo git e falha; endurecimento preventivo.</td>
+          <td>Passar nomes locais como <code>refs/heads/&lt;branch&gt;</code> ou separar com <code>--</code>: <code>switch -- branch</code>, <code>branch -d -- branch</code>, <code>branch -m -- old new</code>, <code>merge --no-edit -- branch</code>, <code>rebase -- branch</code>.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td>Limpeza executa <code>git branch -D</code> direto no módulo, duplicando <code>operations.deleteBranch</code></td>
+          <td><code>src/git/cleanup.ts:32</code>, <code>src/git/commands.ts:371-384</code></td>
+          <td>Dois caminhos para a mesma operação; manutenção e tratamento de erro podem divergir.</td>
+          <td>Reutilizar <code>ops.deleteBranch(git(), branch, true)</code> em <code>cleanup.ts</code> e conferir o resultado tipado.</td>
+          <td><span class="sev sev-baixa">Baixa</span></td>
+        </tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · gerado em 21/12/2026 por análise estática do código</div>
+</body>
+</html>

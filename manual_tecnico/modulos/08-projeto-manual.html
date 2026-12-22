@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Projeto e Manual Técnico — Manual Técnico</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="../assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>Módulo 08</small></div>
+  <nav><a href="../index.html">← Índice</a><a href="../index.html#consolidado">Consolidado</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Nesta página</h4>
+    <ol>
+      <li><a href="#visao-geral">1. Visão geral</a></li>
+      <li><a href="#componentes">2. Componentes</a>
+        <ul>
+          <li><a href="#entradas">Entradas, teclas e ações</a></li>
+          <li><a href="#servicos">Funções e serviços</a></li>
+          <li><a href="#modelos">Modelos e estruturas</a></li>
+          <li><a href="#processos">Processos e arquivos</a></li>
+          <li><a href="#telas">Telas e estados</a></li>
+        </ul>
+      </li>
+      <li><a href="#fluxos">3. Fluxos</a>
+        <ul>
+          <li><a href="#fluxo-resumo">Leitura do Resumo</a></li>
+          <li><a href="#fluxo-manual">Leitura do Manual</a></li>
+          <li><a href="#fluxo-pedidos">Pedidos ao agente</a></li>
+          <li><a href="#fluxo-indice">Regenerar o índice</a></li>
+          <li><a href="#fluxo-pagina">Abrir página no navegador</a></li>
+        </ul>
+      </li>
+      <li><a href="#regras">4. Regras de negócio</a></li>
+      <li><a href="#exemplos">5. Exemplos práticos</a></li>
+      <li><a href="#decisoes">6. Por que está assim</a></li>
+      <li><a href="#analise">7. Análise crítica</a></li>
+      <li><a href="#resumo">8. Resumo e urgências</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <h1>Projeto e Manual Técnico</h1>
+    <p class="lead">A aba Projeto reúne o essencial do repositório da sessão — identidade, estado do git, linguagens e stack — e abre o Manual Técnico do projeto: o painel lê o manifesto e os resumos pelo <code>manual.py</code>, lista críticos, módulos, cobertura, benchmarks e a validação, e oferece atalhos que colocam no prompt os pedidos de criar, atualizar, acrescentar módulo, registrar benchmark e regenerar o índice. O mesmo módulo fornece a coleta usada por <code>/ec-projeto</code> no chat.</p>
+    <p class="meta">Escopo: <code>src/project/*</code> (5 arquivos, ~947 linhas). Fronteiras: o script <code>skills/ec-studio-manual-tecnico/scripts/manual.py</code> e a skill são do módulo 10; a publicação de problemas do manual como issues é do módulo 07; host, painel, teclas e registro do comando no servidor são do módulo 01.</p>
+
+    <h2 id="visao-geral">1. Visão geral</h2>
+    <p>O módulo resolve dois problemas de uso diário no painel do OpenCode. Primeiro, mostrar em um lugar só o resumo do projeto em que a sessão está, sem depender de outro plugin nem de um <code>project.json</code> legado, e sem repetir branch e estado do git no cabeçalho ou na linha de status. Segundo, transformar o Manual Técnico — um conjunto de HTML, resumos em texto e um manifesto em JSON mantido pela skill — em algo que a pessoa acompanha no terminal: o que está desatualizado, quais são os riscos por urgência, o que o validador acusa e qual pedido o agente deve receber para atualizar cada parte.</p>
+    <p>O painel é deliberadamente <strong>somente leitura</strong> sobre o código e o manual: a única escrita que dispara é o <code>manual.py indice</code>, que regenera o <code>index.html</code>, e a geração de páginas é sempre pedida ao agente pelo prompt, sem envio automático. O módulo não tem banco de dados, HTTP nem estado persistido; o estado vive em sinais do Solid enquanto o plugin está carregado.</p>
+
+    <div class="table-wrap"><table>
+      <thead><tr><th>Submódulo</th><th>Arquivo</th><th>Responsabilidade</th><th>Fronteira</th></tr></thead>
+      <tbody>
+        <tr><td>Resumo do projeto</td><td><code>src/project/collect.ts</code></td><td>Coleta nome, raiz, versão, git, últimos 3 commits, linguagens e stack; monta o texto do <code>/ec-projeto</code>.</td><td>Usa o contrato <code>System</code> do host (módulo 01).</td></tr>
+        <tr><td>Leitura e regras do manual</td><td><code>src/project/manual.ts</code></td><td>Invoca o <code>manual.py</code>, interpreta o JSON, calcula custos, limpa campos, valida changes e caminhos de página, navega itens e ações.</td><td>O script e o formato do manual pertencem ao módulo 10.</td></tr>
+        <tr><td>Estado e ações da aba</td><td><code>src/project/state.ts</code></td><td>Guarda overview, sub-aba e estado do manual; serializa leituras; implementa as ações <code>u</code>, <code>n</code>, <code>b</code>, <code>c</code>, <code>i</code>, <code>o</code> e a atualização por tempo.</td><td>O <code>studio.ts</code> liga a aba, o relógio e o fim de turno; o agente recebe pedidos por <code>agent.ask</code>.</td></tr>
+        <tr><td>Telas</td><td><code>src/project/view.ts</code>, <code>src/project/manual-view.ts</code></td><td>Desenha o Resumo e a sub-aba Manual em linhas do painel e o detalhe da direita no Workbench.</td><td>As primitivas de linha, célula e toque são do módulo 01.</td></tr>
+        <tr><td>Integração externa</td><td><code>src/index.ts</code>, <code>src/tui.tsx</code>, <code>src/studio.ts</code>, <code>src/tabs.ts</code>, <code>src/issues/problems.ts</code></td><td>Comando <code>/ec-projeto</code>, comando de paleta, teclas, relógio e consumo do <code>ManualPanel</code> pelas Issues.</td><td>Detalhes de cada um ficam nos módulos 01 e 07; aqui só entram como contrato.</td></tr>
+      </tbody>
+    </table></div>
+
+    <p><strong>Usuários e cenários.</strong> A pessoa desenvolvedora que quer ver branch, mudanças e stack sem sair do OpenCode; quem mantém o Manual Técnico e precisa decidir o que atualizar (o rótulo de cada ação mostra o custo aproximado em minutos e tokens); quem revisa riscos e abre a página do módulo no navegador; e o agente, que recebe o pedido pronto no prompt e segue a skill <code>ec-studio-manual-tecnico</code>. A sub-aba Issues consome o mesmo <code>ManualPanel</code> para listar e publicar problemas, mas a identidade e a criação de issues são do módulo 07.</p>
+
+    <h2 id="componentes">2. Componentes</h2>
+
+    <h3 id="entradas">2.1 Entradas, teclas e ações</h3>
+    <p>Não há endpoints HTTP neste módulo. As entradas são comandos do OpenCode, teclas da aba Projeto e cliques nas linhas e botões do painel.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Entrada</th><th>Tipo</th><th>Implementação</th><th>Comportamento e permissão</th></tr></thead>
+      <tbody>
+        <tr><td><code>/ec-projeto</code></td><td>Comando do servidor</td><td><code>src/index.ts:21</code></td><td>Lê o projeto e injeta no chat o resumo via <code>ctx.session.prompt</code>. Sem permissão de escrita; só leitura e prompt.</td></tr>
+        <tr><td><code>ec-studio.project</code></td><td>Comando de paleta</td><td><code>src/tui.tsx:104</code></td><td>Usa <code>studio.project.readOverview()</code> (com cache e coalescência da aba) e envia o resumo ao prompt.</td></tr>
+        <tr><td>Aba Projeto (<code>5</code>)</td><td>Tecla de navegação</td><td><code>src/tabs.ts:12</code>, <code>src/studio.ts:126</code></td><td>Mostra o Resumo por padrão; <code>[</code> e <code>]</code> alternam Resumo e Manual.</td></tr>
+        <tr><td><code>r</code></td><td>Tecla comum</td><td><code>src/studio.ts:73</code></td><td>Recarrega o overview e, se a sub-aba Manual estiver visível, relê o manual.</td></tr>
+        <tr><td><code>u</code></td><td>Ação do Manual</td><td><code>src/project/state.ts:183</code></td><td>Com o cursor num módulo, pede <code>atualizar NN</code>; fora dele, pede <code>atualizar alterados</code> (ou avisa <code>nada desatualizado</code>).</td></tr>
+        <tr><td><code>n</code></td><td>Ação do Manual</td><td><code>src/project/state.ts:184</code></td><td>Abre campo de uma linha e põe no prompt <code>novo-modulo &lt;nome&gt;</code>.</td></tr>
+        <tr><td><code>b</code></td><td>Ação do Manual</td><td><code>src/project/state.ts:185</code></td><td>Abre campo, confere se a change existe no OpenSpec (ativa ou arquivada) e pede <code>benchmark &lt;nome&gt;</code>.</td></tr>
+        <tr><td><code>c</code></td><td>Ação do Manual</td><td><code>src/project/state.ts:186</code></td><td>Só sem manual: põe no prompt <code>criar</code>, com o custo estimado por módulo.</td></tr>
+        <tr><td><code>i</code></td><td>Ação do Manual</td><td><code>src/project/state.ts:187</code></td><td>Dois toques em até 5 s regeneram o <code>index.html</code> e relêem o manual.</td></tr>
+        <tr><td><code>o</code></td><td>Ação do Manual</td><td><code>src/project/state.ts:192</code></td><td>Abre no navegador a página do item do cursor (módulo, benchmark, crítico ou validação) ou o índice.</td></tr>
+        <tr><td>Clique numa linha</td><td>Mouse/toque</td><td><code>src/project/manual-view.ts:71</code></td><td>Executa o mesmo que <code>l</code>/Enter e, nas linhas de item, abre a página correspondente.</td></tr>
+      </tbody>
+    </table></div>
+    <p>As teclas <code>u</code>, <code>n</code>, <code>b</code>, <code>c</code>, <code>i</code> e <code>o</code> só ficam armadas com a sub-aba Manual à mostra e o painel aberto; <code>u</code>, <code>n</code>, <code>b</code>, <code>i</code> e <code>o</code> dependem de <code>hasManual()</code> (sub-aba manual, sem campo aberto e com <code>panel()</code> carregado), enquanto <code>c</code> aparece só no estado <code>none</code>. O Resumo não tem teclas próprias.</p>
+
+    <h3 id="servicos">2.2 Funções e serviços</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Arquivo</th><th>Exportação</th><th>Papel</th><th>Evidência</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/project/collect.ts</code></td><td><code>OVERVIEW_MS</code></td><td>Intervalo de expiração do resumo: 20 s.</td><td><code>collect.ts:5</code></td></tr>
+        <tr><td><code>src/project/collect.ts</code></td><td><code>age</code></td><td>Formata idade de commit em agora/min/h/d/sem/m/a.</td><td><code>collect.ts:63</code></td></tr>
+        <tr><td><code>src/project/collect.ts</code></td><td><code>shortRemote</code></td><td>Reduz URL de remoto a <code>dono/repo</code> quando reconhece o formato.</td><td><code>collect.ts:76</code></td></tr>
+        <tr><td><code>src/project/collect.ts</code></td><td><code>languages</code></td><td>Agrega bytes por linguagem a partir da saída de <code>git ls-files</code>; até 4 linguagens + <code>outros</code>.</td><td><code>collect.ts:82</code></td></tr>
+        <tr><td><code>src/project/collect.ts</code></td><td><code>gitRootOf</code></td><td>Executa <code>git rev-parse --show-toplevel</code> e devolve a raiz ou vazio.</td><td><code>collect.ts:194</code></td></tr>
+        <tr><td><code>src/project/collect.ts</code></td><td><code>collectOverview</code></td><td>Coleta todo o <code>Overview</code> em paralelo, com degradação por comando.</td><td><code>collect.ts:201</code></td></tr>
+        <tr><td><code>src/project/collect.ts</code></td><td><code>projectAsk</code>, <code>summary</code></td><td>Texto do <code>/ec-projeto</code> e fallback <code>Não consegui ler o projeto.</code></td><td><code>collect.ts:283</code>, <code>289</code></td></tr>
+        <tr><td><code>src/project/manual.ts</code></td><td><code>MANUAL_SCRIPT</code>, <code>MANUAL_MS</code>, <code>INDEX_MS</code></td><td>Caminho do script da skill e prazos de 30 s (leitura) e 120 s (índice).</td><td><code>manual.ts:11-14</code></td></tr>
+        <tr><td><code>src/project/manual.ts</code></td><td><code>manualCaller</code></td><td>Confere <code>python3 &gt;= 3.9</code> uma vez e chama <code>manual.py</code> com <code>--raiz</code>; distingue <code>late</code> e <code>no-python</code>.</td><td><code>manual.ts:54-68</code></td></tr>
+        <tr><td><code>src/project/manual.ts</code></td><td><code>readOf</code>, <code>scriptError</code></td><td>Interpreta código de saída (2 = sem manual), JSON e primeira linha de erro.</td><td><code>manual.ts:71-84</code></td></tr>
+        <tr><td><code>src/project/manual.ts</code></td><td><code>manualAsk</code>, <code>costOf</code>, <code>cleanField</code></td><td>Monta o pedido da skill, estima custo e normaliza o texto digitado.</td><td><code>manual.ts:88-101</code></td></tr>
+        <tr><td><code>src/project/manual.ts</code></td><td><code>hasChange</code></td><td>Valida nome simples e procura a change ativa ou arquivada em cada raiz.</td><td><code>manual.ts:108-117</code></td></tr>
+        <tr><td><code>src/project/manual.ts</code></td><td><code>messagesOf</code>, <code>itemOf</code>, <code>updateOf</code></td><td>Ordena erros/avisos, resolve a chave da linha do cursor e decide o alvo de <code>u</code>.</td><td><code>manual.ts:129-167</code></td></tr>
+        <tr><td><code>src/project/manual.ts</code></td><td><code>pageOf</code>, <code>pagePath</code></td><td>Escolhe a página do item e confina o caminho real ao <code>manual_tecnico/</code>.</td><td><code>manual.ts:171-194</code></td></tr>
+        <tr><td><code>src/project/state.ts</code></td><td><code>createProject</code></td><td>Fábrica da aba: sinais, leituras, fila, ações e sub-abas.</td><td><code>state.ts:31-195</code></td></tr>
+        <tr><td><code>src/project/view.ts</code></td><td><code>projectLines</code>, <code>projectDetail</code></td><td>Renderizam o Resumo e escolhem o detalhe da direita.</td><td><code>view.ts:70-92</code></td></tr>
+        <tr><td><code>src/project/manual-view.ts</code></td><td><code>manualLines</code>, <code>manualDetail</code></td><td>Renderizam os estados do manual, as seções, os botões e o detalhe.</td><td><code>manual-view.ts:127-156</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="modelos">2.3 Modelos e estruturas</h3>
+    <p>Não há models de banco nem tabelas. As estruturas são tipos TypeScript em memória e o contrato JSON produzido pelo script Python.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Estrutura</th><th>Definição</th><th>Campos principais</th><th>Uso</th></tr></thead>
+      <tbody>
+        <tr><td><code>Overview</code></td><td><code>src/types.ts:155</code></td><td><code>name</code>, <code>root</code>, <code>version</code>, <code>branch</code>, <code>isDetached</code>, <code>hasUpstream</code>, <code>ahead</code>, <code>behind</code>, <code>staged</code>, <code>modified</code>, <code>untracked</code>, <code>conflicts</code>, <code>stashes</code>, <code>isStatusRead</code>, <code>remote</code>, <code>commits</code>, <code>langs</code>, <code>stack</code>.</td><td>Resultado de <code>collectOverview</code>; consumido pelo Resumo, por <code>summary</code> e pela paleta.</td></tr>
+        <tr><td><code>OverviewLang</code></td><td><code>src/types.ts:153</code></td><td><code>name</code>, <code>share</code>, <code>color</code>.</td><td>Barra multicolorida e legenda das linguagens.</td></tr>
+        <tr><td><code>ManualPanel</code></td><td><code>src/project/manual.ts:37-45</code></td><td><code>raiz</code>, <code>modulos</code>, <code>criticos</code>, <code>benchmarks</code>, <code>contagem</code>, <code>cobertura</code>, <code>validacao</code>.</td><td>JSON de <code>manual.py painel --json</code>; base de toda a sub-aba Manual e das Issues.</td></tr>
+        <tr><td><code>ManualModule</code></td><td><code>src/project/manual.ts:23-34</code></td><td><code>num</code>, <code>titulo</code>, <code>arquivo</code>, <code>alteracoes</code> (número ou <code>null</code>), <code>alterados</code>, <code>desatualizado</code>, <code>pendente</code>, <code>problemas</code> por urgência, <code>avisos</code>.</td><td>Linha de módulo, detalhe e cálculo de <code>u</code>.</td></tr>
+        <tr><td><code>Problem</code>, <code>ManualMessage</code></td><td><code>src/project/manual.ts:22</code>, <code>35</code></td><td><code>txt</code>, <code>evid</code>; mensagem com <code>arquivo</code> e <code>linha</code> opcionais.</td><td>Problemas dos resumos e validação do manual.</td></tr>
+        <tr><td><code>ManualRead</code></td><td><code>src/project/manual.ts:47</code></td><td><code>ok</code> | <code>none</code> | <code>no-python</code> | <code>failed</code>.</td><td>Resultado interpretado de uma leitura.</td></tr>
+        <tr><td><code>Item</code>, <code>Page</code></td><td><code>src/project/manual.ts:134-139</code>, <code>169</code></td><td>União <code>mod</code>, <code>crit</code>, <code>cob</code>, <code>bench</code>, <code>val</code>; página com <code>dir</code> (<code>''</code>, <code>modulos</code>, <code>docs</code>) e <code>name</code>.</td><td>Conexão entre chave do cursor, detalhe e ação de abrir.</td></tr>
+        <tr><td><code>ManualState</code></td><td><code>src/project/state.ts:20-27</code></td><td><code>isRead</code>, <code>isLoading</code>, <code>isStale</code>, <code>result</code>.</td><td>Cache e estados de suspense/erro da leitura.</td></tr>
+        <tr><td><code>ProjectSub</code></td><td><code>src/project/state.ts:14</code></td><td><code>summary</code> | <code>manual</code>.</td><td>Sub-aba ativa na aba Projeto.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="processos">2.4 Processos externos, prazos e arquivos</h3>
+    <p>Todo comando roda por <code>system.process.run</code> (lista de argumentos, sem shell) e nunca rejeita: programa ausente vira código <code>-1</code> ou <code>127</code>. Não há jobs, filas persistentes nem agendadores além do relógio do painel.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Processo / leitura</th><th>Onde</th><th>Prazo</th><th>Finalidade</th></tr></thead>
+      <tbody>
+        <tr><td><code>git rev-parse --show-toplevel</code></td><td><code>collect.ts:195</code></td><td>10 s</td><td>Descobrir a raiz do repositório a partir do <code>cwd</code>.</td></tr>
+        <tr><td><code>git status --porcelain=v2 --branch</code></td><td><code>collect.ts:231</code></td><td>10 s</td><td>Branch, upstream, à frente/atrás, staged, modificado, novo e conflitos.</td></tr>
+        <tr><td><code>git log -3 --format=%h%x09%ct%x09%s</code></td><td><code>collect.ts:232</code></td><td>10 s</td><td>Últimos 3 commits com hash, timestamp e assunto.</td></tr>
+        <tr><td><code>git remote get-url origin</code></td><td><code>collect.ts:233</code></td><td>10 s</td><td>Remoto exibido encurtado por <code>shortRemote</code>.</td></tr>
+        <tr><td><code>git stash list</code></td><td><code>collect.ts:234</code></td><td>10 s</td><td>Contagem de stashes.</td></tr>
+        <tr><td><code>git ls-files --format=%(objectsize) %(path)</code></td><td><code>collect.ts:235</code></td><td>10 s</td><td>Bytes por extensão para a barra de linguagens.</td></tr>
+        <tr><td>Leitura de manifests (<code>package.json</code>, <code>composer.json</code>, <code>pyproject.toml</code>, <code>Cargo.toml</code>, <code>VERSION</code>, etc.)</td><td><code>collect.ts:114-191</code></td><td>sem prazo próprio</td><td>Versão e stack; erro de leitura vira <code>null</code> e o item fica de fora.</td></tr>
+        <tr><td><code>python3 -c 'import sys; sys.exit(sys.version_info &lt; (3, 9))'</code></td><td><code>manual.ts:52-63</code></td><td>10 s</td><td>Conferir a versão mínima uma vez por instância.</td></tr>
+        <tr><td><code>python3 MANUAL_SCRIPT painel --json --raiz &lt;raiz&gt;</code></td><td><code>manual.ts:64</code>, <code>state.ts:86</code></td><td>30 s</td><td>Ler tudo do manual num único JSON, sem alterar arquivos.</td></tr>
+        <tr><td><code>python3 MANUAL_SCRIPT indice --raiz &lt;raiz&gt;</code></td><td><code>state.ts:100</code></td><td>120 s</td><td>Regenerar <code>index.html</code>; única escrita disparada pelo módulo.</td></tr>
+        <tr><td><code>xdg-open &lt;caminho&gt;</code></td><td><code>host-opencode.ts:110</code>, <code>state.ts:113</code></td><td>padrão de 20 s do host</td><td>Abrir a página HTML no navegador, sem aguardar.</td></tr>
+        <tr><td>Relógio do painel (<code>host.clock.every(6000)</code>)</td><td><code>studio.ts:337-340</code>, <code>state.ts:162</code></td><td>6 s; coleta a cada 20 s</td><td>Revalida o Resumo quando passou de <code>OVERVIEW_MS</code>.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="telas">2.5 Telas e estados</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Tela / estado</th><th>Conteúdo</th><th>Onde</th></tr></thead>
+      <tbody>
+        <tr><td>Projeto › Resumo (painel)</td><td>Nome e versão, caminho, remoto, seção Git (branch, sincronia, <code>✓ limpo</code> ou contagens, stashes, 3 commits), Linguagens e Stack.</td><td><code>view.ts:70-84</code></td></tr>
+        <tr><td>Projeto › Resumo (Workbench)</td><td>Coluna esquerda com identidade e Git; direita com linguagens e stack.</td><td><code>view.ts:86-92</code></td></tr>
+        <tr><td>Manual: carregando / vazio</td><td><code>lendo o manual…</code> ou aviso de leitura não terminada; texto de espera.</td><td><code>manual-view.ts:127-136</code></td></tr>
+        <tr><td>Manual: sem manual</td><td><code>Este projeto não tem Manual Técnico</code>, botão <code>criar manual</code> e explicação do custo.</td><td><code>manual-view.ts:138-145</code></td></tr>
+        <tr><td>Manual: sem Python / falha / atraso</td><td>Aviso com a versão mínima do Python, primeira linha do erro do script ou <code>a leitura não terminou · r tenta de novo</code>.</td><td><code>manual-view.ts:133</code>, <code>146-147</code></td></tr>
+        <tr><td>Manual: dados</td><td>Contagem por urgência; até 5 críticos (+N); módulos com alterações e <code>DESATUALIZADO</code>; código sem módulo por grupo; benchmarks; validação com erros antes dos avisos; cinco botões de ação.</td><td><code>manual-view.ts:68-125</code></td></tr>
+        <tr><td>Manual: detalhe</td><td>Embaixo da linha (até 10 linhas) ou na coluna direita do Workbench (tudo): problemas por urgência, avisos, arquivos alterados, arquivos do grupo, resumo do benchmark, evidência/módulos do crítico ou mensagem de validação.</td><td><code>manual-view.ts:32-66</code>, <code>152-156</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="fluxos">3. Fluxos</h2>
+
+    <h3 id="fluxo-resumo">3.1 Leitura do Resumo do projeto</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Inicio da sessao ou fim de turno ou r ou troca de pasta] --> B[readOverview]
+  B --> C[collect com oneAtATime]
+  C --> D[gitRootOf no cwd]
+  D --> E{Raiz git encontrada}
+  E -->|sim| F[git status e log e remote e stash e ls-files]
+  E -->|nao| G[fs.list na pasta para conferir existencia]
+  F --> H[stackOf le manifests da raiz]
+  G --> H
+  H --> I[Monta Overview]
+  I --> J{Cwd mudou durante a leitura}
+  J -->|sim| K[Descarta o resultado]
+  J -->|nao| L[Atualiza overview e desenha o Resumo]
+  F --> M[Comando que falhou fica sem dado]
+</pre>
+    <ol>
+      <li><code>readOverview()</code> chama <code>collect()</code>, embrulhado por <code>oneAtATime</code>: se já houver leitura em curso, marca <code>again</code> e quem pediu espera a leitura seguinte (<code>state.ts:42-55</code>, <code>core.ts:39-56</code>).</li>
+      <li><code>collectOverview</code> descobre a raiz do git. Fora de repositório, confere a existência da pasta com <code>fs.list</code> para que uma pasta inexistente rejeite de verdade; com a pasta existente, devolve um <code>Overview</code> sem dados de git (<code>collect.ts:207-209</code>, <code>239</code>).</li>
+      <li>Com git, dispara em paralelo <code>stackOf</code> e os cinco comandos git. Cada comando tem 10 s; o que falhar retorna <code>null</code> e a seção fica sem dado, sem derrubar o restante (<code>collect.ts:201-237</code>).</li>
+      <li>O parser de <code>status --porcelain=v2 --branch</code> extrai branch/HEAD solto, upstream, <code>+ahead -behind</code>, conflitos (<code>u</code>), untracked (<code>?</code>) e as duas colunas XY de <code>1</code>/<code>2</code> (<code>collect.ts:241-265</code>).</li>
+      <li>Depois do <code>await</code>, se o <code>cwd</code> da sessão mudou, o resultado é descartado (<code>state.ts:46</code>); a troca de pasta dispara <code>refreshAll</code> e uma nova leitura (<code>studio.ts:328-333</code>).</li>
+      <li>O relógio de 6 s chama <code>project.tick()</code>; passados 20 s desde <code>readAt</code>, dispara nova coleta (<code>state.ts:162</code>).</li>
+    </ol>
+
+    <h3 id="fluxo-manual">3.2 Leitura do Manual Técnico</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Sub-aba Manual visivel ou Issues a pedir] --> B{Ja leu nesta sessao}
+  B -->|sim| C[Usa o resultado guardado]
+  B -->|nao| D[readManual]
+  D --> E[Fila queue uma chamada por vez]
+  E --> F{Python 3.9 ja conferido}
+  F -->|nao| G[Confere versao do python3]
+  G -->|ausente ou antigo| H[Estado no-python]
+  G -->|ok| I[Chama manual.py painel json --raiz raiz do git]
+  F -->|sim| I
+  I --> J{Passou de 30 s}
+  J -->|sim| K[isStale mantem resultado anterior ou aviso]
+  J -->|nao| L{Codigo de saida}
+  L -->|2| M[Estado none]
+  L -->|diferente de zero| N[Estado failed com a primeira linha]
+  L -->|0| O[Le JSON e valida modulos]
+  O --> P[Estado ok com ManualPanel]
+</pre>
+    <ol>
+      <li>A sub-aba só é tida como visível com o painel aberto, a aba Projeto ativa e a sub-aba Manual selecionada (<code>state.ts:59</code>). O efeito chama <code>ensureManual()</code>, que lê uma vez por sessão se ainda não leu (<code>state.ts:92-97</code>). A sub-aba Issues também pode chamar <code>ensureManual()</code> e <code>readManual()</code>, quando precisa dos problemas (<code>issues/problems.ts:93</code>, <code>256</code>).</li>
+      <li><code>readManual</code> usa <code>queue</code> (promessa encadeada) e uma variável <code>waiting</code>: uma chamada durante a execução agenda no máximo uma próxima leitura, e as demais se juntam a ela (<code>state.ts:72-90</code>).</li>
+      <li><code>manualCaller</code> confere o Python uma única vez com <code>sys.version_info &lt; (3, 9)</code>. Se o programa falta ou a versão é anterior, devolve <code>no-python</code>; se o script sumir depois, <code>isMissing</code> também vira <code>no-python</code> (<code>manual.ts:54-68</code>).</li>
+      <li>O script é chamado como <code>python3 skills/ec-studio-manual-tecnico/scripts/manual.py painel --json --raiz &lt;raiz&gt;</code>, com a raiz do git da pasta da sessão ou a própria pasta fora de repositório (<code>state.ts:70</code>, <code>86</code>).</li>
+      <li>Ao terminar, se o <code>cwd</code> mudou, o resultado é descartado. Se passou de 30 s (<code>called === 'late'</code>), mantém o resultado anterior e marca <code>isStale</code>; senão guarda o resultado interpretado por <code>readOf</code> (<code>state.ts:87-89</code>).</li>
+      <li><code>readOf</code> mapeia código 2 para <code>none</code>, outro código diferente de zero para <code>failed</code> com a primeira linha de stderr/stdout, e código 0 para <code>ok</code> se o JSON tiver <code>modulos</code> array (<code>manual.ts:73-84</code>).</li>
+      <li>A leitura se repete no <code>r</code> com a sub-aba à vista, depois de <code>i</code> e no fim de cada turno do agente, sempre condicionada a <code>isManualShown()</code> (<code>studio.ts:73-75</code>, <code>state.ts:173</code>).</li>
+    </ol>
+
+    <h3 id="fluxo-pedidos">3.3 Pedidos ao agente e campos de texto</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Tecla u n b ou c] --> B{Aplica a condicao da acao}
+  B -->|falha| C[Nada acontece]
+  B -->|u fora de modulo| D{Modulos desatualizados}
+  D -->|nenhum| E[Aviso nada desatualizado]
+  D -->|alguns| F[Pedido atualizar alterados]
+  B -->|u num modulo| G[Pedido atualizar NN]
+  B -->|n ou b| H[Abre campo de uma linha]
+  B -->|c sem manual| I[Pedido criar]
+  H --> J[Enter]
+  J --> K[cleanField colapsa espacos remove barra inicial corta em 80]
+  K --> L{Vazio}
+  L -->|sim| M[Fecha o campo sem mudar o prompt]
+  L -->|nao| N[Submit do campo]
+  N -->|b| O{Change existe ativa ou arquivada}
+  O -->|nao| P[Campo reabre com change nao encontrada]
+  O -->|sim| Q[Pedido benchmark nome]
+  N -->|n| R[Pedido novo-modulo nome]
+  F --> S[agent.ask preenche o prompt sem enviar]
+  G --> S
+  I --> S
+  Q --> S
+  R --> S
+</pre>
+    <ol>
+      <li><code>u</code> com o cursor num módulo usa <code>atualizar NN</code>; fora de um módulo, filtra os módulos com <code>desatualizado</code> e usa <code>atualizar alterados</code> ou avisa <code>nada desatualizado</code> (<code>manual.ts:158-167</code>, <code>state.ts:116-122</code>). O botão de atualizar da tela ignora o cursor e sempre mira os desatualizados (<code>state.ts:176</code>).</li>
+      <li>Os rótulos de <code>u</code>, <code>n</code> e <code>c</code> mostram a estimativa: 15 min e 250 mil tokens por módulo, com pluralização em milhões quando passa de mil (<code>manual.ts:16-17</code>, <code>90-97</code>).</li>
+      <li>O campo de <code>n</code> e <code>b</code> abre em <code>ui.openField</code> embaixo do topo da tela (<code>state.ts:125-147</code>). Enter com texto vazio fecha sem mudar o prompt; <code>cleanField</code> remove quebras, colapsa espaços, tira <code>/</code> inicial e corta em 80 caracteres (<code>manual.ts:100-101</code>, <code>state.ts:124</code>).</li>
+      <li>Em <code>b</code>, o submit confere se o nome é um nome simples (<code>/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/</code>) e se existe em <code>openspec/changes/&lt;nome&gt;</code> ou em <code>openspec/changes/archive/AAAA-MM-DD-&lt;nome&gt;</code>, nas raízes do git e do manual; se não, devolve <code>false</code>, o campo reabre com o texto e o rótulo <code>change não encontrada</code> (<code>manual.ts:104-117</code>, <code>state.ts:137-145</code>).</li>
+      <li>Todos os pedidos vão por <code>agent.ask</code>, que usa <code>host.prompt.fill(text, 'insert')</code> e cai numa janela de cópia se o campo do prompt não estiver disponível; nada é enviado (<code>agent.ts:95-101</code>).</li>
+    </ol>
+
+    <h3 id="fluxo-indice">3.4 Regenerar o índice</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Tecla i ou botao indice] --> B[ui.confirmed manual-index]
+  B -->|primeiro toque| C[Rótulo pede segundo toque em ate 5 s]
+  B -->|segundo toque| D[busy regenerando o indice]
+  D --> E[queue chama manual.py indice com prazo de 120 s]
+  E --> F{Resultado}
+  F -->|late| G[Aviso sem resposta e tempo]
+  F -->|no-python| H[Aviso precisa do python3]
+  F -->|erro| I[Aviso indice com primeira linha]
+  F -->|ok| J[Aviso indice regenerado]
+  G --> K[readManual relê e valida]
+  H --> K
+  I --> K
+  J --> K
+</pre>
+    <ol>
+      <li><code>ui.confirmed('manual-index')</code> arma no primeiro toque e confirma no segundo em até 5 s; qualquer outra tecla desarma (<code>ui.ts:112-134</code>, <code>state.ts:189-190</code>).</li>
+      <li><code>rebuildIndex()</code> roda dentro de <code>busy</code> (mostra a linha de trabalho e ao final chama <code>core.refresh()</code>), serializa a chamada na mesma <code>queue</code> e chama <code>indice</code> com 120 s (<code>state.ts:98-105</code>).</li>
+      <li>O aviso de erro usa <code>scriptError</code>, a primeira linha de stderr, stdout ou o código; depois de qualquer resultado, <code>readManual()</code> relê o manual, o que também roda a validação exibida (<code>manual.ts:71</code>, <code>state.ts:101-104</code>).</li>
+      <li>O script grava o <code>index.html</code> de forma atômica (tema e formato são responsabilidade do módulo 10); o TypeScript não escreve arquivos.</li>
+    </ol>
+
+    <h3 id="fluxo-pagina">3.5 Abrir página no navegador</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Tecla o ou clique na linha] --> B[pageOf escolhe a pagina]
+  B --> C{isPage nome simples terminando em html}
+  C -->|nao| D[Aviso arquivo invalido no manifesto]
+  C -->|sim| E[pagePath resolve realpath do arquivo e da raiz]
+  E --> F{Real fica dentro da raiz manual}
+  F -->|nao| G[Aviso arquivo invalido ou nao existe]
+  F -->|sim| H[xdg-open caminho real sem esperar]
+</pre>
+    <ol>
+      <li><code>pageOf</code> escolhe a página conforme o item do cursor: módulo em <code>modulos/&lt;arquivo&gt;</code>, benchmark em <code>docs/&lt;arquivo&gt;</code>, crítico na página do primeiro módulo dele, validação quando <code>arquivo</code> casa <code>^(modulos|docs)/[^/]+\.html$</code>; nos demais casos, <code>index.html</code> (<code>manual.ts:171-183</code>).</li>
+      <li><code>pagePath</code> exige nome de página que termine em <code>.html</code>, comece por letra, dígito ou <code>_</code> e não contenha <code>/</code>; depois resolve o <code>realpath</code> do arquivo e da raiz <code>manual_tecnico</code> e exige que o arquivo real comece com <code>&lt;raiz-real&gt;/</code> (<code>manual.ts:103-105</code>, <code>185-194</code>).</li>
+      <li>Se a validação falhar, o painel avisa <code>arquivo inválido no manifesto</code> ou <code>&lt;nome&gt; não existe</code> e não abre nada. Se passar, chama <code>host.openUrl</code> sem aguardar, porque o <code>xdg-open</code> pode ficar preso ao navegador (<code>state.ts:107-114</code>).</li>
+    </ol>
+
+    <h2 id="regras">4. Regras de negócio</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Regra</th><th>Detalhe</th><th>Evidência</th></tr></thead>
+      <tbody>
+        <tr><td>Resumo sem outro plugin</td><td>A aba ignora <code>project.json</code> legado e coleta tudo pelo próprio ec-studio; funciona com o painel aberto, recolhido ou em outra aba.</td><td><code>collect.ts:201-278</code>, teste <code>tests/scenarios/project-summary.test.tsx:49</code></td></tr>
+        <tr><td>Lugar único do estado do git</td><td>O Resumo é a única visão que mostra branch, sincronia e <code>✓ limpo</code>; cabeçalho e linha de status não repetem.</td><td><code>view.ts:40-65</code>, <code>tests/scenarios/project-summary.test.tsx:188</code></td></tr>
+        <tr><td>Versão do projeto</td><td>Vem do primeiro encontrado em <code>package.json</code>, <code>composer.json</code>, <code>pyproject.toml</code>, <code>Cargo.toml</code> ou <code>VERSION</code>.</td><td><code>collect.ts:127-188</code></td></tr>
+        <tr><td>Linguagens</td><td>Proporção por bytes rastreados pelo git; ignora <code>vendor/</code>, <code>node_modules/</code>, <code>dist/</code>, <code>build/</code>, <code>.venv/</code>, <code>third_party/</code>, <code>public/build/</code> e <code>*.min.js</code>; mostra até 4 linguagens mais <code>outros</code>.</td><td><code>collect.ts:60</code>, <code>82-112</code></td></tr>
+        <tr><td>Stack reconhecida</td><td>Até 3 frameworks conhecidos do <code>package.json</code> + gerenciador; Laravel/Composer; uv/Poetry/pyproject ou pip; Cargo; Go mod; Bundler; Ansible; Docker; Nix; just ou make; sem repetir e nessa ordem.</td><td><code>collect.ts:114-191</code></td></tr>
+        <tr><td>Atualização do Resumo</td><td>Lê ao iniciar a sessão, ao fim de cada turno, ao mudar de diretório, a cada 20 s, no <code>r</code> e no <code>/ec-projeto</code>; nunca duas leituras ao mesmo tempo; pedido concorrente vira uma leitura depois da atual.</td><td><code>state.ts:42-55</code>, <code>162</code>, <code>studio.ts:71-75</code>, <code>core.ts:39-56</code></td></tr>
+        <tr><td>Degradação do Resumo</td><td>Cada comando tem 10 s e o que falha fica fora; sem git, as seções de git somem e o restante aparece; pasta inexistente rejeita a coleta e o painel mostra <code>Não consegui ler o projeto.</code></td><td><code>collect.ts:7</code>, <code>201-209</code>, <code>view.ts:73</code>, <code>280</code></td></tr>
+        <tr><td>Comando <code>/ec-projeto</code></td><td>Pede a leitura, aguarda e imprime o resumo no chat; sem dado imprime exatamente <code>Não consegui ler o projeto.</code>; o painel não precisa estar aberto.</td><td><code>collect.ts:283-310</code>, <code>index.ts:17-24</code></td></tr>
+        <tr><td>Raiz do manual</td><td>A leitura usa a raiz do git da pasta da sessão; fora de repositório, usa a própria pasta. O <code>--raiz</code> vai ao script que resolve o <code>manual_tecnico/</code> (inclusive em subpasta de primeiro nível, módulo 10).</td><td><code>state.ts:70</code>, <code>86</code>, <code>manual.ts:64</code></td></tr>
+        <tr><td>Python mínimo</td><td><code>python3</code> 3.9 ou mais novo; a conferência é feita uma vez por instância e o resultado bom fica em cache. Sem Python ou antigo, a sub-aba Manual mostra o aviso e o Resumo continua normal.</td><td><code>manual.ts:20</code>, <code>52-68</code>, <code>manual-view.ts:146</code></td></tr>
+        <tr><td>Leitura sob demanda e cache</td><td>Lê ao abrir a sub-aba Manual pela primeira vez na sessão, no <code>r</code>, depois de <code>i</code> e no fim do turno, só com a sub-aba à vista; guarda o resultado e não relê só por redesenhar. A sub-aba Issues pode disparar a leitura para mostrar os problemas.</td><td><code>state.ts:59</code>, <code>91-97</code>, <code>173</code>, <code>issues/problems.ts:93</code>, <code>256</code></td></tr>
+        <tr><td>Fila e atraso da leitura</td><td>Uma chamada ao script por vez; um pedido durante a leitura agenda no máximo uma leitura depois; passada 30 s, marca <code>isStale</code> e mantém o último resultado; se o <code>cwd</code> mudou durante a leitura, descarta o resultado.</td><td><code>state.ts:72-90</code>, <code>manual.ts:13</code></td></tr>
+        <tr><td>Estados do manual</td><td><code>none</code> (código 2) diz que não há manual e oferece <code>criar</code>; <code>no-python</code> pede Python 3.9+; <code>failed</code> mostra a primeira linha do erro; <code>ok</code> desenha o painel.</td><td><code>manual.ts:73-84</code>, <code>manual-view.ts:138-149</code></td></tr>
+        <tr><td>Ordem e limite de críticos</td><td>Mostra até 5 críticos distintos e <code>+N</code> quando há mais; o restante continua nos módulos e nas Issues.</td><td><code>manual-view.ts:15</code>, <code>93-96</code></td></tr>
+        <tr><td>Módulo desatualizado</td><td><code>pendente</code> mostra <code>ainda não analisado</code>; <code>alteracoes === null</code> mostra <code>? alterados</code>; zero mostra <code>em dia</code>; com alterações e <code>desatualizado</code> mostra <code>N alterados · DESATUALIZADO</code>.</td><td><code>manual-view.ts:21-28</code></td></tr>
+        <tr><td>Detalhe do cursor</td><td>No painel, até 10 linhas com truncamento e aviso <code>… +N (no Workbench, tudo)</code>; no Workbench, o detalhe inteiro na coluna da direita.</td><td><code>manual-view.ts:16</code>, <code>62-66</code>, <code>152-156</code></td></tr>
+        <tr><td>Pedidos ao agente</td><td>Texto exato <code>use a skill ec-studio-manual-tecnico: &lt;modo&gt;</code>, inserido no prompt sem enviar; modos <code>atualizar NN</code>, <code>atualizar alterados</code>, <code>novo-modulo NOME</code>, <code>benchmark NOME</code> ou <code>criar</code>.</td><td><code>manual.ts:88</code>, <code>158-167</code>, <code>state.ts:121-145</code>, <code>agent.ts:95-101</code></td></tr>
+        <tr><td>Custo estimado</td><td>15 min e 250 mil tokens por módulo; o rótulo de <code>u</code> e <code>n</code> mostra o custo, e o de <code>c</code> mostra que cada módulo criado custa o mesmo.</td><td><code>manual.ts:16-17</code>, <code>90-97</code>, <code>state.ts:183-186</code></td></tr>
+        <tr><td>Campo de texto</td><td>Uma linha; Enter confirma; vazio (após <code>cleanField</code>) fecha sem alterar o prompt; texto fica em uma linha, sem <code>/</code> inicial e com até 80 caracteres.</td><td><code>manual.ts:100-101</code>, <code>state.ts:124-129</code></td></tr>
+        <tr><td>Benchmark</td><td>Nome precisa ser simples e existir em <code>openspec/changes/</code> ou em <code>openspec/changes/archive/AAAA-MM-DD-&lt;nome&gt;</code>, nas raízes do git e do manual; senão o campo reabre com <code>change não encontrada</code>.</td><td><code>manual.ts:103-117</code>, <code>state.ts:130-147</code></td></tr>
+        <tr><td>Índice com dois toques</td><td>Dois toques em até 5 s chamam <code>manual.py indice</code> com prazo de 120 s e depois relê o manual; o rótulo diz <code>i de novo regenera o índice</code>.</td><td><code>state.ts:98-105</code>, <code>189-190</code>, <code>manual-view.ts:134</code></td></tr>
+        <tr><td>Abertura segura de página</td><td>Só abre <code>.html</code> de nome simples, cujo <code>realpath</code> fique dentro do <code>manual_tecnico/</code> real; traversal e link simbólico para fora são recusados com <code>arquivo inválido no manifesto</code>.</td><td><code>manual.ts:103-105</code>, <code>185-194</code>, <code>state.ts:107-114</code></td></tr>
+        <tr><td>Somente leitura</td><td>A aba só executa <code>manual.py</code> e <code>xdg-open</code>; a leitura não altera arquivos. A única escrita é o <code>indice</code> sob pedido explícito de dois toques.</td><td><code>state.ts:1-2</code>, <code>86</code>, <code>100</code>, <code>113</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="exemplos">5. Exemplos práticos</h2>
+
+    <h3>5.1 Abrir a aba e ver o Resumo</h3>
+    <p>A pessoa entra no painel com o atalho do plugin, tecla <code>5</code> (Projeto) e vê o Resumo. Exemplo de conteúdo plausível para um repositório Node na branch <code>main</code>:</p>
+<pre><code>◆ ec-studio v2.0.0
+~/projetos/ec-studio
+🔗 eusener/ec-studio
+
+Git
+main ↑1 local
+● 1 staged
+● 2 novos
+a53c6a0 docs: arquiva a change security-alerts-tab 2h
+e797f31 feat: sub-aba Segurança na aba Git 5h
+
+Linguagens
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ TypeScript 82%
+● TypeScript 82%
+● Python 12%
+● Markdown 6%
+
+Stack
+Vite · npm · Docker · just</code></pre>
+    <p>No Workbench (tecla <code>.</code>), identidade e Git ficam à esquerda e Linguagens e Stack à direita, conforme <code>view.ts:70-92</code>. Se o git não respondesse, a seção mostraria <code>o git status não respondeu</code> e as demais seções continuariam.</p>
+
+    <h3>5.2 Rodar <code>/ec-projeto</code> no chat</h3>
+<pre><code>/ec-projeto</code></pre>
+    <p>O comando do servidor coleta de novo e manda ao chat um texto como:</p>
+<pre><code>ec-studio v2.0.0 — /home/dev/projetos/ec-studio
+git: main (↑1 ↓0) · 1 staged · 0 modificados · 2 novos
+remoto: eusener/ec-studio
+último commit: a53c6a0 docs: arquiva a change security-alerts-tab (2h)
+linguagens: TypeScript 82%, Python 12%, Markdown 6%
+stack: Vite · npm · Docker · just</code></pre>
+    <p>Numa pasta inexistente ou sem nenhum dado, o texto é exatamente <code>Não consegui ler o projeto.</code> (<code>collect.ts:280-286</code>). Com o painel recolhido, rodar o comando de paleta <code>ec-studio.project</code> também envia o resumo sem reabrir o painel.</p>
+
+    <h3>5.3 Acompanhar o Manual pela sub-aba</h3>
+    <p>Na aba Projeto, <code>]</code> abre a sub-aba Manual. Com o manual do projeto carregado, o painel mostra algo como:</p>
+<pre><code>Manual Técnico
+~/projetos/acme/manual_tecnico
+1 crítico · 2 alta · 1 média · 0 baixa
+
+Críticos
+● Estorno pode ser pedido duas vezes 05
+
+Módulos 4
+01 Núcleo                    em dia
+05 Pagamentos                4 alterados · DESATUALIZADO
+06 Jobs                      ainda não analisado
+
+Sem módulo (3)
+app/Services/ · 2 arquivos
+src/ · 1 arquivo
+
+Benchmarks
+2026-12-02 Exportação em lote
+
+Validação · 0 erros · 1 aviso
+! campo desconhecido em dados/config.json
+
+atualizar 1 módulo (~15 min, ~250 mil tokens)  novo módulo (~15 min, ~250 mil tokens)  benchmark  índice  abrir o índice</code></pre>
+    <p>Com o cursor no módulo <code>05</code>, o detalhe lista <code>Alta: Falta teste · src/pay.ts:42</code>, os avisos e os 4 arquivos alterados desde a análise; no Workbench o detalhe passa a ocupar a coluna da direita sem o limite de 10 linhas (<code>manual-view.ts:62-66</code>).</p>
+
+    <h3>5.4 Pedir atualização, módulo novo e benchmark</h3>
+    <p>Com o cursor fora de um módulo e dois módulos desatualizados, o rodapé mostra <code>u atualizar 2 módulos (~30 min, ~500 mil tokens)</code>. Ao teclar <code>u</code>, o prompt recebe, sem envio:</p>
+<pre><code>use a skill ec-studio-manual-tecnico: atualizar alterados</code></pre>
+    <p>Com o cursor no módulo <code>03</code>, o mesmo <code>u</code> gera <code>use a skill ec-studio-manual-tecnico: atualizar 03</code>. Teclar <code>n</code>, digitar <code>Notificações</code> e Enter gera <code>use a skill ec-studio-manual-tecnico: novo-modulo Notificações</code>. Se o campo ficar vazio, o campo fecha e o prompt não muda.</p>
+    <p><code>b</code> pede o nome de uma change. Digitar <code>nao-existe</code> mantém o campo aberto com <code>change não encontrada</code> e não toca no prompt; digitar <code>antiga</code>, quando existe <code>openspec/changes/archive/2026-12-01-antiga/</code>, gera <code>use a skill ec-studio-manual-tecnico: benchmark antiga</code>. Nomes com barra ou começando por <code>.</code> ou <code>-</code>, como <code>../../etc</code>, são recusados pelo mesmo teste de nome simples (<code>manual.ts:104</code>, <code>108-116</code>).</p>
+    <p>Sem manual na pasta, a sub-aba diz <code>Este projeto não tem Manual Técnico</code> e a tecla <code>c</code> põe no prompt <code>use a skill ec-studio-manual-tecnico: criar</code>, explicando que cada módulo criado custa <code>(~15 min, ~250 mil tokens)</code>.</p>
+
+    <h3>5.5 Regenerar o índice e abrir uma página</h3>
+    <p>Na sub-aba Manual, teclar <code>i</code> uma vez mostra <code>i de novo regenera o índice</code>; teclar <code>j</code> no meio desarma; teclar <code>i</code> de novo em até 5 s roda:</p>
+<pre><code>python3 &lt;plugin&gt;/skills/ec-studio-manual-tecnico/scripts/manual.py indice --raiz /home/dev/projetos/acme</code></pre>
+    <p>Em caso de sucesso, o aviso é <code>índice regenerado</code> e a leitura é refeita para mostrar a validação nova. Falhando, o aviso traz a primeira linha do erro, por exemplo <code>índice: config.json inválido: linha 2</code>.</p>
+    <p>Com o cursor no módulo <code>03</code>, <code>o</code> abre <code>/home/dev/projetos/acme/manual_tecnico/modulos/03-git.html</code>; num benchmark, abre <code>docs/&lt;arquivo&gt;</code>; fora de item, abre o <code>index.html</code>. Se o manifesto apontar <code>../../etc/passwd</code> ou um link simbólico apontando para fora do manual, o painel avisa <code>arquivo inválido no manifesto</code> e não executa o navegador.</p>
+
+    <h3>5.6 Chamada direta ao script (somente leitura)</h3>
+    <p>Para conferir o que o painel recebe, sem alterar nada:</p>
+<pre><code>python3 skills/ec-studio-manual-tecnico/scripts/manual.py painel --json --raiz "$PWD"</code></pre>
+    <p>O painel usa exatamente esse comando com o caminho absoluto do script e o JSON traz <code>raiz</code>, <code>modulos</code>, <code>criticos</code>, <code>contagem</code>, <code>cobertura</code>, <code>benchmarks</code> e <code>validacao</code> (<code>skills/ec-studio-manual-tecnico/scripts/manual.py:927-1017</code>). Sem <code>manual_tecnico/</code>, o script sai com código 2, que o painel traduz para o estado <code>none</code>.</p>
+
+    <h2 id="decisoes">6. Por que está implementado assim</h2>
+    <div class="callout why">
+      <strong>Porte fiel do ec-studio do Claude Code para o formato do OpenCode</strong>
+      O formato de <code>manual_tecnico/</code>, os modos da skill e o JSON de <code>painel</code> foram mantidos iguais aos da referência para que um manual criado num agente abra e atualize no outro. O desenho registra isso como decisão D1/D4 (script copiado com origem fixada, marca de issue compatível) e os testes comparam a saída com a do script da referência (<code>openspec/changes/archive/2026-12-21-tech-manual-tab/design.md</code>, <code>tests/manual-real.test.tsx</code>). O trade-off é carregar uma cópia de ~1159 linhas de Python dentro do plugin e depender de <code>python3</code> no PATH.
+    </div>
+    <div class="callout why">
+      <strong>A geração do manual fica com o agente; o painel só lê e pede</strong>
+      Escrever análise de código com subagentes custa cerca de 15 minutos e 250 mil tokens por módulo. Por isso o painel nunca roda a skill: ele põe o pedido no prompt sem enviar, com o custo no rótulo, e só regenera o índice mecanicamente depois de dois toques. O trade-off é que a pessoa precisa apertar Enter no prompt e o painel não mostra progresso da geração; em troca, nenhuma atualização caríssima acontece por engano (<code>state.ts:116-147</code>, <code>agent.ts:95-101</code>).
+    </div>
+    <div class="callout why">
+      <strong>Uma chamada JSON só ao script, com cache e <code>isStale</code></strong>
+      Em vez de chamar <code>status</code>, <code>cobertura</code>, <code>validar</code> e ler arquivos em várias idas ao disco, o painel pede <code>painel --json</code> uma vez, com prazo de 30 s. O resultado fica em memória até o <code>r</code>, o fim de turno ou o <code>i</code>; se a nova leitura estourar o prazo, o último resultado continua na tela com um aviso em vez de sumir. O trade-off é que a tela pode ficar defasada entre eventos até alguém teclar <code>r</code> (<code>state.ts:57-97</code>, <code>manual.ts:12-14</code>).
+    </div>
+    <div class="callout why">
+      <strong>Fila explícita e descarte por diretório</strong>
+      Duas leituras simultâneas do <code>manual.py</code> ou vários <code>git</code> concorrentes gastariam CPU e poderiam chegar fora de ordem. <code>oneAtATime</code> para o Resumo e <code>queue</code> mais <code>waiting</code> para o Manual garantem uma execução por vez e no máximo uma próxima leitura; comparar o <code>cwd</code> antes e depois do <code>await</code> evita mostrar o projeto errado quando a sessão muda de pasta durante a coleta. O preço é complexidade de estado e a possibilidade de uma leitura antiga ser descartada em silêncio (<code>state.ts:41-90</code>, <code>core.ts:39-56</code>).
+    </div>
+    <div class="callout why">
+      <strong>Containment de página por <code>realpath</code> e nome simples</strong>
+      O manifesto <code>modulos.json</code> é dado lido do repositório e poderia apontar <code>../../etc/passwd</code> ou um link simbólico. A combinação de nome simples (<code>.html</code>, sem barra, sem prefixo <code>-</code>/<code>.</code>) com a comparação do caminho real contra o caminho real de <code>manual_tecnico/</code> bloqueia traversal e symlink, cobrindo também benchmarks e mensagens de validação. O trade-off é recusar nomes de página com subpasta ou acentos fora do padrão ASCII (<code>manual.ts:103-105</code>, <code>185-194</code>).
+    </div>
+    <div class="callout why">
+      <strong>Coleta via <code>System</code> injetável e comandos git explícitos</strong>
+      O módulo não importa <code>node:child_process</code>; tudo passa por <code>System</code> (<code>host.ts</code>), o que permite aos testes usarem um host de memória e relógio manual, além de deixar o servidor e o TUI compartilharem o mesmo código. Em vez de reutilizar o estado do <code>git/parts.ts</code>, o Resumo usa <code>--porcelain=v2 --branch</code> e um parser compacto próprio, alinhado à spec de que a aba Projeto é a única dona desse resumo (decisão D9 do design). O trade-off é duplicar alguns comandos git e parsers já existentes na aba Git (<code>collect.ts:194-277</code>, <code>src/git/commands.ts</code>).
+    </div>
+    <div class="callout why">
+      <strong>Estimativas fixas e nomes validados</strong>
+      Os custos são constantes (<code>MODULE_MINUTES=15</code>, <code>MODULE_KTOKENS=250</code>) para dar ordem de grandeza sem chamar modelo algum. O nome do benchmark é validado contra o OpenSpec antes de virar prompt, para não pedir à skill algo que vai falhar; o nome do módulo novo aceita texto livre (até 80 caracteres) porque é o usuário que escreve e o pedido não é enviado automaticamente (<code>manual.ts:16-19</code>, <code>90-117</code>).
+    </div>
+
+    <h2 id="analise">7. Análise crítica</h2>
+
+    <h3>Pontos fortes</h3>
+    <ul class="ok-list">
+      <li><strong>Leitura segura e isolada do manual:</strong> um único <code>painel --json</code> com prazo, fila, cache e <code>isStale</code> evitam travar o painel; falhas viram primeira linha de erro e o Resumo não é afetado (<code>state.ts:72-105</code>, <code>manual.ts:71-84</code>, <code>manual-view.ts:138-149</code>).</li>
+      <li><strong>Contenção de caminho bem feita e testada:</strong> <code>isPage</code> + <code>realpath</code> derivam o caminho do manual e recusam traversal e symlink para fora, com teste explícito (<code>manual.ts:185-194</code>, <code>tests/manual-real.test.tsx:63-80</code>).</li>
+      <li><strong>Ações caras protegidas:</strong> pedidos ao agente vão ao prompt sem envio, com custo estimado; o índice exige dois toques e o campo de benchmark valida a change (<code>state.ts:116-147</code>, <code>189</code>, <code>manual.ts:103-117</code>).</li>
+      <li><strong>Coalescência de leituras:</strong> <code>oneAtATime</code> no Resumo e <code>queue</code> + <code>waiting</code> no Manual impedem concorrência, e a checagem de <code>cwd</code> descarta resultados de outra pasta (<code>state.ts:41-55</code>, <code>72-90</code>, <code>core.ts:39-56</code>).</li>
+      <li><strong>Testabilidade e degradação graciosa:</strong> a injeção de <code>System</code> e o host de memória cobrem estados sem manual, sem Python, script falhando e leitura lenta; comandos git isolados não derrubam a seção inteira (<code>tests/scenarios/manual-tab.test.ts</code>, <code>tests/scenarios/project-summary.test.tsx</code>).</li>
+    </ul>
+
+    <h3>Pontos fracos, riscos e débitos</h3>
+    <ul class="bad-list">
+      <li><strong>Caminhos com acento ou caracteres especiais são descartados das linguagens (confirmado):</strong> o <code>git ls-files --format=...</code> sem <code>-z</code> e sem <code>core.quotePath=false</code> imprime caminhos não ASCII entre aspas e com escapes (por exemplo <code>"a\303\247\303\243o.ts"</code>). <code>languages</code> pega a extensão depois do último ponto literal, obtendo <code>ts"</code>, que não existe no mapa <code>LANGS</code>; o arquivo sai da contagem e as porcentagens ficam distorcidas (<code>src/project/collect.ts:235</code>, <code>82-99</code>). Verifiquei o comportamento do git com um repositório temporário; o teste atual só usa nomes ASCII (<code>tests/scenarios/project-summary.test.tsx:79-99</code>).</li>
+      <li><strong>Polling contínuo e caro fora da aba:</strong> <code>studio.ts:337-340</code> chama <code>project.tick()</code> a cada 6 s, e <code>state.ts:162</code> dispara <code>collect</code> a cada 20 s sem verificar se o painel está aberto, se a aba Projeto está à mostra ou se o documento mudou. Cada coleta executa <code>git status</code>, <code>git log</code>, <code>git stash list</code> e <code>git ls-files</code> (varredura de todos os arquivos rastreados) mais a leitura de manifests (<code>src/project/collect.ts:229-236</code>, <code>114-191</code>). Em monorepos, isso gera custo de CPU/IO mesmo com a aba oculta por horas; a spec pede atualização a cada 20 s, então mudar exige revisar o contrato.</li>
+      <li><strong>Possível divergência de diretório no <code>/ec-projeto</code> (inferência):</strong> o comando do servidor usa <code>ctx.location?.directory ?? process.cwd()</code> (<code>src/index.ts:17</code>), que é a localização de contexto do plugin, enquanto o painel resolve o diretório da sessão ativa pela rota (<code>src/host-opencode.ts:64-82</code>). Se o mesmo servidor atende sessões em pastas diferentes, o resumo no chat pode ser de outro projeto; o teste atual passa apenas a pasta do contexto e não cobre essa diferença (<code>tests/scenarios/project-summary.test.tsx:24-40</code>). A API disponível em <code>Context</code> no OpenCode 2.5.1 não expõe a localização da sessão no comando (só <code>sessionID</code>), então não confirmei em execução real.</li>
+      <li><strong>Contagem de críticos mistura critérios:</strong> o cabeçalho mostra <code>criticos.length</code> (críticos distintos, agrupados por texto normalizado pelo <code>manual.py</code>) para Crítica, mas usa <code>contagem.Alta/Média/Baixa</code> (ocorrências por módulo) para as demais urgências (<code>src/project/manual-view.ts:86-87</code>, <code>skills/ec-studio-manual-tecnico/scripts/manual.py:1012</code>). Quando o mesmo crítico aparece em dois módulos, <code>contagem.Crítica</code> é 2 e <code>criticos.length</code> é 1 (teste em <code>skills/ec-studio-manual-tecnico/tests/test_manual.py:227-237</code>): o painel dirá “1 crítico · 0 alta...” enquanto há dois problemas críticos nos módulos, e o teste de integração com o manual real só passa porque o manual de referência não tem crítico repetido.</li>
+      <li><strong>Falha do <code>xdg-open</code> silenciosa:</strong> <code>openPage</code> chama <code>void host.openUrl(path)</code> e o host executa <code>xdg-open</code> sem conferir o resultado (<code>src/project/state.ts:112-113</code>, <code>src/host-opencode.ts:110</code>). Sem <code>xdg-open</code> instalado, sem <code>DISPLAY</code> ou com <code>xdg-open</code> retornando erro, a tecla <code>o</code> não dá retorno nenhum ao usuário; a spec promete abrir o navegador.</li>
+      <li><strong><code>shortRemote</code> confunde remoto local com slug de forge:</strong> a expressão regular aceita qualquer último segmento <code>x/y</code> depois de uma barra. Um remoto local como <code>/home/eusener/repo.git</code> ou <code>../outro/repo</code> vira <code>eusener/repo</code> ou <code>outro/repo</code>, parecendo um repositório de forge (<code>src/project/collect.ts:76-80</code>). O teste cobre apenas <code>git@github.com:eusener/ec-studio.git</code> (<code>tests/ec-studio.test.ts:259</code>).</li>
+      <li><strong><code>readOf</code> valida só <code>modulos</code>:</strong> se o JSON tiver <code>modulos</code> array mas faltar ou vier malformado em <code>validacao</code>, <code>cobertura</code>, <code>criticos</code> ou <code>contagem</code>, <code>readOf</code> aceita como <code>ok</code> e o erro estoura no desenho (<code>messagesOf</code> acessa <code>data.validacao.erros.map</code>), caindo no genérico <code>esta aba falhou ao desenhar</code> do <code>studio.ts</code> em vez do estado <code>failed</code> com o diagnóstico (<code>src/project/manual.ts:76-84</code>, <code>129-132</code>, <code>src/project/manual-view.ts:76-78</code>). Como o script é empacotado junto, isso só aparece em regressão de contrato ou saída truncada, mas a defesa é barata.</li>
+      <li><strong><code>pagePath</code> tem condição morta e mensagem enganosa:</strong> <code>real === undefined</code> nunca é verdadeiro (o <code>catch</code> devolve <code>''</code>), e quando a própria raiz <code>manual_tecnico/</code> não existe o erro devolvido ainda é <code>&lt;nome&gt; não existe</code>, atribuindo ao arquivo o que é ausência da raiz (<code>src/project/manual.ts:190-191</code>).</li>
+      <li><strong>Lacunas de teste em casos de borda:</strong> os cenários cobrem bem os fluxos principais, mas não exercitam nomes de arquivo não ASCII no <code>languages</code>, crítico repetido no cabeçalho, <code>/ec-projeto</code> com sessão noutra pasta, falha do <code>xdg-open</code> nem JSON com forma parcial (<code>tests/scenarios/project-summary.test.tsx:79-99</code>, <code>tests/scenarios/manual-tab.test.ts</code>).</li>
+    </ul>
+
+    <h3>Cobertura de testes observada</h3>
+    <p>Os testes do módulo são comportamentais e dirigidos pelo teclado sobre um host falso: <code>tests/scenarios/project-summary.test.tsx</code> cobre Resumo com git real, fora de repositório, pastas ignoradas, stack, concorrência de leituras, troca de diretório, falha/lentidão por comando, <code>/ec-projeto</code> e o lugar único do git; <code>tests/scenarios/manual-tab.test.ts</code> cobre sub-abas, módulos, críticos, detalhe, validação, leitura lenta, fila, estados sem manual/sem Python/erro, pedidos, campos, índice e abertura segura; <code>tests/manual-real.test.tsx</code> roda o plugin com o <code>manual.py</code> real e compara a saída com o script da referência quando disponível. Não há teste unitário direto para a maioria das funções puras de <code>manual.ts</code> (só <code>cleanField</code> e <code>costOf</code> aparecem no cenário) nem para <code>age</code>, <code>shortRemote</code> e <code>languages</code> além do exemplo básico em <code>tests/ec-studio.test.ts:254-283</code>.</p>
+
+    <h2 id="resumo">8. Resumo e urgências</h2>
+    <h3>Acertos</h3>
+    <ul class="ok-list">
+      <li>Leitura do manual em uma chamada JSON com prazo, fila, cache por sessão e <code>isStale</code> preservando o último resultado.</li>
+      <li>Caminhos de abertura confinados ao <code>manual_tecnico/</code> por nome simples e <code>realpath</code>, bloqueando traversal e link simbólico para fora (com teste).</li>
+      <li>Pedidos ao agente colocados no prompt sem envio, com custo estimado por módulo e validação da change do benchmark.</li>
+      <li>Coalescência e serialização de leituras com descarte quando o diretório da sessão muda durante a coleta.</li>
+      <li>Degradação graciosa sem git, sem <code>python3</code>, com script falhando ou lento, sem derrubar o painel nem a sub-aba Resumo.</li>
+    </ul>
+    <h3>Erros / fragilidades</h3>
+    <ul class="bad-list">
+      <li><code>git ls-files</code> sem <code>-z</code>/<code>core.quotePath=false</code> descarta da barra de linguagens os arquivos com caminho não ASCII.</li>
+      <li>O cabeçalho da sub-aba Manual usa contagem distinta de críticos contra contagem por ocorrência nas demais urgências.</li>
+      <li>Polling de 20 s executa comandos git e <code>git ls-files</code> mesmo com o painel recolhido ou noutra aba.</li>
+      <li><code>/ec-projeto</code> possivelmente lê o diretório do contexto do plugin em vez da sessão ativa (inferência a confirmar em execução).</li>
+      <li>Falha do <code>xdg-open</code> é silenciosa e <code>readOf</code> não valida a forma completa do JSON do script.</li>
+    </ul>
+    <h3>Problemas a corrigir</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Problema</th><th>Evidência</th><th>Impacto</th><th>Correção sugerida</th><th>Urgência</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>languages</code> ignora arquivos rastreados cujo caminho o git imprime entre aspas e com escapes (nomes não ASCII ou especiais), porque <code>git ls-files --format</code> usa <code>core.quotePath</code> por padrão e a extensão termina com aspas.</td><td><code>src/project/collect.ts:235</code> (e <code>:86-99</code>)</td><td>Barra e porcentagens de linguagens erradas, podendo ficar vazias em projetos com muitos nomes acentuados; quebra requisito de proporção por bytes rastreados.</td><td>Usar <code>git ls-files -z --format=%(objectsize)%x00%(path)</code> e separar por NUL (ou <code>-c core.quotePath=false</code> com <code>-z</code>); adicionar teste com nome acentuado e com aspas no caminho.</td><td><span class="sev sev-alta">Alta</span></td></tr>
+        <tr><td>2</td><td>Polling do Resumo a cada 20 s não verifica visibilidade nem mudança de arquivos; executa <code>git status</code>, <code>log</code>, <code>stash list</code> e <code>ls-files</code> completos com o painel recolhido ou noutra aba.</td><td><code>src/project/state.ts:162</code> (e <code>src/studio.ts:337-340</code>, <code>src/project/collect.ts:229-236</code>)</td><td>Gasto contínuo de CPU e I/O em repositórios grandes, mesmo quando ninguém está olhando a aba Projeto.</td><td>Condicionar o <code>tick</code> à visibilidade da aba (ou ao painel aberto) e/ou pular <code>ls-files</code> quando o índice do git não mudou; revisar a spec caso o comportamento a cada 20 s seja intencional.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>3</td><td>Possível divergência de diretório no <code>/ec-projeto</code> (inferência): o comando usa <code>ctx.location.directory</code>, enquanto o painel usa a localização da sessão ativa; em sessões de pastas diferentes no mesmo servidor o resumo pode ser de outro projeto.</td><td><code>src/index.ts:17</code> (e <code>src/host-opencode.ts:64-82</code>)</td><td>Resumo errado no chat e confusão sobre branch/commits; não afeta o painel da aba Projeto.</td><td>Resolver a localização pelo <code>sessionID</code> da chamada (consulta ao cliente/armazenamento de sessões quando disponível) e incluir teste com contexto e sessão em pastas distintas.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>4</td><td>O cabeçalho da sub-aba Manual mostra <code>criticos.length</code> (distintos por texto normalizado) para Crítica e <code>contagem</code> (ocorrências por módulo) para Alta/Média/Baixa; com o mesmo crítico em dois módulos os números discordam.</td><td><code>src/project/manual-view.ts:86-87</code> (e <code>skills/ec-studio-manual-tecnico/scripts/manual.py:1012</code>)</td><td>Contagem enganosa para o usuário e divergência entre o cabeçalho e os módulos/Issues.</td><td>Escolher um critério só: usar <code>contagem.Crítica</code> no cabeçalho e deixar <code>criticos</code> só para a lista de distintos, ou contar todos os problemas por urgência também nas demais.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>5</td><td>A abertura no navegador não confere o resultado do <code>xdg-open</code>; sem <code>xdg-open</code> ou sem ambiente gráfico, a tecla <code>o</code> não mostra erro.</td><td><code>src/project/state.ts:112-113</code> (e <code>src/host-opencode.ts:110</code>)</td><td>Falha funcional silenciosa; o usuário não sabe por que a página não abriu.</td><td>Fazer <code>host.openUrl</code> devolver o resultado (ou usar <code>process.spawn</code> e capturar o erro imediato) e mostrar um aviso com a primeira linha do erro quando falhar.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>6</td><td><code>shortRemote</code> transforma remoto de caminho local em aparente slug <code>dono/repo</code>.</td><td><code>src/project/collect.ts:76-80</code></td><td>Remoto exibido errado no Resumo e no resumo do chat para repositórios com remoto local.</td><td>Restringir o casamento a prefixos <code>://</code> ou <code>user@host:</code> e devolver o caminho original para remotos locais; cobrir com teste.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>7</td><td><code>readOf</code> valida apenas <code>modulos</code> como array; JSON com forma parcial é aceito como <code>ok</code> e o erro estoura no desenho, virando falha genérica da aba.</td><td><code>src/project/manual.ts:76-84</code> (e <code>manual-view.ts:76-78</code>)</td><td>Diagnóstico ruim numa regressão de formato ou saída parcial; a sub-aba deixa de mostrar o erro real do script.</td><td>Validar a forma mínima de <code>validacao</code>, <code>cobertura</code>, <code>contagem</code>, <code>criticos</code> e <code>benchmarks</code> em <code>readOf</code> e devolver <code>{kind: 'failed', error: 'manual.py: resposta inesperada'}</code> quando faltar.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>8</td><td>Em <code>pagePath</code>, a condição <code>real === undefined</code> é morta (o <code>catch</code> devolve string vazia) e a ausência da raiz <code>manual_tecnico/</code> é reportada como <code>&lt;nome&gt; não existe</code>.</td><td><code>src/project/manual.ts:190-191</code></td><td>Mensagem de erro confunde arquivo ausente com manual ausente; código com ramo impossível.</td><td>Separar as checagens de <code>inside</code> (raiz inexistente) e <code>real</code> (página inexistente), removendo <code>real === undefined</code>.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>9</td><td>Lacunas de teste: não há casos para nomes não ASCII em <code>languages</code>, crítico repetido no cabeçalho, <code>/ec-projeto</code> com sessão noutra pasta, falha do <code>xdg-open</code> e JSON parcial.</td><td><code>tests/scenarios/project-summary.test.tsx:79-99</code> (e <code>tests/scenarios/manual-tab.test.ts</code>)</td><td>Regressões nesses pontos passam despercebidas; a spec tem cenários sem cobertura correspondente.</td><td>Adicionar um caso por item nos cenários existentes, com host falso para o <code>xdg-open</code> e JSON de forma parcial.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · gerado em 21/12/2026 por análise estática do código</div>
+</body>
+</html>

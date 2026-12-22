@@ -39,6 +39,8 @@ export type IssueOps = {
   labelled: (label: string) => Promise<{ issues: LabelledIssue[]; hasMore: boolean } | Failed>
   view: (number: number) => Promise<LinkedIssue>
   body: (number: number) => Promise<{ text: string } | Failed>
+  /** O texto, os rótulos e os comentários, em Markdown para ler. */
+  read: (number: number) => Promise<{ text: string } | Failed>
   /** A página da issue, ou a das issues do repositório. */
   browse: (number?: number) => Promise<Ran>
   /** Vazio quando deu certo; senão, a primeira linha do erro. */

@@ -1,0 +1,29 @@
+MODULO: 06 · OpenSpec e Specs
+ARQUIVO: 06-openspec.html
+DESCRICAO: Acompanha e conduz as changes do OpenSpec do projeto pela aba Specs, com lista, detalhe, dependências, documentos de planejamento e ações que enviam as skills do fluxo ao agente.
+SUBMODULOS: Leitura e parsing, Estado e ações, Telas e Markdown, Documentos e edição, Dependências e atividade
+ACERTOS:
+- Separação limpa entre parsing puro, leitura de disco e CLI, estado reativo, tela e Markdown, com fixtures compartilhadas.
+- Proteção de escrita consistente com whitelist, recusa de symlinks, caminho real conferido, escrita atômica e detecção de conflito.
+- Atualização guiada por atividade por sessão e polling com oneAtATime, sem leituras concorrentes e só com a aba visível.
+- Ações do fluxo delegadas ao agente por skills, com dois toques para arquivar e para executar com dependência pendente.
+- Edição segura com limite de 90 000 caracteres, fallback para Helix, bloqueio de navegação, preservação de CRLF e reconciliação explícita.
+ERROS:
+- Falha do openspec status --all --json é silenciosa e esvazia artefatos, schema e capabilities sem aviso.
+- Comentários YAML no frontmatter fazem issues, alerts e depends_on serem lidos como lista vazia.
+- Pendências de reconciliação não são limpas na troca de projeto e podem aparecer numa change homônima.
+- Dois processos do CLI openspec a cada 8 s com a aba visível, e mais uma rodada por mudança de atividade.
+- O branch atual feat/<change> não aparece no Detalhe por condição que ignora repo.branch.
+PROBLEMAS:
+- Média | Falha do openspec status --all --json é engolida e deixa artefatos, schema, status e capabilities vazios sem aviso | src/spec/read.ts:151
+- Média | O parser de frontmatter não aceita comentário YAML em linha e issues, alerts e depends_on viram lista vazia em silêncio | src/spec/parse.ts:36
+- Média | Pendências de reconciliação são indexadas só pelo nome da change e não são limpas em restart | src/spec/state.ts:141
+- Média | Polling abre openspec list e openspec status a cada 8 s com a aba visível e a cada mudança de atividade | src/spec/state.ts:160
+- Baixa | O branch atual feat/<change> desaparece do Detalhe porque repo.branches exclui o branch atual | src/spec/view.ts:188
+- Baixa | readGoal lê INTENT.md e proposal.md direto do disco, sem planningPath, seguindo links simbólicos | src/spec/read.ts:24
+- Baixa | Cache global archivedLinks cresce sem limite e nunca é invalidado | src/spec/read.ts:88
+- Baixa | parseReview só reconhece caixas de revisão na coluna zero e ignora caixas indentadas | src/spec/parse.ts:133
+- Baixa | toSave normaliza arquivos com quebras de linha mistas para LF quando o texto muda | src/spec/parse.ts:245
+- Baixa | changeOfCall registra só o primeiro arquivo de um apply_patch que toca várias changes | src/spec/parse.ts:336
+- Baixa | reconcileEdits apaga as pendências antes de agent.send e uma falha de envio perde a lista de arquivos | src/spec/state.ts:234
+- Baixa | Regra de capability e de tarefa concluída duplicadas em locais diferentes | src/spec/parse.ts:216

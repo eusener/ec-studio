@@ -1,0 +1,25 @@
+MODULO: 05 · Alertas de segurança
+ARQUIVO: 05-seguranca.html
+DESCRICAO: Sub-aba Segurança da aba Git que lê os alertas abertos do GitHub (Dependabot, code scanning e secret scanning), agrupa, mostra detalhe, abre no navegador e monta no prompt o pedido de correção via agente ec-studio-security e skill openspec-propose.
+SUBMODULOS: Leitura dos alertas (gh api), Agrupamento e resumo, Detalhe e locais de segredo, Pedido de change, Agente ec-studio-security
+ACERTOS:
+- Valor de segredo bloqueado por construção com jq fechado e parsing por campos conhecidos, coberto por teste de vazamento.
+- Texto de terceiros limpo e bloco alert-data neutralizado, com agente subagent só leitura negando o resto por padrão.
+- Falha isolada por tipo, com alertas anteriores preservados como desatualizados e causas acionáveis.
+- Domínio puro em group.ts e ask.ts, separado do estado Solid e da view, com testes de cenário e de tela.
+- Vínculo com o OpenSpec pelo campo alerts do INTENT.md, mostrando change ativa ou arquivada e cobertura do grupo.
+ERROS:
+- gh api --paginate baixa todas as páginas antes de cortar em 1000 alertas, podendo estourar o limite de saída de 16 MB.
+- faultOf pode classificar falha pelo message de um alerta de code scanning que ficou no stdout.
+- Token inválido (HTTP 401) não é tratado como falta de login e readLocations não classifica bloqueio.
+- CVSS 0.0 é descartado, created_at é pedido e ignorado e a releitura r durante o n não invalida o pedido.
+- Definição do agente duplicada em TypeScript e Markdown e locais cortados em 20 sem aviso de que pode haver mais.
+PROBLEMAS:
+- Média | gh api --paginate baixa todas as páginas de alertas antes de cortar em 1000 | src/forge/github-security.ts:26
+- Média | faultOf usa o message do último objeto do stdout, que pode ser um alerta de code scanning, para classificar a falha | src/forge/github-security.ts:34-35
+- Média | Token inválido ou expirado (HTTP 401) não é reconhecido como falta de login | src/forge/github-security.ts:51
+- Baixa | CVSS 0.0 é descartado porque numberOf só aceita valores maiores que zero | src/security/group.ts:54
+- Baixa | readLocations não classifica no-cli e no-login como readAlerts faz | src/forge/github-security.ts:66-70
+- Baixa | O campo created_at é pedido no --jq de secret scanning e nunca lido | src/forge/github-security.ts:15
+- Baixa | Releitura r durante a leitura de locais do n não invalida o pedido em andamento | src/security/state.ts:64
+- Baixa | A definição do agente ec-studio-security está duplicada em TypeScript e Markdown | src/security/agent.ts:1-51

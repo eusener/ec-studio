@@ -1,0 +1,26 @@
+MODULO: 08 · Projeto e Manual Técnico
+ARQUIVO: 08-projeto-manual.html
+DESCRICAO: Resume o projeto da sessão na aba Projeto e lê, lista e opera o Manual Técnico pelo manual.py, com ações que colocam pedidos no prompt do agente e abertura segura das páginas.
+SUBMODULOS: Resumo do projeto, Leitura e regras do manual, Estado e ações da aba, Telas do painel, Integração com /ec-projeto e Issues
+ACERTOS:
+- Leitura do manual em uma chamada JSON com prazo, fila, cache por sessão e isStale preservando o último resultado.
+- Abertura de páginas confinada ao manual_tecnico por nome simples e realpath, bloqueando traversal e link simbólico para fora.
+- Pedidos ao agente vão ao prompt sem envio, com custo estimado por módulo e validação da change do benchmark.
+- Serialização das leituras com descarte quando o diretório da sessão muda durante a coleta.
+- Degradação graciosa sem git, sem python3, com script falhando ou lento, sem derrubar o Resumo.
+ERROS:
+- git ls-files sem -z ou core.quotePath=false descarta das linguagens os arquivos com caminho não ASCII.
+- Cabeçalho da sub-aba Manual mistura críticos distintos com contagem por ocorrência das demais urgências.
+- Polling de 20 s roda comandos git e ls-files mesmo com o painel recolhido ou noutra aba.
+- /ec-projeto possivelmente usa o diretório do contexto do plugin em vez do diretório da sessão ativa (inferência).
+- Falha do xdg-open é silenciosa e readOf não valida a forma completa do JSON do script.
+PROBLEMAS:
+- Alta | languages ignora arquivos rastreados com caminho não ASCII porque git ls-files os imprime entre aspas e escapes e a extensão termina com aspas | src/project/collect.ts:235
+- Média | Polling do Resumo a cada 20 s não verifica visibilidade e executa git status log stash e ls-files completos mesmo com o painel oculto | src/project/state.ts:162
+- Média | Possível divergência de diretório no /ec-projeto (inferência): usa ctx.location.directory em vez da localização da sessão ativa | src/index.ts:17
+- Baixa | Cabeçalho mostra criticos.length distintos para Crítica e contagem por ocorrência para Alta Média e Baixa | src/project/manual-view.ts:86
+- Baixa | Falha do xdg-open não é conferida nem avisada ao usuário na abertura de página | src/project/state.ts:112
+- Baixa | shortRemote transforma remoto de caminho local em aparente slug dono/repo | src/project/collect.ts:76
+- Baixa | readOf valida só modulos como array e JSON parcial estoura no desenho como falha genérica da aba | src/project/manual.ts:76
+- Baixa | pagePath tem condição morta real === undefined e confunde raiz manual_tecnico ausente com página ausente | src/project/manual.ts:190
+- Baixa | Testes não cobrem nomes não ASCII em languages crítico repetido no cabeçalho /ec-projeto noutra pasta falha do xdg-open e JSON parcial | tests/scenarios/project-summary.test.tsx:79

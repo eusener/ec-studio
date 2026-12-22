@@ -4,7 +4,7 @@
 import type { Ran } from '../exec.ts'
 import type { Host } from '../host.ts'
 import { parseJson } from '../spec/parse.ts'
-import { MAX_ISSUES, MAX_LABELLED, afterCreate, caller, cleanLine, errorOf, labelledOf, listedOf, repoFailure, sameLabel, statusOf } from './common.ts'
+import { MAX_ISSUES, MAX_LABELLED, afterCreate, caller, cleanLine, errorOf, labelledOf, listedOf, markdownOf, repoFailure, sameLabel, statusOf } from './common.ts'
 import type { Failed, Forge, IssueOps } from './types.ts'
 
 /** O máximo que uma página traz por padrão. */
@@ -99,6 +99,19 @@ export const giteaIssues = (host: Host, cwd: string, forge: Forge): IssueOps => 
       const told = await view(number)
 
       return 'error' in told ? { error: told.error } : { text: told.body ?? '' }
+    },
+    read: async number => {
+      type Said = { user?: { login?: string } | null; created_at?: string; body?: string }
+      const [told, comments] = await Promise.all([view(number) as Promise<(Got & Said) | { error: string; status: number }>, api(`${base}/issues/${number}/comments`)])
+      if ('error' in told) return { error: told.error }
+      const said = (one: Said) => ({ author: one.user?.login ?? '', createdAt: one.created_at ?? '', body: one.body ?? '' })
+
+      return {
+        text: markdownOf(number, {
+          ...said(told), title: told.title ?? '', url: told.html_url ?? '', labels: (told.labels ?? []).map(label => label.name ?? ''),
+          comments: 'error' in comments || !Array.isArray(comments.json) ? undefined : (comments.json as Said[]).map(said),
+        }),
+      }
     },
     browse: number => call('tea', 'open', ...at, number === undefined ? 'issues' : String(number)),
     comment: async (number, body) => done(await call('tea', 'comment', ...at, String(number), `--description=${body}`)),

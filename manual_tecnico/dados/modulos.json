@@ -1,0 +1,193 @@
+{
+  "versao": 1,
+  "descricao": "Manifesto do Manual Técnico. Cada módulo declara o escopo de código que cobre (globs fnmatch relativos à raiz de cada repositório) e o commit em que foi analisado pela última vez. Mantido pela skill do manual técnico do ec-studio.",
+  "repositorios": {
+    "app": "."
+  },
+  "modulos": [
+    {
+      "num": "01",
+      "arquivo": "01-nucleo-painel.html",
+      "titulo": "Núcleo do plugin, host e painel",
+      "escopo": {
+        "app": [
+          "index.ts",
+          "tui.tsx",
+          "src/activity.ts",
+          "src/agent.ts",
+          "src/core.ts",
+          "src/exec.ts",
+          "src/extensions.ts",
+          "src/helix.ts",
+          "src/host-opencode.ts",
+          "src/host.ts",
+          "src/icons.ts",
+          "src/index.ts",
+          "src/omarchy.ts",
+          "src/paths.ts",
+          "src/prefs.ts",
+          "src/repo.ts",
+          "src/studio.ts",
+          "src/tabs.ts",
+          "src/tui.tsx",
+          "src/types.ts",
+          "src/ui-kit.ts",
+          "src/pane/*"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "num": "02",
+      "arquivo": "02-arquivos-diffs.html",
+      "titulo": "Arquivos e Diffs",
+      "escopo": {
+        "app": [
+          "src/files/*",
+          "src/diff/*"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "num": "03",
+      "arquivo": "03-git-worktrees.html",
+      "titulo": "Git, branches e worktrees",
+      "escopo": {
+        "app": [
+          "src/git/*"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "num": "04",
+      "arquivo": "04-ci-forges.html",
+      "titulo": "CI e provedores (forges)",
+      "escopo": {
+        "app": [
+          "src/ci/*",
+          "src/forge/*"
+        ],
+        "excluir": [
+          "src/forge/github-security.ts"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "num": "05",
+      "arquivo": "05-seguranca.html",
+      "titulo": "Alertas de segurança",
+      "escopo": {
+        "app": [
+          "src/security/*",
+          "src/forge/github-security.ts"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "num": "06",
+      "arquivo": "06-openspec.html",
+      "titulo": "OpenSpec e Specs",
+      "escopo": {
+        "app": [
+          "src/spec/*"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "num": "07",
+      "arquivo": "07-issues-problemas.html",
+      "titulo": "Issues e problemas do manual",
+      "escopo": {
+        "app": [
+          "src/issues/*"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "num": "08",
+      "arquivo": "08-projeto-manual.html",
+      "titulo": "Projeto e Manual Técnico",
+      "escopo": {
+        "app": [
+          "src/project/*"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "num": "09",
+      "arquivo": "09-testes.html",
+      "titulo": "Aba Testes",
+      "escopo": {
+        "app": [
+          "src/tests-tab/*"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "num": "10",
+      "arquivo": "10-skills-agentes.html",
+      "titulo": "Skills e agentes instalados",
+      "escopo": {
+        "app": [
+          "skills/*",
+          "agents/*"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "num": "11",
+      "arquivo": "11-distribuicao.html",
+      "titulo": "Distribuição e scripts",
+      "escopo": {
+        "app": [
+          "scripts/*",
+          "package.json",
+          "tsconfig.json"
+        ]
+      },
+      "analisado": {
+        "app": "a53c6a0",
+        "data": "2026-12-21"
+      }
+    }
+  ]
+}

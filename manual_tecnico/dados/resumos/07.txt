@@ -1,0 +1,25 @@
+MODULO: 07 · Issues e problemas do manual
+ARQUIVO: 07-issues-problemas.html
+DESCRICAO: Sub-aba Issues da aba Specs que lista issues do provedor com urgência e vínculos às changes OpenSpec, permite comentar, fechar, abrir no Helix e criar issues, e publica em lote os problemas do Manual Técnico sem duplicar.
+SUBMODULOS: urgência e ordenação, estado e ações de issues, identidade e rascunho de problemas do manual, criação individual e em lote de issues de problemas, views da lista e do detalhe
+ACERTOS:
+- Identidade do problema determinística (FNV-1a 64, NFC, espaços colapsados, evidência fora) com teste de paridade com o ec-studio do Claude Code.
+- Proteção contra duplicação em camadas: dois toques, releitura das issues com rótulo, marca HTML oculta, releitura em timeout ambíguo e cache de rótulos invalidado em falha.
+- Leitura resiliente: oneAtATime, lista anterior preservada em falha do mesmo repositório, timer apenas com a sub-aba visível e estados de falha com causa e dica.
+- Separação clara entre funções puras, efeitos de estado e renderização, com 180 declarações de cenário de teste (181 execuções) nas suítes de issues e problemas do manual.
+- Texto de issue tratado como dado de terceiros: títulos/rótulos limpos em forge/common.ts e delimitador issue-data neutralizado no pedido de change.
+ERROS:
+- Texto, evidência e título do manual chegam à TUI e ao rascunho sem limpeza de caracteres de controle ou ANSI.
+- MAX_LINKED_READS igual a 10 corta silenciosamente a leitura de issues ligadas fora da lista aberta e o aviso de prontas para fechar.
+- Falha parcial ao fechar (comentário gravado, close falhou) se perde com restart, recarga ou virada de dia, pois closeErrors e commented só existem em memória.
+- Mapa made nunca é limpo em restart nem podado quando o provedor deixa de listar a issue, mantendo vínculos obsoletos.
+- MARK_ROOM fixo em 2 dígitos, ordem de identidade dependente das chaves de urgência do JSON, validação duplicada e lacunas de teste nos bordas.
+PROBLEMAS:
+- Média | Texto do manual (problema, evidência e título) chega à TUI e ao rascunho sem limpeza de caracteres de controle/ANSI | src/issues/manual-problems.ts:35 · src/issues/problems-view.ts:25
+- Média | MAX_LINKED_READS=10 corta silenciosamente a leitura de issues ligadas fora da lista e o aviso de prontas para fechar | src/issues/state.ts:35 · src/issues/state.ts:140 · src/issues/state.ts:221
+- Média | Falha parcial ao fechar (comentário gravado, close falhou) deixa de ser recuperável após restart/recarga ou virada de dia | src/issues/state.ts:129 · src/issues/state.ts:377 · src/issues/state.ts:597
+- Baixa | Mapa made de issues criadas na sessão não é limpo em restart nem podado quando o provedor deixa de listar a issue | src/issues/problems.ts:65 · src/issues/problems.ts:115 · src/issues/problems.ts:309
+- Baixa | MARK_ROOM presume módulo de 2 dígitos e desconta espaço fixo que fica curto para módulos de 3+ dígitos | src/issues/manual-problems.ts:49 · src/issues/manual-problems.ts:53 · src/issues/state.ts:417
+- Baixa | Ordem usada no id de problemas duplicados no mesmo módulo depende da ordem das chaves de urgência no objeto JSON | src/issues/manual-problems.ts:75
+- Baixa | Validação de rascunho/limite com marca e split título/corpo duplicados entre fluxo individual e lote, além de tons de urgência repetidos | src/issues/state.ts:415 · src/issues/problems.ts:224
+- Baixa | Faltam testes de regressão para escapes ANSI no manual, mais de 10 vínculos, falha parcial de fechamento com restart/virada de dia e fronteiras de isResolved | tests/scenarios/issues-list.test.tsx:47 · tests/scenarios/manual-problems.test.ts:163

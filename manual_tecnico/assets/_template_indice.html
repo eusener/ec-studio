@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual Técnico · {{PROJETO}}</title>
+<link rel="stylesheet" href="assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+
+    var botoes = document.querySelectorAll('[data-filtro]');
+    botoes.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var alvo = b.getAttribute('data-filtro');
+        botoes.forEach(function (x) { x.classList.toggle('ativo', x === b); });
+        document.querySelectorAll('#tabela-problemas tbody tr').forEach(function (tr) {
+          tr.style.display = (alvo === 'todos' || tr.getAttribute('data-sev') === alvo) ? '' : 'none';
+        });
+      });
+    });
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>{{PROJETO}}</small></div>
+  <nav><a href="#modulos">Módulos</a><a href="#benchmarks">Benchmarks</a><a href="#consolidado">Consolidado</a><a href="#problemas">Problemas</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Navegação</h4>
+    <ol>
+      <li><a href="#apresentacao">Apresentação</a></li>
+      <li><a href="#modulos">Módulos</a></li>
+      <li><a href="#benchmarks">Benchmarks</a></li>
+      <li><a href="#consolidado">Consolidado</a>
+        <ul>
+          <li><a href="#por-modulo">Por módulo</a></li>
+          <li><a href="#corrigidos">Corrigidos</a></li>
+          <li><a href="#problemas">Todos os problemas</a></li>
+        </ul>
+      </li>
+    </ol>
+    <h4>Páginas de módulo</h4>
+    <ol>{{TOC_MODULOS}}</ol>
+    <h4>Benchmarks</h4>
+    <ol>{{TOC_BENCHMARKS}}</ol>
+  </aside>
+
+  <main>
+    <h1>Manual Técnico Funcional</h1>
+    <p class="lead">Descritivo funcional de cada módulo de {{PROJETO}}: o que faz, como funciona, exemplos práticos, fluxos e por que foi construído assim. Fecha com uma análise crítica e um consolidado de acertos, erros e problemas classificados por urgência.</p>
+    <p class="meta">{{META_GERACAO}}</p>
+
+    <div class="stats">
+      <div class="stat"><b>{{NMOD}}</b><span>módulos documentados</span></div>
+      <div class="stat"><b>{{TOTAL}}</b><span>problemas apontados</span></div>
+      <div class="stat"><b style="color:var(--bad)">{{CRITICA}}</b><span>críticos</span></div>
+      <div class="stat"><b>{{ALTA}}</b><span>alta urgência</span></div>
+      <div class="stat"><b>{{MEDIA}}</b><span>média urgência</span></div>
+      <div class="stat"><b>{{BAIXA}}</b><span>baixa urgência</span></div>
+      <div class="stat"><b>{{NBENCH}}</b><span>benchmarks registrados</span></div>
+    </div>
+
+    <h2 id="apresentacao">Apresentação</h2>
+    <p>O código de {{PROJETO}} tem {{METRICAS}}.</p>
+    <div class="callout">
+      <strong>Como ler este manual</strong>
+      Cada página de módulo segue a mesma estrutura em 8 seções: visão geral, componentes, fluxos com diagramas, regras de negócio, exemplos práticos, por que está implementado assim, análise crítica e resumo com tabela de problemas. As evidências seguem o formato <code>arquivo:linha</code>. Quando uma conclusão é inferência, e não fato verificado, a página diz isso.
+    </div>
+    <div class="callout warn">
+      <strong>Limites da análise</strong>
+      A análise é estática: lê o código e não executa a aplicação. Linhas citadas podem ter mudado desde a análise de cada módulo. Antes de corrigir, confirme cada item no código atual.
+    </div>
+
+    <h2 id="modulos">Módulos</h2>
+    <div class="grid">{{CARDS}}
+    </div>
+
+    <h2 id="benchmarks">Benchmarks</h2>
+    <p>Documentos de mudança com medição <strong>antes e depois</strong>: o problema, o que mudou no código, o método da medição, os números de base e finais e o que ficou pendente. Cada documento vive em <code>docs/</code>; a lista é montada a partir dos metadados <code>manual:*</code> de cada página.</p>
+    {{BENCHMARKS}}
+
+    <h2 id="consolidado">Consolidado: análise geral</h2>
+    {{CONSOLIDADO}}
+
+    <h3 id="por-modulo">Acertos e erros por módulo</h3>
+    {{POR_MODULO}}
+
+    {{CORRIGIDOS}}
+
+    <h3 id="problemas">Todos os problemas ({{TOTAL}})</h3>
+    <p class="meta">Ordenados por urgência e módulo. O número do módulo leva à seção de resumo da página correspondente, onde estão o impacto e a correção sugerida.</p>
+    <div class="filtros">
+      <button type="button" class="ativo" data-filtro="todos">Todos</button>
+      <button type="button" data-filtro="critica">Crítica ({{CRITICA}})</button>
+      <button type="button" data-filtro="alta">Alta ({{ALTA}})</button>
+      <button type="button" data-filtro="media">Média ({{MEDIA}})</button>
+      <button type="button" data-filtro="baixa">Baixa ({{BAIXA}})</button>
+    </div>
+    <div class="table-wrap"><table id="tabela-problemas">
+      <thead><tr><th>#</th><th>Urgência</th><th>Mód.</th><th>Problema</th><th>Evidência</th></tr></thead>
+      <tbody>
+{{LINHAS}}
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · {{PROJETO}} · índice gerado em {{DATA}} · <code>manual.py indice</code></div>
+</body>
+</html>

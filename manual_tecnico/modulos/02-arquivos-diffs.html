@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Arquivos e Diffs — Manual Técnico</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="../assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>Módulo 02</small></div>
+  <nav><a href="../index.html">← Índice</a><a href="../index.html#consolidado">Consolidado</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Nesta página</h4>
+    <ol>
+      <li><a href="#visao-geral">1. Visão geral</a></li>
+      <li><a href="#componentes">2. Componentes</a></li>
+      <li><a href="#fluxos">3. Fluxos</a></li>
+      <li><a href="#regras">4. Regras de negócio</a></li>
+      <li><a href="#exemplos">5. Exemplos práticos</a></li>
+      <li><a href="#decisoes">6. Por que está assim</a></li>
+      <li><a href="#analise">7. Análise crítica</a></li>
+      <li><a href="#resumo">8. Resumo e urgências</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <h1>Arquivos e Diffs</h1>
+    <p class="lead">As duas primeiras abas do ec-studio: navegar pelas pastas do projeto com o estado git de cada entrada, pré-visualizar o conteúdo de um arquivo e ler o diff colorido das alterações locais, levando arquivos e diffs ao Helix ou ao prompt do agente sem sair do painel.</p>
+    <p class="meta">Escopo: <code>src/files/*</code> e <code>src/diff/*</code> — TypeScript 7 (ESM, SolidJS) no painel TUI do plugin OpenCode v2. Sem HTTP, banco de dados ou jobs.</p>
+
+    <h2 id="visao-geral">1. Visão geral</h2>
+    <p>O módulo resolve dois problemas do dia a dia de quem trabalha com o agente no terminal:</p>
+    <ul>
+      <li><strong>Arquivos</strong> (<code>src/files/*</code>): em vez de sair para um gerenciador de arquivos, a pessoa percorre a árvore do projeto dentro do painel, vê de relance o estado git de cada arquivo e de cada pasta (conflito, removido, modificado, novo, em stage, ignorado), filtra pelo nome, lê um preview numerado e manda o arquivo ou a pasta para o Helix ou como referência <code>@caminho</code> no prompt.</li>
+      <li><strong>Diffs</strong> (<code>src/diff/*</code>): lista todos os caminhos alterados no working tree ou no stage com a contagem <code>+N -M</code>, mostra o diff colorido de cada um (na doca ou na coluna direita do Workbench) e oferece o mesmo atalho de Helix e um pedido pronto de revisão ao agente (<code>Revise o diff de @caminho</code>).</li>
+    </ul>
+    <p>Os usuários são desenvolvedores que usam o OpenCode com o painel lateral do ec-studio, na doca estreita ou em tela cheia (Workbench). As duas abas não executam escrita no repositório e não enviam mensagens ao agente: apenas leem disco/git e preenchem o prompt para a pessoa revisar e confirmar.</p>
+
+    <h3>Submódulos</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Submódulo</th><th>Arquivos</th><th>Responsabilidade</th></tr></thead>
+      <tbody>
+        <tr><td>Aba Arquivos — estado e ações</td><td><code>src/files/state.ts</code></td><td>Pasta atual, arquivo aberto na doca, listagem, preview, filtro, navegação, Helix e referência ao agente.</td></tr>
+        <tr><td>Aba Arquivos — badges git</td><td><code>src/files/badges.ts</code></td><td>Marca e tom de cada arquivo e o pior badge entre os arquivos de uma pasta.</td></tr>
+        <tr><td>Aba Arquivos — renderização</td><td><code>src/files/view.ts</code></td><td>Linhas da lista, ícones por extensão, filtro visível e preview numerado/avisos.</td></tr>
+        <tr><td>Aba Diffs — estado e ações</td><td><code>src/diff/state.ts</code></td><td>Diff aberto, leitura do diff do cursor ou do arquivo da aba Git no Workbench, filtro, Helix e pedido de revisão.</td></tr>
+        <tr><td>Aba Diffs — renderização</td><td><code>src/diff/view.ts</code></td><td>Lista de mudanças com marca e <code>+N -M</code>, cores das linhas do diff, estado vazio e avisos de ausência de git/repositório.</td></tr>
+      </tbody>
+    </table></div>
+
+    <p class="meta">Fronteira com os outros módulos: a leitura do repositório (<code>src/repo.ts</code>), a abertura no Helix (<code>src/helix.ts</code>), o agente (<code>src/agent.ts</code>), o painel/teclado/UI (<code>src/pane/*</code>, <code>src/studio.ts</code>, <code>src/tabs.ts</code>) e o estado global (<code>src/core.ts</code>) pertencem ao módulo 01; os comandos <code>git</code> e o parser de status (<code>src/git/commands.ts</code>) pertencem ao módulo 03. Este módulo consome esses serviços e é consumido pela aba Git para <code>markOf</code>, <code>noRepo</code> e <code>diffText</code>.</p>
+
+    <h2 id="componentes">2. Componentes</h2>
+
+    <h3>“Endpoints” e permutações — entradas da TUI</h3>
+    <p>Não há endpoints HTTP nem sistema de permissões: o plugin roda localmente com os direitos da sessão do OpenCode. As “rotas” são as abas e as ações disparadas por teclas ou cliques (teclado e clique viram a mesma chamada em <code>src/pane/lines.ts</code>).</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Entrada</th><th>Atalho / chave</th><th>Handler</th><th>Condição / permissão</th><th>Evidência</th></tr></thead>
+      <tbody>
+        <tr><td>Aba Arquivos</td><td><code>1</code> / <code>tab: 'files'</code></td><td><code>filesLines</code> + <code>previewLines</code></td><td>Aba registrada em <code>TABS</code>; escopo local da sessão</td><td><code>src/studio.ts:80-86</code>, <code>src/tabs.ts:8</code></td></tr>
+        <tr><td>Aba Diffs</td><td><code>2</code> / <code>tab: 'diff'</code></td><td><code>diffLines</code> + <code>diffText</code></td><td>Mesma condição; exibe avisos sem repositório/git</td><td><code>src/studio.ts:87-93</code>, <code>src/tabs.ts:9</code></td></tr>
+        <tr><td>Filtrar</td><td><code>f</code></td><td><code>filterAction</code> → <code>core.ui.openField</code></td><td>Arquivos: <code>open() === ''</code> e sem campo aberto; Diffs: sem arquivo aberto, <code>repo.changes.length &gt; 0</code> e sem campo</td><td><code>src/files/state.ts:15-28,100</code>, <code>src/diff/state.ts:57-60</code></td></tr>
+        <tr><td>Abrir no Helix</td><td><code>e</code></td><td><code>helix(root, path)</code></td><td>Exige arquivo (ou diff) no cursor; no Workbench, <code>l</code> no item também abre Helix</td><td><code>src/files/state.ts:83-87,101</code>, <code>src/diff/state.ts:43-47,61</code></td></tr>
+        <tr><td>Agente</td><td><code>y</code> / <code>@</code></td><td><code>agent.ask(referenceOf(...))</code> / <code>agent.ask(reviewAsk(path))</code></td><td>Arquivos: arquivo ou pasta no cursor; Diffs: arquivo/diff no cursor</td><td><code>src/files/state.ts:102-109</code>, <code>src/diff/state.ts:62</code></td></tr>
+        <tr><td>Entrar em pasta / abrir item</td><td><code>l</code> / <code>Enter</code> / clique</td><td><code>files.go(path)</code> ou <code>files.press(path)</code></td><td>Linha acionável da lista; <code>dir:</code> e <code>file:</code></td><td><code>src/files/view.ts:58,69-81</code>, <code>src/files/state.ts:60-67,83-87</code></td></tr>
+        <tr><td>Abrir diff</td><td><code>l</code> / <code>Enter</code> / clique</td><td><code>diffs.press(path)</code></td><td>Linha <code>diff:caminho</code> em <code>repo.changes</code></td><td><code>src/diff/view.ts:53-60</code>, <code>src/diff/state.ts:43-47</code></td></tr>
+        <tr><td>Voltar</td><td><code>h</code> / <code>←</code> / <code>Backspace</code></td><td><code>back()</code> da aba</td><td>Arquivos: fecha o arquivo ou sobe um nível (nunca acima da raiz); Diffs: fecha o diff</td><td><code>src/files/state.ts:89-98</code>, <code>src/diff/state.ts:49-55</code></td></tr>
+        <tr><td>Atualizar</td><td><code>r</code> e timer de 6 s</td><td><code>core.refresh()</code> / <code>core.tick()</code></td><td>Relê repositório, listagem e preview/diff registrados em <code>onRefresh</code></td><td><code>src/files/state.ts:56-58</code>, <code>src/studio.ts:68-69,337-340</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Services e fábricas de estado</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Service / função</th><th>Arquivo</th><th>Papel</th></tr></thead>
+      <tbody>
+        <tr><td><code>createFiles(core, repo, agent, helix)</code></td><td><code>src/files/state.ts:32-112</code></td><td>Sinais <code>dir</code>, <code>open</code>, <code>entries</code>, <code>preview</code>; memos <code>file</code> e <code>target</code>; <code>load</code>, <code>show</code>, <code>go</code>, <code>up</code>, <code>restart</code>, <code>press</code>, <code>reading</code>, <code>back</code> e <code>actions</code>.</td></tr>
+        <tr><td><code>filterAction(core, at, label)</code></td><td><code>src/files/state.ts:15-28</code></td><td>Ação reutilizada por Arquivos, Diffs, Specs, Issues e Testes; abre o campo <code>filter</code> com rascunho preservado e grava <code>filter</code> aparado.</td></tr>
+        <tr><td><code>matches(filter, text)</code></td><td><code>src/files/state.ts:30</code></td><td>Substring sem diferenciar maiúsculas/minúsculas, usada na lista de arquivos, de diffs e em outras abas.</td></tr>
+        <tr><td><code>badgeOf</code>, <code>fileBadge</code>, <code>folderBadge</code></td><td><code>src/files/badges.ts:17-40</code></td><td>Classificação de <code>Change</code> em <code>Badge</code> (marca + tom), busca por caminho exato e agregação pelo mais grave na pasta.</td></tr>
+        <tr><td><code>previewLines</code>, <code>filesLines</code></td><td><code>src/files/view.ts:18-84</code></td><td>Monta as linhas da lista e do preview; avisos de pasta ilegível, vazia, filtro sem resultado, binário/grande/ausente.</td></tr>
+        <tr><td><code>createDiffs(core, repo, agent, helix, gitFile)</code></td><td><code>src/diff/state.ts:15-65</code></td><td>Sinais <code>open</code> e <code>shown</code>; escolhe o alvo no cursor, na doca, no Workbench ou na aba Git; lê com <code>readDiff</code>.</td></tr>
+        <tr><td><code>markOf</code>, <code>diffText</code>, <code>diffLines</code>, <code>noRepo</code></td><td><code>src/diff/view.ts:13-62</code></td><td>Marca/tom do estado XY, linhas coloridas do diff, lista filtrada e mensagens de git ausente/sem repositório.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Models e tipos (não há tabelas de banco)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Tipo</th><th>Definição</th><th>Uso no módulo</th></tr></thead>
+      <tbody>
+        <tr><td><code>Entry</code></td><td><code>src/types.ts:28</code></td><td>Item de diretório normalizado em <code>{ name, isDir }</code> por <code>listEntries</code>.</td></tr>
+        <tr><td><code>Preview</code></td><td><code>src/repo.ts:127</code></td><td><code>path</code>, <code>kind: 'text' | 'binary' | 'large' | 'missing'</code>, <code>size</code>, <code>lines</code>.</td></tr>
+        <tr><td><code>Change</code></td><td><code>src/types.ts:11-17</code></td><td><code>path</code>, colunas <code>x</code> (index) e <code>y</code> (worktree) do <code>git status --porcelain</code>, <code>added</code> e <code>removed</code>.</td></tr>
+        <tr><td><code>Repo</code> (parcial)</td><td><code>src/types.ts:51-84</code></td><td>O módulo lê <code>root</code>, <code>isRepo</code>, <code>changes</code>, <code>ignored</code>, <code>base</code> e <code>gitError</code>.</td></tr>
+        <tr><td><code>Badge</code></td><td><code>src/files/badges.ts:6</code></td><td><code>mark</code> e <code>tone</code> para um arquivo/pasta.</td></tr>
+        <tr><td><code>ShownDiff</code></td><td><code>src/diff/state.ts:13</code></td><td><code>path</code> e <code>lines</code> do diff exibido; também consumido pela aba Git.</td></tr>
+        <tr><td><code>Action</code></td><td><code>src/core.ts:11-18</code></td><td><code>when</code>, <code>run</code> e <code>label</code> opcional para as ações de tecla.</td></tr>
+        <tr><td><code>Line</code>, <code>Cell</code>, <code>Seg</code></td><td><code>src/pane/lines.ts:3-28</code></td><td>Representação renderizável; <code>seg()</code> limpa caracteres de controle via <code>plain()</code>.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Jobs, commands, agendamentos e páginas de frontend</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Categoria</th><th>Neste projeto</th><th>Evidência</th></tr></thead>
+      <tbody>
+        <tr><td>Jobs / filas</td><td>Não existem. O trabalho é síncrono via <code>await</code> de I/O do host e de <code>git</code>.</td><td><code>src/files/state.ts:46-58</code>, <code>src/diff/state.ts:31-36</code></td></tr>
+        <tr><td>Commands / CLI própria</td><td>Nenhum comando de terminal próprio; os comandos externos são os do host (<code>list</code>, <code>read</code>, <code>size</code>) e <code>git diff</code> via <code>gitIn</code>.</td><td><code>src/repo.ts:116-150</code>, <code>src/git/commands.ts:174-183</code></td></tr>
+        <tr><td>Agendamentos</td><td>Timer global <code>host.clock.every(REFRESH_MS, ...)</code> com <code>REFRESH_MS = 6000</code>; as duas abas apenas registram loaders em <code>core.onRefresh</code>. O Helix tem polling de 1500 ms quando aberto em pane do herdr (módulo 01).</td><td><code>src/repo.ts:11</code>, <code>src/studio.ts:337-340</code>, <code>src/helix.ts:7,66-72</code></td></tr>
+        <tr><td>Páginas de frontend</td><td>Não há páginas web; a “tela” é a TUI renderizada por linhas (<code>filesLines</code>, <code>previewLines</code>, <code>diffLines</code>, <code>diffText</code>).</td><td><code>src/studio.ts:80-93</code>, <code>src/files/view.ts:44-84</code>, <code>src/diff/view.ts:38-62</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="fluxos">3. Fluxos</h2>
+
+    <h3>Fluxo 1 — Navegar, filtrar e pré-visualizar na aba Arquivos</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Tecla 1 abre a aba Arquivos] --> B[createFiles carrega listEntries na pasta atual]
+  B --> C{Leitura da pasta ok}
+  C -->|sim| D[filesLines desenha pastas e arquivos com badges]
+  C -->|nao| E[Aviso nao deu para ler esta pasta]
+  D --> F[Cursor em arquivo ou pasta]
+  F --> G[Memo file calcula o caminho relativo]
+  G --> H[readPreview le ate 1 MiB do disco]
+  H --> I{Resultado do preview}
+  I -->|texto| J[previewLines numera as linhas]
+  I -->|binario| K[Aviso de binario com o tamanho]
+  I -->|grande| L[Aviso grande demais com o tamanho]
+  I -->|falha| M[Aviso o arquivo nao existe mais]
+  J --> N[Workbench na coluna direita ou doca com l]
+  F --> O{Tecla acionada}
+  O -->|l em pasta| P[go entra e limpa filtro e abertura]
+  O -->|l em arquivo| Q[Doca abre o arquivo ou Workbench abre Helix]
+  O -->|f| R[Campo filtro filtra pelo nome da entrada]
+  O -->|e| S[helix abre o arquivo]
+  O -->|y ou arroba| T[agent.ask insere referencia no prompt]
+    </pre>
+    <ol>
+      <li>A aba lê a pasta com <code>listEntries(host, join(root(), dir()))</code> (<code>src/files/state.ts:46-49</code>); <code>root()</code> é <code>repo.root</code> ou o <code>cwd</code> da sessão antes do primeiro estado (<code>src/files/state.ts:40</code>).</li>
+      <li>O memo <code>file()</code> escolhe <code>open()</code> se houver arquivo aberto na doca, senão o <code>file:&lt;nome&gt;</code> sob o cursor, combinando com <code>dir()</code> (<code>src/files/state.ts:41-44</code>). O memo <code>target()</code> só devolve caminho quando a aba está visível e se está no Workbench ou com arquivo aberto na doca (<code>src/files/state.ts:44</code>).</li>
+      <li>Um <code>createEffect</code> chama <code>show(target())</code>, que executa <code>readPreview</code> e grava <code>preview</code> apenas se o caminho ainda é o alvo; o guarda evita que uma leitura atrasada de outro arquivo sobrescreva o atual (<code>src/files/state.ts:51-55</code>).</li>
+      <li><code>filesLines</code> desenha o cabeçalho da pasta, a linha de filtro quando ativa, a linha <code>..</code> fora da raiz, mensagens de pasta ilegível/vazia/sem resultado e cada entrada com ícone por extensão e badge à direita (<code>src/files/view.ts:44-84</code>).</li>
+      <li>Na doca, <code>l</code>/<code>Enter</code> chama <code>press(path)</code>, que grava <code>open(path)</code> e a aba passa a mostrar o preview com botões voltar/helix; <code>h</code> restaura o cursor para <code>file:&lt;basename&gt;</code> e limpa <code>open</code>. No Workbench, <code>press</code> chama <code>helix(root(), path)</code> e a coluna direita segue o cursor via <code>detail: previewLines(...)</code> (<code>src/files/state.ts:83-98</code>, <code>src/studio.ts:82</code>).</li>
+    </ol>
+
+    <h3>Fluxo 2 — Listar mudanças e ler o diff colorido</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Aba Diffs ou Workbench da aba Git] --> B[repo.changes vem de readRepoState]
+  B --> C{Repositorio git valido}
+  C -->|nao| D[Aviso sem repositorio ou git nao encontrado]
+  C -->|sim| E{Lista de mudancas vazia}
+  E -->|sim| F[Mensagem arvore limpa sem diffs]
+  E -->|nao| G[diffLines mostra marca caminho e mais menos]
+  G --> H[Cursor ou tecla l]
+  H --> I[show procura Change pelo caminho]
+  I --> J{Arquivo nao rastreado}
+  J -->|sim| K[git diff no index contra dev null]
+  J -->|nao| L[git diff base HEAD contra o arquivo]
+  K --> M[readDiff corta em 400 linhas]
+  L --> M
+  M --> N[diffText colore e mostra na doca ou coluna direita]
+    </pre>
+    <ol>
+      <li>O estado vem de <code>repo.changes</code> (lido por <code>readRepoState</code>, módulo 01, a partir de <code>git status --porcelain=v1 -b -z -uall</code> e <code>git diff --numstat --no-renames -z</code> contra <code>repo.base</code>). Para não rastreados, a contagem <code>added</code> é o número de linhas do arquivo lido até 1 MiB, limitado aos primeiros 200 não rastreados (<code>src/repo.ts:14-15,73-81</code>).</li>
+      <li><code>diffLines</code> trata falta de git/repositório com <code>noRepo</code>, mostra <code>árvore limpa: não há diffs</code> quando <code>repo.changes.length === 0</code> e, caso contrário, desenha a linha de filtro e cada mudança com marca/tom de <code>markOf</code>, caminho e <code>+added -removed</code> (<code>src/diff/view.ts:38-62</code>).</li>
+      <li>O memo <code>file()</code> de <code>createDiffs</code> usa <code>open()</code>, depois <code>diff:&lt;caminho&gt;</code> do cursor; <code>target()</code> devolve esse arquivo no Workbench/doca ou, na aba Git em Workbench, o <code>gitFile()</code> fornecido pela aba Git (<code>src/diff/state.ts:20-30</code>).</li>
+      <li><code>show(path)</code> localiza o <code>Change</code> em <code>repo.changes</code> e chama <code>readDiff(gitIn(host, repo.root), repo.base, change)</code>; o resultado só é gravado se o alvo não mudou (<code>src/diff/state.ts:31-36</code>).</li>
+      <li><code>readDiff</code> usa <code>git diff --no-color --no-index -- /dev/null &lt;caminho&gt;</code> para <code>x === '?'</code> (não rastreado) e <code>git diff --no-color &lt;base&gt; -- &lt;caminho&gt;</code> para os demais; corta em 400 linhas e acrescenta o aviso para abrir no Helix (<code>src/git/commands.ts:173-183</code>).</li>
+      <li><code>diffText</code> colore linhas iniciadas por <code>+</code> em <code>ok</code>, por <code>-</code> em <code>bad</code>, cabeçalhos (<code>@@</code>, <code>diff</code>, <code>index</code>, <code>+++</code>, <code>---</code>, etc.) em <code>dim</code> e o resto em <code>fg</code>; sem linhas mostra <code>sem diferenças para mostrar</code> (<code>src/diff/view.ts:25-36</code>).</li>
+    </ol>
+
+    <h3>Fluxo 3 — Saídas para o Helix e para o agente</h3>
+    <pre class="mermaid">
+flowchart LR
+  A[Tecla e em Arquivo ou Diff] --> B[helix com root e path]
+  B --> C{hx existe}
+  C -->|nao| D[Aviso Helix nao encontrado]
+  C -->|sim| E{Dentro do herdr}
+  E -->|sim| F[herdr pane split zoom e run hx]
+  E -->|nao| G[xdg-terminal-exec com hx]
+  H[Tecla y ou arroba] --> I[referenceOf ou reviewAsk]
+  I --> J[agent.ask insere no prompt sem enviar]
+  J --> K[Foco volta ao prompt ou copia para o clipboard]
+    </pre>
+    <ol>
+      <li>Ambas as abas delegam a abertura a <code>createHelix(core)</code> (módulo 01): verifica <code>hx --version</code>; se existir <code>HERDR_PANE_ID</code>, faz <code>herdr pane split</code> à direita, <code>zoom</code> e roda <code>hx 'arquivo'; exit</code> com aspas simples escapadas; fora do herdr usa <code>xdg-terminal-exec hx arquivo</code>. O mesmo caminho absoluto não abre duas vezes enquanto o conjunto <code>open</code> estiver ocupado, e um polling de 1,5 s percebe quando o pane fecha (<code>src/helix.ts:11-74</code>).</li>
+      <li>Na aba Arquivos, <code>referenceOf(path, isDir)</code> produz <code>@caminho</code> para arquivo ou <code>@caminho/</code> para pasta; a pasta vem de <code>under('dir:')</code>. Em Diffs e na Git, <code>reviewAsk(path)</code> produz <code>Revise o diff de @caminho </code> (<code>src/agent.ts:7-10</code>).</li>
+      <li><code>agent.ask</code> insere o texto na posição do cursor do prompt sem enviar, tirando o foco do Workbench; se o prompt não aceitar <code>fill</code>, copia o pedido para o clipboard com um toast (<code>src/agent.ts:52-68</code>).</li>
+    </ol>
+
+    <h2 id="regras">4. Regras de negócio</h2>
+    <ol>
+      <li><strong>Raiz e navegação:</strong> a navegação parte de <code>repo.root</code> (topo do repositório git) ou do <code>cwd</code> da sessão se <code>repo.root</code> ainda estiver vazio; listar retorna pastas antes de arquivos, ambos em <code>localeCompare</code>, com no máximo <code>MAX_ENTRIES = 1000</code> entradas; erro de leitura vira <code>undefined</code> e a view mostra <code>não deu para ler esta pasta</code> (<code>src/files/state.ts:40</code>, <code>src/repo.ts:116-125</code>, <code>src/files/view.ts:59-65</code>).</li>
+      <li><strong>Subir:</strong> na raiz (<code>dir() === ''</code>) não existe linha <code>..</code> e <code>back()</code> devolve <code>undefined</code>, então <code>h</code> não sai da raiz (<code>src/files/view.ts:58</code>, <code>src/files/state.ts:89-98</code>).</li>
+      <li><strong>Filtro:</strong> comparação por substring, sem caixa, no nome da entrada na pasta atual (não desce em subpastas) e no caminho completo na lista de diffs; o filtro é limpo ao trocar de pasta, ao <code>restart</code>, ao trocar de aba (<code>ui.reset</code>) e quando se grava vazio; a linha <code>filtro: … ×</code> permite limpar por clique (<code>src/files/state.ts:24,30,60-64</code>, <code>src/files/view.ts:53,57</code>, <code>src/diff/view.ts:47-52</code>).</li>
+      <li><strong>Badges de arquivo:</strong> precedência conflito (<code>!</code> erro) → removido <code>D</code> (<code>x</code> ou <code>y</code> igual a <code>D</code>) → novo <code>N</code> (<code>x === '?'</code>) → modificado <code>M</code> (<code>y !== ' '</code>) → em stage <code>S</code> (default, exceto <code>x === 'A'</code> que também é <code>N</code>); caminho ausente de <code>changes</code> mas listado em <code>ignored</code> recebe <code>I</code> (<code>src/files/badges.ts:9-34</code>).</li>
+      <li><strong>Badge de pasta:</strong> o pior estado entre os <code>changes</code> cujo caminho começa em <code>pasta/</code>, na ordem conflito, removido, modificado, novo, stage, ignorado; arquivo removido não aparece na listagem (não existe no disco), mas conta no badge da pasta; gravidade por identidade dos objetos constantes <code>RANK</code>. Fora de repositório git não há <code>changes</code> nem <code>ignored</code>, logo nenhum badge (<code>src/files/badges.ts:15-40</code>, <code>src/files/view.ts:66-82</code>).</li>
+      <li><strong>Preview:</strong> <code>readPreview</code> consulta o tamanho; acima de <code>1 MiB</code> retorna <code>large</code>; lê o texto e marca <code>binary</code> se os primeiros 8000 caracteres contiverem NUL (mesma heurística do git); normaliza CRLF para LF e remove um <code>\n</code> final; qualquer exceção vira <code>missing</code>. A view mostra cabeçalho com caminho e tamanho, aviso para binário/grande/ausente e linhas numeradas para texto (<code>src/repo.ts:27-28,137-150</code>, <code>src/files/view.ts:18-42</code>).</li>
+      <li><strong>Doca vs Workbench (Arquivos):</strong> <code>reading()</code> só é verdadeiro com <code>open !== ''</code> e fora do Workbench; na doca <code>l</code> abre o preview em tela inteira da área e <code>h</code> volta; no Workbench a lista e o detalhe convivem, o preview é o do cursor e <code>l</code>/<code>e</code> abrem o Helix (<code>src/files/state.ts:43-44,83-98</code>, <code>src/studio.ts:80-86</code>).</li>
+      <li><strong>Lista de diffs:</strong> só existe com repositório git; sem git no PATH mostra <code>git não encontrado</code>, pasta fora de repositório mostra <code>sem repositório git</code>; sem mudanças mostra <code>árvore limpa: não há diffs</code>; a marca usa <code>y</code> quando <code>x</code> é espaço ou <code>?</code>, senão <code>x</code>, com tons <code>ok</code> para <code>?</code>/<code>A</code>, <code>bad</code> para <code>D</code>, <code>warn</code> no resto e <code>bad</code> para conflito (<code>src/diff/view.ts:13-23,38-62</code>).</li>
+      <li><strong>Fonte do diff:</strong> arquivo rastreado compara contra <code>repo.base</code>, que é <code>HEAD</code> ou a árvore vazia <code>4b825dc…</code> quando ainda não há commits; não rastreado (<code>x === '?'</code>) compara <code>/dev/null</code> com o arquivo via <code>--no-index</code>; linhas limitadas a <code>MAX_DIFF_LINES = 400</code> com linha final <code>[cortado em 400 linhas: e abre no helix]</code> (<code>src/git/commands.ts:12,74,173-183</code>, <code>src/repo.ts:49-51</code>).</li>
+      <li><strong>Diff no Workbench e na aba Git:</strong> no Workbench da aba Diffs o detalhe acompanha o cursor; na aba Git em Workbench o <code>gitFile()</code> da linha/campo do status é repassado a <code>createDiffs</code>, e a aba Git reutiliza <code>diffText</code> e <code>noRepo</code>; a cada refresh o diff mostrado é relido (<code>src/diff/state.ts:26-41</code>, <code>src/studio.ts:63-64</code>, <code>src/git/tab.ts:222-226</code>).</li>
+      <li><strong>Troca de projeto:</strong> quando <code>host.session.cwd</code> muda, <code>restart()</code> limpa <code>dir</code>/<code>open</code> em Arquivos e <code>open</code> em Diffs; o <code>ui.reset()</code> do estúdio também limpa filtro e cursor (<code>src/studio.ts:322-335</code>, <code>src/files/state.ts:79-82</code>, <code>src/diff/state.ts:42</code>).</li>
+      <li><strong>Sem envio automático:</strong> <code>@</code>/<code>y</code> apenas inserem texto no prompt do OpenCode, sem submeter; o usuário decide enviar (<code>src/agent.ts:52-68</code>, <code>README.md:103-115</code>).</li>
+    </ol>
+
+    <h2 id="exemplos">5. Exemplos práticos</h2>
+
+    <h3>Exemplo 1 — Navegar, filtrar e enviar uma pasta ao prompt</h3>
+    <p>Num projeto com <code>src/a.ts</code>, <code>README.md</code> e <code>index.ts</code>, a sequência abaixo é a do cenário de teste <code>file-browser · Filtrar por extensão</code>:</p>
+<pre><code>1              # abre a aba Arquivos na raiz do repositório
+j / k          # move o cursor
+l              # entra em src (ou seta direita / Enter / clique)
+h              # volta um nível, restaurando o cursor em dir:src
+f              # abre o campo "filtrar arquivos"
+MD             # texto do filtro (comparação sem caixa)
+Enter          # lista só README.md; cabeçalho "filtro: MD ×"
+y              # com o cursor numa pasta: insere "@src/" no prompt
+</code></pre>
+    <p>No código, <code>f</code> grava <code>filter: 'MD'</code> e zera o cursor; <code>filterLine</code> mostra <code>filtro: MD ×</code>; <code>y</code> chama <code>agent.ask(referenceOf('src', true))</code>, que insere <code>@src/ </code> no prompt e devolve o foco ao prompt (<code>src/files/state.ts:15-28,100-108</code>, <code>src/files/view.ts:53-57</code>). O teste correspondente está em <code>tests/scenarios/files.test.tsx:53-62</code>.</p>
+
+    <h3>Exemplo 2 — Preview de binário, arquivo grande e releitura</h3>
+<pre><code>1              # aba Arquivos
+# cursor em foto.png (6 bytes com NUL)
+# Workbench: coluna direita mostra:
+#   foto.png                                    6 B
+#   ⚠ arquivo binário, 6 B
+l              # doca: abre o preview (h volta)
+
+# cursor em grande.txt com 1 MiB + 1 byte
+l              # mostra "arquivo grande demais para o preview: 1,0 MiB"
+
+# editar a.ts fora do painel e então:
+r              # relê pasta e preview; a.ts passa a mostrar a nova linha 1
+</code></pre>
+    <p>Evidência: <code>readPreview</code> devolve <code>kind: 'binary'</code> para NUL nos primeiros 8000 caracteres e <code>kind: 'large'</code> quando <code>size &gt; MAX_PREVIEW_BYTES</code> (<code>src/repo.ts:13,27-28,137-150</code>); <code>previewLines</code> monta os avisos e numera as linhas (<code>src/files/view.ts:18-42</code>). Cenários em <code>tests/scenarios/files.test.tsx:63-82</code> e <code>tests/ec-studio.test.ts:180-196</code>.</p>
+
+    <h3>Exemplo 3 — Ler o diff de um arquivo modificado e pedir revisão</h3>
+<pre><code># estado: a.ts modificado no working tree (de "um" para "dois")
+2              # abre a aba Diffs
+# lista:  M a.ts                          +1 -1
+l              # doca: mostra o diff e h volta à lista
+# saída aproximada:
+#   a.ts
+#   @@ -1 +1 @@
+#   -um
+#   +dois
+y              # prompt recebe: "Revise o diff de @a.ts " (sem enviar)
+</code></pre>
+    <p>O diff é obtido pelo comando real <code>git --literal-pathspecs diff --no-color HEAD -- a.ts</code>; para um arquivo novo não rastreado <code>novo.ts</code>, a linha aparece como <code>? novo.ts +2</code> e o comando é <code>git --literal-pathspecs diff --no-color --no-index -- /dev/null novo.ts</code> (<code>src/git/commands.ts:174-179</code>, <code>src/repo.ts:53-54,73-79</code>). O cenário do Workbench está em <code>tests/scenarios/files.test.tsx:147-156</code>.</p>
+
+    <h3>Exemplo 4 — Abrir no Helix e ver o ambiente sem dependências</h3>
+<pre><code>e              # com um arquivo (ou diff) no cursor: abre hx no pane do herdr ou no terminal padrão
+# sem hx instalado: toast "Helix não encontrado: instale o hx para abrir arquivos"
+# no Diffs, fora de um repositório git: "sem repositório git — esta pasta não está num repositório"
+# se o binário git não estiver no PATH: "git não encontrado — o comando git não está no PATH"
+</code></pre>
+    <p>Mensagens em <code>src/diff/view.ts:20-23</code>; abertura e diagnóstico de ausência do Helix em <code>src/helix.ts:32-48</code>; testes em <code>tests/scenarios/files.test.tsx:83-117</code>.</p>
+
+    <h2 id="decisoes">6. Por que está implementado assim</h2>
+
+    <div class="callout why"><strong>Estado em SolidJS e view em funções puras retornando linhas.</strong> Cada aba separa sinais/memos (<code>state.ts</code>) da montagem de <code>Line[]</code> (<code>view.ts</code>). O painel inteiro (cursor, clique, rodapé, ajuda) é derivado dessas linhas, então clique e teclado têm o mesmo efeito e os testes conseguem operar só com teclas (documentado em <code>src/pane/lines.ts:1-2</code>). O custo é acoplamento a <code>Line</code>/<code>Cell</code> do módulo 01 e alguma lógica de apresentação repetida em cada view.</div>
+
+    <div class="callout why"><strong>Filtro e comparação compartilhados a partir de <code>files/state.ts</code>.</strong> <code>filterAction</code> e <code>matches</code> são exportados e usados também por Diffs, Specs, Issues e Testes. Garante campo, rascunho, aparência e limpeza idênticos em todas as listas; o trade-off é transformar a aba Arquivos em dependência de módulos de outras áreas (e de <code>diff</code>, <code>issues</code>, <code>spec</code>, <code>tests-tab</code>) só pelo utilitário de filtro.</div>
+
+    <div class="callout why"><strong>Preview limitado a 1 MiB e detecção binária pelos primeiros 8000 caracteres.</strong> Evita travar a TUI com arquivos enormes ou binários e espelha a heurística usada pelo próprio git (<code>src/repo.ts:13,27-28</code>). O limite de 1000 entradas por pasta e de 200 arquivos não rastreados contados também protege o ciclo de 6 s; a contrapartida é esconder/zerar informações em pastas grandes sem aviso.</div>
+
+    <div class="callout why"><strong>Diff limitado a 400 linhas e com atalho para o Helix.</strong> <code>readDiff</code> corta a saída e lembra o usuário de que <code>e</code> abre o arquivo inteiro (<code>src/git/commands.ts:12,173-183</code>). Mantém a atualização rápida e legível no terminal, assumindo que revisão longa é trabalho do editor.</div>
+
+    <div class="callout why"><strong>Não rastreado usa <code>git diff --no-index</code> contra <code>/dev/null</code>.</strong> O <code>git diff</code> normal ignora arquivos <code>??</code>; a comparação com <code>/dev/null</code> reaproveita o mesmo formato/parse de diff e dá à aba Diffs a contagem e o conteúdo de arquivos novos antes do stage (<code>src/git/commands.ts:173-179</code>). O trade-off é um processo <code>git</code> por arquivo não rastreado selecionado e a linha <code>a/dev/null</code> no cabeçalho.</div>
+
+    <div class="callout why"><strong>Comparar com <code>repo.base</code> (HEAD ou árvore vazia).</strong> Um repositório sem nenhum commit não tem <code>HEAD</code> para <code>git diff HEAD</code>; usar <code>EMPTY_TREE</code> (<code>src/repo.ts:49-51</code>, <code>src/git/commands.ts:73-74</code>) permite mostrar diffs desde o primeiro estado. A escolha comparar só contra a base, porém, deixa de fora o diff que existe apenas no índice quando o working tree coincide com o HEAD (ver análise crítica).</div>
+
+    <div class="callout why"><strong>Doca tem arquivo aberto (<code>open</code>) e Workbench segue o cursor.</strong> A doca é estreita e troca a lista pelo texto, por isso precisa de um estado explícito de “arquivo aberto” com <code>h</code> para voltar; o Workbench tem lista e detalhe lado a lado, onde o cursor basta. Manter os dois modos com os mesmos sinais simplificou o código, mas produziu o estado residual quando se abre um arquivo na doca e depois se expande para Workbench.</div>
+
+    <div class="callout why"><strong>Referências ao agente entram no prompt, não são enviadas.</strong> <code>agent.ask</code> usa <code>fill</code> no campo de prompt do OpenCode (e copia para o clipboard se o campo não estiver disponível), com foco de volta ao prompt (<code>src/agent.ts:52-68</code>). Preserva o controle humano sobre o que será enviado e permite combinar a referência com texto que já estava no prompt; a troca é exigir um Enter extra do usuário.</div>
+
+    <div class="callout why"><strong>Releitura contínua a cada 6 s e sob demanda com <code>r</code>.</strong> O agente e ferramentas externas mudam arquivos o tempo todo; reler o disco a cada tick evita um cache que fica velho e dispensa watcher de arquivos (<code>src/repo.ts:11</code>, <code>src/files/state.ts:56-58</code>). O custo é E/S contínua e <code>git diff</code> repetido, inclusive fora da aba, sem verificação de mtime.</div>
+
+    <div class="callout why"><strong>Grupo de arquivos e helpers vindos do módulo 01/03 por importação direta.</strong> Este módulo reutiliza <code>listEntries</code>, <code>readPreview</code>, <code>sizeText</code>, <code>readDiff</code>, <code>createHelix</code> e <code>createAgent</code> sem camada de abstração própria. Isso mantém os arquivos de <code>files/</code> e <code>diff/</code> pequenos (363 linhas no total), mas puxa para a aba Diffs a lógica de execução de git e para a aba Arquivos helpers de repositório que também pertencem ao núcleo.</div>
+
+    <h2 id="analise">7. Análise crítica</h2>
+
+    <h3>Pontos fortes</h3>
+    <ul class="ok-list">
+      <li>Separação clara entre estado (<code>src/files/state.ts</code>, <code>src/diff/state.ts</code>) e apresentação (<code>src/files/view.ts</code>, <code>src/diff/view.ts</code>), com views degeneradas em <code>Line[]</code> fáceis de testar.</li>
+      <li>Escrita nenhuma: as duas abas são somente leitura; não enviam mensagens ao agente nem alteram o repositório. A sanitização de texto externo fica centralizada em <code>plain()</code> (<code>src/ui-kit.ts:157</code> via <code>seg()</code> em <code>src/pane/lines.ts:31-32</code>), removendo caracteres de controle que quebrariam o terminal.</li>
+      <li>Limites explícitos contra travamento: 1 MiB de preview, 8000 caracteres para NUL, 1000 entradas, 200 contagens de não rastreado e 400 linhas de diff.</li>
+      <li>Guarda de corrida por caminho em <code>load</code>, <code>show</code> e <code>diffs.show</code>, evitando que a resposta de uma pasta/alvo anterior sobrescreva a pasta/alvo atual quando o alvo mudou (<code>src/files/state.ts:47-54</code>, <code>src/diff/state.ts:31-35</code>).</li>
+      <li>Cobertura de cenários dos requisitos em <code>tests/scenarios/files.test.tsx</code> e <code>tests/behavior.test.tsx:37-58</code>, incluindo filtro, badges, binário, grande demais, Helix fora/dentro do herdr, referência ao prompt e diff colorido no Workbench.</li>
+      <li>Mensagens de estado vazio/ausência de git/repositório orientam o próximo passo (<code>src/diff/view.ts:20-23,46</code>, <code>src/files/view.ts:59-65</code>).</li>
+    </ul>
+
+    <h3>Riscos de segurança</h3>
+    <ul>
+      <li>Não há achado crítico no escopo. Os caminhos que viram argumento de processo passam por arrays sem shell (<code>src/helix.ts:41,49,58,60</code>) e o comando do herdr usa <code>shellQuote</code> (<code>src/helix.ts:60</code>, <code>src/paths.ts:4</code>); o <code>git</code> recebe <code>--literal-pathspecs</code> e caminhos após <code>--</code> (<code>src/git/commands.ts:56-61,175-179</code>).</li>
+      <li>Inferência: como <code>readPreview</code> resolve <code>join(root, path)</code> sem checar <code>realpath</code> (<code>src/repo.ts:139-142</code>), um symlink dentro do projeto aponta para qualquer arquivo legível pelo usuário e seu conteúdo apareceria no painel. Como o usuário navega pelos próprios arquivos com os próprios direitos, o impacto é baixo; ainda assim seria um vazamento caso a captura do terminal fosse compartilhada.</li>
+      <li>Conteúdo de arquivo/diff é texto não confiável e passa por <code>seg</code>/<code>textLine</code>, que aplicam <code>plain()</code> (<code>src/ui-kit.ts:157</code>); não há injeção de escape ANSI nos caminhos de texto.</li>
+    </ul>
+
+    <h3>Consistência e duplicação</h3>
+    <ul>
+      <li>Há duas classificações independentes do mesmo <code>Change</code>: <code>badgeOf</code> em <code>src/files/badges.ts:17-24</code> decide entre <code>!</code>, <code>D</code>, <code>M</code>, <code>N</code>, <code>S</code>, <code>I</code>; <code>markOf</code> em <code>src/diff/view.ts:13-18</code> usa a coluna XY crua e colore só <code>?</code>, <code>A</code> e <code>D</code>. Para um arquivo <code>AM</code> (adicionado no índice e modificado de novo no working tree), Arquivos mostra <code>M</code> e Diffs mostra <code>A</code>; para <code>??</code>, Arquivos mostra <code>N</code> e Diffs mostra <code>?</code>. A aba Git ainda importa <code>markOf</code> de <code>src/diff/view.ts</code> (<code>src/git/status.ts:6</code>), espalhando a regra por três lugares.</li>
+      <li><code>folderBadge</code> usa identidade dos objetos <code>Badge</code> num <code>Set</code> para ordenar por <code>RANK</code> (<code>src/files/badges.ts:15,36-39</code>); funciona porque todas as constantes são singleton, mas é frágil a qualquer criação dinâmica futura de badge (um objeto novo não seria encontrado em <code>RANK</code>).</li>
+      <li><code>markOf</code> cobre <code>x === '?' || x === ' ' ? y : x</code> (<code>src/diff/view.ts:15</code>), o que para <code>??</code> devolve <code>?</code> (correto), mas renomeações <code>R</code>, cópias <code>C</code> e <code>T</code> aparecem com marca crua e tom <code>warn</code>; não há teste desses estados em Diffs.</li>
+    </ul>
+
+    <h3>Desempenho e acoplamento</h3>
+    <ul>
+      <li>A cada tick de 6 s, <code>core.onRefresh</code> executa <code>load()</code> de Arquivos mesmo com outra aba à mostra: isso roda <code>listEntries</code> (um <code>readdir</code> mais cópia/ordenação de até 1000 itens) por tick (<code>src/files/state.ts:46-58</code>; registro em <code>src/studio.ts:68-69</code>). Quando a aba Arquivos está ativa, <code>show(target())</code> relê o arquivo inteiro (até 1 MiB) a cada 6 s; na aba Diffs, <code>readDiff</code> dispara um <code>git diff</code> a cada 6 s para o arquivo mostrado, sem checar mtime/tamanho (<code>src/diff/state.ts:31-41</code>). Para um arquivo grande ou um diff caro, o custo é contínuo e desnecessário se nada mudou.</li>
+      <li>O <code>createEffect</code> chama <code>show(target())</code> a cada movimento de cursor; não há debounce nem cancelamento. A movimentação rápida com <code>j</code>/<code>k</code> dispara várias leituras concorrentes; o guarda <code>path === target()</code> descarta as de outros caminhos, mas duas leituras do mesmo caminho (por exemplo, duas atualizações com <code>r</code> ou um tick durante a edição) podem terminar fora de ordem e gravar a mais antiga por último (<code>src/files/state.ts:51-54</code>, <code>src/diff/state.ts:31-35</code>).</li>
+      <li>Acoplamento direto a helpers do núcleo e do git: <code>src/files/state.ts:9-11</code> importa <code>repo.ts</code>/<code>types.ts</code> e o estado das duas abas depende de campos do <code>Repo</code> populados por 14 comandos git (<code>src/repo.ts:52-67</code>); <code>src/diff/state.ts:7-8</code> importa <code>filterAction</code> de <code>files/state.ts</code> e <code>gitIn/readDiff</code> de <code>git/commands.ts</code>. Funciona, mas qualquer mudança no formato de <code>Repo</code> ou em <code>filterAction</code> atinge Arquivos/Diffs em cascata.</li>
+    </ul>
+
+    <h3>Testes</h3>
+    <ul>
+      <li>Os cenários cobrem o caminho feliz e os avisos principais, mas não cobrem: (a) diff que existe só no stage com working tree igual ao HEAD (<code>MM</code>/<code>AD</code>), onde o comportamento atual mostra <code>sem diferenças para mostrar</code>; (b) abrir arquivo/diff na doca e expandir para Workbench, onde <code>open</code> residual prevalece sobre o cursor; (c) erros de permissão vs arquivo inexistente no preview e falha de <code>readDiff</code>; (d) estados <code>AM</code>, <code>AD</code>, renomeação e cópia nos badges; (e) pasta com mais de 1000 entradas; (f) corrida de leituras do mesmo caminho; (g) symlink para diretório. As evidências dos gaps estão em <code>tests/scenarios/files.test.tsx:21-190</code> e <code>tests/ec-studio.test.ts:180-196</code>.</li>
+    </ul>
+
+    <h3>Código morto e limites silenciosos</h3>
+    <ul>
+      <li>Não encontrei exportações sem uso nas duas pastas: <code>filterAction</code>, <code>matches</code>, <code>createFiles</code>, <code>previewLines</code>, <code>filesLines</code>, <code>badgeOf</code>, <code>fileBadge</code>, <code>folderBadge</code>, <code>createDiffs</code>, <code>markOf</code>, <code>diffText</code>, <code>diffLines</code> e <code>noRepo</code> são consumidos em <code>src/studio.ts</code> ou em outras abas (<code>src/git/status.ts:6</code>, <code>src/git/tab.ts:6</code>).</li>
+      <li>Dois limites são aplicados em <code>src/repo.ts</code> e não aparecem em nenhuma mensagem da UI: <code>MAX_ENTRIES = 1000</code> (<code>src/repo.ts:12,121</code>) e a contagem de apenas <code>MAX_COUNTED = 200</code> não rastreados (<code>src/repo.ts:14-15,73-79</code>). Numa pasta com mais de 1000 itens a lista parece completa; a partir do 201º não rastreado a coluna <code>+N</code> fica zerada.</li>
+      <li>Arquivo vazio: <code>readPreview</code> faz <code>''.split('\n')</code> e devolve <code>lines: ['']</code> (<code>src/repo.ts:146</code>), então a view desenha <code>1</code> como se houvesse uma linha vazia, enquanto <code>countLines</code> retorna 0 para vazio (<code>src/repo.ts:35</code>) — inconsistência cosmética.</li>
+      <li>Simlinks: <code>nodeSystem.fs.list</code> devolve <code>kind: 'other'</code> e <code>isLink</code> para link simbólico (<code>src/exec.ts:120-124</code>), e <code>listEntries</code> descarta o campo ao mapear <code>isDir: entry.kind === 'dir'</code> (<code>src/repo.ts:118-120</code>). Um symlink para diretório aparece como arquivo; ao acionar, <code>readPreview</code> falha ao ler o diretório e mostra <code>o arquivo não existe mais</code> (<code>src/repo.ts:147-149</code>, <code>src/files/view.ts:29</code>).</li>
+    </ul>
+
+    <h2 id="resumo">8. Resumo e urgências</h2>
+    <h3>Acertos</h3>
+    <ul class="ok-list">
+      <li>Estado e view separados em módulos pequenos, com views puras em <code>Line[]</code> e clique/teclado unificados.</li>
+      <li>Nenhuma escrita destrutiva e entrada de texto externa sanitizada por <code>plain()</code> antes de virar célula.</li>
+      <li>Limites de segurança de execução para I/O e renderização: 1 MiB de preview, 1000 entradas, 400 linhas de diff e heurística de binário igual à do git.</li>
+      <li>Filtro e comparação reutilizados, com rascunho e limpeza consistentes entre abas.</li>
+      <li>Integração com Helix (herdr e terminal padrão), agente (inserção no prompt sem envio) e aba Git (<code>markOf</code>, <code>diffText</code>) resolvida sem duplicar o renderizador de diff.</li>
+    </ul>
+    <h3>Erros / fragilidades</h3>
+    <ul class="bad-list">
+      <li>A aba Diffs compara só contra <code>HEAD</code>; mudanças que estão apenas no stage e ausentes do working tree aparecem como “sem diferenças”.</li>
+      <li><code>open</code> da doca fica preso ao expandir para o Workbench, mostrando preview/Helix/diff de um arquivo diferente do cursor.</li>
+      <li>Releitura de 6 s executa listagem/preview/<code>git diff</code> sem verificar atividade da aba ou mudança de arquivo, e leituras do mesmo caminho podem concluir fora de ordem.</li>
+      <li>Classificação de estado duplicada entre <code>badges.ts</code> e <code>diff/view.ts</code>, divergindo em estados compostos como <code>AM</code> e <code>??</code>.</li>
+      <li>Erros de leitura/diff e limites de 1000 entradas/200 contagens viram mensagens enganosas ou truncamento silencioso; symlink para pasta e arquivo vazio têm tratamento impreciso.</li>
+    </ul>
+    <h3>Problemas a corrigir</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Problema</th><th>Evidência</th><th>Impacto</th><th>Correção sugerida</th><th>Urgência</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Aba Diffs mostra “sem diferenças para mostrar” para arquivo cujo diff está só no stage e cujo working tree voltou ao HEAD (<code>MM</code>/<code>AD</code>).</td><td><code>src/diff/state.ts:31-34</code>; <code>src/git/commands.ts:174-179</code></td><td>Mudança já marcada para commit some da revisão; pessoa pode concluir que não há alteração e commitar às cegas.</td><td>Ler <code>git diff --cached</code> quando <code>x !== ' '</code> e <code>git diff</code> quando <code>y !== ' '</code> (ou concatenar as duas seções) e exibir o resultado combinado; adicionar teste com <code>MM</code> e <code>AD</code>.</td><td><span class="sev sev-alta">Alta</span></td></tr>
+        <tr><td>2</td><td><code>open</code> da doca permanece ativo no Workbench e tem precedência sobre o cursor em Arquivos e Diffs.</td><td><code>src/files/state.ts:43-44,83-87</code>; <code>src/diff/state.ts:20-25,43-47</code></td><td>Após abrir um arquivo/diff na doca e expandir para Workbench, a coluna direita, <code>e</code> e <code>y</code> usam o arquivo antigo em vez da linha do cursor até pressionar <code>h</code>.</td><td>Ignorar <code>open</code> na composição de <code>file()</code> quando <code>core.wide()</code> for verdadeiro, ou limpar <code>open</code> num efeito na transição para Workbench; cobrir com cenário.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>3</td><td>Releitura periódica de 6 s executa <code>listEntries</code> mesmo com outra aba visível e relê preview/<code>git diff</code> inteiros sem checar alteração.</td><td><code>src/files/state.ts:46-58</code>; <code>src/diff/state.ts:31-41</code>; <code>src/studio.ts:337-340</code></td><td>E/S contínua em projeto grande e processos <code>git</code> repetidos; desperdício de CPU/bateria sem benefício quando nada mudou.</td><td>Só reler a aba ativa (ou marcar <code>isHere()</code> em <code>load</code>/<code>reload</code>), comparar <code>mtime</code>/tamanho antes de reler preview e diff, e reduzir a frequência quando não houver foco.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>4</td><td>Classificação do estado git duplicada e divergente entre Arquivos (<code>badgeOf</code>) e Diffs/Git (<code>markOf</code>).</td><td><code>src/files/badges.ts:17-24</code>; <code>src/diff/view.ts:13-18</code></td><td>O mesmo <code>AM</code> aparece como <code>M</code> em Arquivos e <code>A</code> em Diffs/Git; <code>??</code> aparece como <code>N</code> e <code>?</code>. Regras podem evoluir em direções diferentes e confundir o usuário.</td><td>Centralizar a classificação de <code>Change</code> numa única função tipada (marca, tom, rótulo) e derivar <code>badgeOf</code>, <code>markOf</code> e o status da aba Git dela.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>5</td><td>Leituras assíncronas do mesmo caminho podem terminar fora de ordem e sobrescrever o resultado mais novo.</td><td><code>src/files/state.ts:46-54</code>; <code>src/diff/state.ts:31-35</code></td><td>O guarda compara só o caminho; duas leituras do mesmo arquivo (tick + <code>r</code>, ou edição externa durante leitura lenta) podem deixar preview/diff desatualizado na tela.</td><td>Adicionar contador de sequência (ou <code>AbortController</code>) por alvo e só aplicar o resultado da requisição mais recente, inclusive para o mesmo caminho.</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>6</td><td>Falhas de leitura/diff são apresentadas como ausência de conteúdo: qualquer erro no preview vira <code>missing</code> e <code>readDiff</code> ignora <code>exitCode</code>/<code>stderr</code>.</td><td><code>src/repo.ts:147-149</code>; <code>src/git/commands.ts:174-183</code>; <code>src/diff/view.ts:30-36</code>; <code>src/files/view.ts:25-35</code></td><td>Erro de permissão aparece como “o arquivo não existe mais”; falha de git (timeout/corrupção) aparece como “sem diferenças para mostrar”, escondendo a causa real.</td><td>Distinguir <code>ENOENT</code> de <code>EACCES</code> em <code>readPreview</code>, checar <code>ran.exitCode</code> em <code>readDiff</code> e exibir a primeira linha do erro com orientação de atualizar com <code>r</code>.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>7</td><td>Truncamento silencioso: diretório limitado a 1000 entradas e contagem de não rastreados limitada aos 200 primeiros, sem aviso na interface.</td><td><code>src/repo.ts:12,14-15,77-79,121</code>; <code>src/files/view.ts:51-53</code>; <code>src/diff/view.ts:48-60</code></td><td>Listas e contagens parecem completas quando estão cortadas; em pastas grandes (ex.: <code>node_modules</code>, <code>dist</code>) arquivos somem sem explicação e o <code>+N</code> fica zerado.</td><td>Retornar <code>total</code>/flag de truncamento de <code>listEntries</code> e mostrar “mostrando 1000 de N” como já feito em Issues; indicar contagem parcial dos não rastreados.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>8</td><td>Symlink para diretório é tratado como arquivo comum e o preview falha como inexistente.</td><td><code>src/repo.ts:118-120</code>; <code>src/exec.ts:120-124</code>; <code>src/files/view.ts:69-75</code></td><td>Não é possível navegar por pastas simbólicas; acionar o item mostra um falso “o arquivo não existe mais”.</td><td>Preservar <code>isLink</code> em <code>Entry</code> e resolver o destino com <code>stat</code>/<code>realpath</code> para decidir se é pasta; exibir marca de link e evitar seguir links para fora da raiz, se desejado.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>9</td><td>Arquivo vazio exibe uma linha numerada <code>1</code> em vez de indicar arquivo vazio.</td><td><code>src/repo.ts:146</code>; <code>src/files/view.ts:34-40</code></td><td>Inconsistência visual: um arquivo de 0 bytes parece ter uma linha vazia; <code>countLines</code> já o trata como 0 linhas.</td><td>Quando o texto lido for <code>''</code>, devolver <code>lines: []</code> com um estado <code>empty</code> (ou mensagem “arquivo vazio”) e ajustar <code>previewLines</code>.</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>10</td><td>Colorização do diff não reconhece diff combinado de conflito nem metadados como <code>\ No newline at end of file</code>; marcadores de conflito viram linhas verdes/vermelhas.</td><td><code>src/diff/view.ts:25-28</code></td><td>Durante um conflito de merge, <code>++&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> e <code>--&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> do diff combinado são coloridos como adições/remoções, atrapalhando a leitura.</td><td>Reconhecer <code>diff --cc</code>, prefixos duplos de diff combinado e linhas <code>\ No newline</code>/<code>Binary files</code>; pintar marcadores de conflito em tom próprio (<code>warn</code>/<code>bad</code>).</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · gerado em 21/12/2026 por análise estática do código</div>
+</body>
+</html>

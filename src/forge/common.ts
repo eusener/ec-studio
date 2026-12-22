@@ -40,6 +40,33 @@ export const cleanText = (text: string): string =>
 /** O mesmo, numa linha só. */
 export const cleanLine = (text: string): string => cleanText(text).replace(/\s*\n\s*/g, ' ').trim()
 
+/** Uma issue com os comentários, igual nos três provedores. */
+export type Readable = {
+  title: string
+  body: string
+  url: string
+  author: string
+  createdAt: string
+  labels: readonly string[]
+  /** undefined quando não deu para lê-los. */
+  comments: readonly { author: string; createdAt: string; body: string }[] | undefined
+}
+export const markdownOf = (number: number, told: Readable): string => {
+  const by = (one: { author: string; createdAt: string }) => `@${cleanLine(one.author) || '?'} em ${one.createdAt.slice(0, 10)}`
+  const labels = told.labels.map(cleanLine).filter(Boolean)
+
+  return `${[
+    `# #${number} ${cleanLine(told.title)}`,
+    '',
+    cleanLine(told.url),
+    `por ${by(told)}${labels.length > 0 ? ` · ${labels.join(' · ')}` : ''}`,
+    '',
+    cleanText(told.body).trim() || '_(sem descrição)_',
+    ...(told.comments ?? []).flatMap(one => ['', '---', '', `## ${by(one)}`, '', cleanText(one.body).trim()]),
+    ...(told.comments === undefined ? ['', '---', '', '_(não deu para ler os comentários)_'] : []),
+  ].join('\n')}\n`
+}
+
 /** Só o painel abre e fecha um bloco de dados: as marcas dentro do texto perdem o `<`. */
 export const neutralize = (text: string, mark = 'issue-data'): string => text.replace(new RegExp(`<(\\s*/?\\s*${mark})`, 'gi'), '‹$1')
 

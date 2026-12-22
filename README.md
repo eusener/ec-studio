@@ -35,6 +35,14 @@ O script liga, por links, o plugin, as skills e o agente em `~/.config/opencode`
 
 Reinicie o OpenCode e tecle `<leader>j`.
 
+### Atualização
+
+```bash
+./ec-studio/scripts/update.sh
+```
+
+Traz a última versão do `origin` e religa o plugin, as skills e os agentes, como o `install.sh`. Só avança o branch: com mudanças locais em arquivos do repositório, ou com commits que o `origin` não tem, ele para sem mudar nada e diz o porquê. Quem instalou com `--project <pasta>` passa a mesma opção. Depois, reinicie o OpenCode.
+
 ## Como usar
 
 O teclado tem três modos, e a régua do painel mostra em qual se está:
@@ -47,7 +55,6 @@ O painel abre sozinho ao entrar numa sessão quando o terminal tem 144 colunas o
 
 | Comando | Faz |
 | --- | --- |
-| `<leader>j` | Abre o painel e entra nele |
 | `/ec-studio` | Abre e fecha o painel |
 | `/ec-workbench`, `/ec-wb` | Abre e fecha o Workbench |
 | `/ec-projeto` | Resumo do projeto no chat |
@@ -60,11 +67,17 @@ A janela inteira, com a lista à esquerda e o detalhe do cursor à direita.
 ![Workbench na aba Arquivos](docs/assets/workbench-files.png)
 ![Workbench na aba Specs](docs/assets/workbench-spec.png)
 
-### Teclas
+## Teclado
 
 Tudo o que a tecla faz também se faz com um clique. No painel, `0` mostra esta lista.
 
-#### Em todas as abas
+### No prompt
+
+| Atalho | Ação |
+| --- | --- |
+| `<leader>j` | Abre o painel e entra nele; a opção `enterKey` o troca |
+
+### Em todas as abas
 
 | Tecla | Ação |
 | --- | --- |
@@ -83,10 +96,9 @@ Tudo o que a tecla faz também se faz com um clique. No painel, `0` mostra esta 
 | `q` | Fecha o Workbench |
 | `esc` | Devolve o teclado ao prompt; no Workbench, também o fecha |
 | `0` | Abre e fecha a ajuda |
+| `1` `2` `3` `4` `5` `6` | Troca de aba, na ordem em que elas aparecem |
 
-Os números `1` a `6` trocam de aba.
-
-#### Arquivos
+### Arquivos
 
 | Tecla | Ação |
 | --- | --- |
@@ -94,7 +106,7 @@ Os números `1` a `6` trocam de aba.
 | `e` | Abre no Helix |
 | `y` `@` | Põe `@arquivo` ou `@pasta/` no prompt |
 
-#### Diffs
+### Diffs
 
 | Tecla | Ação |
 | --- | --- |
@@ -102,7 +114,7 @@ Os números `1` a `6` trocam de aba.
 | `e` | Abre no Helix |
 | `y` `@` | Põe no prompt o pedido de revisão do diff |
 
-#### Git
+### Git
 
 | Tecla | Ação |
 | --- | --- |
@@ -127,7 +139,7 @@ Os números `1` a `6` trocam de aba.
 
 `l` ou Enter aciona a linha: põe e tira do stage, troca de branch, abre o menu de um commit (reverter, emendar) e os botões de stash, tags, upstream, limpar mescladas e clonar. Clonar por `dono/repo` precisa do `gh`. `[` e `]` trocam entre as sub-abas Status, CI e Segurança.
 
-#### CI
+### CI
 
 As teclas da sub-aba CI, da aba Git, valem no lugar das da aba enquanto ela está à mostra.
 
@@ -166,7 +178,7 @@ O provedor e o login são os mesmos das Issues. O que cada um não tem aparece c
 | Ligar e desligar workflows | sim | não | sim | não |
 | Cache | sim | só apagar tudo | não | não |
 
-#### Segurança
+### Segurança
 
 As teclas da sub-aba Segurança, da aba Git, que mostra os alertas de segurança abertos do repositório no GitHub: Dependabot, code scanning e secret scanning.
 
@@ -184,12 +196,12 @@ O pedido do `n` chama o agente `ec-studio-security`, que só lê o repositório,
 
 O painel nunca recebe o valor de um segredo: o `gh` só devolve o tipo, a validade, o arquivo, a linha e o commit. Nenhuma tecla dispensa, reabre ou muda um alerta. No GitLab, no Gitea e no Forgejo a sub-aba só diz que não os lê.
 
-#### Specs
+### Specs
 
 | Tecla | Ação |
 | --- | --- |
 | `i` | Edição rápida do documento |
-| `e` | Abre o documento no Helix |
+| `e` | Abre o documento no Helix; nas Issues, a issue com os comentários |
 | `s` | Pede ao agente para reconciliar os artefatos com o que você editou |
 | `x` | Executa a change (dois toques se ela depende de outra pendente); nas Issues, comenta e fecha a issue de uma change arquivada (dois toques) |
 | `v` | Pede a revisão elephant-goldfish |
@@ -207,7 +219,7 @@ O painel nunca recebe o valor de um segredo: o `gh` só devolve o tipo, a valida
 
 As changes, o detalhe e os documentos se releem sozinhos: a cada 8 segundos com a aba à vista, e até 2 segundos depois de o agente mexer numa change. A edição rápida nunca grava por cima do que mudou no disco sem perguntar, e um documento com mais de 90 000 caracteres só se edita no Helix.
 
-#### Issues
+### Issues
 
 A sub-aba Issues, da aba Specs, mostra as issues abertas do repositório, em grupos pelos rótulos `Crítica`, `Alta`, `Média` e `Baixa`, com a change que cita cada uma. Funciona também num projeto sem OpenSpec. A lista se relê a cada minuto, só com a sub-aba à mostra, e vai até as 1000 issues criadas por último.
 
@@ -227,7 +239,7 @@ Nada vai ao provedor no primeiro toque: criar, comentar e fechar mostram antes o
 - `tea` sem `labels create`: o rótulo é criado por `tea api`;
 - GitLab recusando a criação de uma issue por excesso de pedidos ou por texto inválido.
 
-#### Problemas do manual
+### Problemas do manual
 
 Num projeto com manual técnico, `m` na sub-aba Issues lista os problemas que ele registra, do mais urgente ao menos, com a issue de cada um.
 
@@ -243,7 +255,7 @@ As issues nascem com os rótulos `manual-tecnico` e o da urgência, criados se f
 
 O lote cria uma issue a cada 2 segundos e para no primeiro erro. Se o provedor limitar a criação, ele espera 1 minuto e tenta de novo, até 3 vezes. Depois de uma parada, ou de o OpenCode recarregar o plugin, `i` continua de onde parou, sem repetir. Com mais de 500 issues com o rótulo não dá para conferir as repetidas, e nada é criado.
 
-#### Projeto
+### Projeto
 
 São duas sub-abas. **Resumo** mostra o nome, a versão, o remoto, o estado do git, os últimos 3 commits, as linguagens e a stack; ela não tem teclas próprias. **Manual** mostra o manual técnico do projeto: a contagem de problemas por urgência, os módulos com o que mudou desde a análise de cada um, os críticos, o código sem módulo, os benchmarks e a validação. As teclas são as dela:
 
@@ -266,7 +278,7 @@ O painel nunca escreve páginas do manual: ele põe o pedido no prompt, com o te
 
 O manual fica em `manual_tecnico/`, no seu repositório, no mesmo formato do ec-studio do Claude Code.
 
-#### Testes
+### Testes
 
 | Tecla | Ação |
 | --- | --- |
@@ -362,6 +374,19 @@ npm test                                                 # testes, com o OpenCod
 node scripts/check-scenarios.mjs <change>                # cenários do OpenSpec sem teste
 ./scripts/prints.sh                                      # refaz as imagens de docs/assets
 ```
+
+`npm run check` também confere a seção [Teclado](#teclado) contra o mapa de teclas do painel: uma tecla que falta, ou uma que o painel não tem, faz ele falhar.
+
+### Publicação
+
+```bash
+scripts/release.sh minor --dry-run   # as conferências e o resumo, sem mudar nada
+scripts/release.sh minor             # patch (o padrão), minor ou major
+```
+
+Só no branch `main`, com a árvore limpa e em dia com o `origin/main`. O script roda `npm run check` e `npm test` ao mesmo tempo, mostra a versão nova, o `origin`, os commits que entram e os módulos desatualizados do manual técnico, e pede confirmação; sem terminal, só com `--yes`. Então sobe a versão no `package.json`, no `package-lock.json` e em `docs/index.html`, commita, cria a tag `ec-studio-v<versão>` e envia o branch e a tag juntos.
+
+Se o envio falhar, o commit e a tag ficam só na máquina, e rodar o script de novo envia essa mesma versão. A página de release sai por último, pelo `gh`, pelo `glab` ou pelo `tea`, conforme o `origin`; num host próprio, `EC_FORGE=gitlab` ou `EC_FORGE=gitea` diz qual. Se ela falhar, a versão continua publicada, e a última linha diz `página: pendente (<causa>)`, com o comando para criá-la à mão: `scripts/forge-release.sh <tag> [<tag-anterior>]`.
 
 O que o plugin usa da API do OpenCode está em [docs/opencode-api.md](docs/opencode-api.md), e a conferência à mão em [docs/roteiro-manual.md](docs/roteiro-manual.md).
 

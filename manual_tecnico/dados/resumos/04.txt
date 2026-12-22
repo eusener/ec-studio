@@ -1,0 +1,25 @@
+MODULO: 04 · CI e provedores (forges)
+ARQUIVO: 04-ci-forges.html
+DESCRICAO: Integra o ec-studio aos provedores GitHub, GitLab, Gitea e Forgejo pelos CLIs locais e monta a sub-aba CI da aba Git com runs, jobs, log ao agente, disparo, artefatos, workflows e cache.
+SUBMODULOS: detecção de provedor e remoto, Issues por provedor, CI por provedor, estado e acompanhamento do CI, ações e telas do CI
+ACERTOS:
+- Contrato de provedor único para Issues e CI, com falha, indisponibilidade e falta de login separadas.
+- Nenhum token próprio: usa os CLIs e logins já existentes e compartilha a detecção entre Issues e CI por projeto.
+- Fila única e relógio único respeitam o provedor; até 5 runs acompanhados com aviso mesmo fora da sub-aba.
+- Log e issue tratados como texto de terceiros, com limpeza de controles, marca neutralizada e limites de tamanho.
+- Artefatos fora do repositório, nome sanitizado, download por .parcial com rename e confirmação acima de 500 MB.
+ERROS:
+- Falha da leitura prévia de histórico antes do disparo no Gitea pode fazer o waitFor adotar um run antigo do branch.
+- STALE_MS de 2 minutos pode encerrar o acompanhamento de um rerun e notificar o resultado antigo como final.
+- Workflow ausente no upstream local é omitido do disparo sem aviso nem fallback para campos livres.
+- No Forgejo, todas as operações derivam dos últimos 50 jobs lidos em /tasks?limit=50.
+- Pendências de higiene: sha sem neutralização no prompt, .parcial abandonada em falha, comentários sem paginação e validação de tipo number ausente.
+PROBLEMAS:
+- Média | Fallback do waitFor no Gitea pode adotar run workflow_dispatch antigo quando a leitura prévia do histórico falha | src/ci/actions.ts:397
+- Média | STALE_MS de 2 minutos solta o rerun e notifica o resultado antigo como final | src/ci/state.ts:206
+- Média | Workflow ausente no upstream local é filtrado fora da lista de disparo sem aviso | src/ci/actions.ts:302
+- Média | Forgejo lê só os últimos 50 jobs e perde runs e histórico antigos | src/forge/gitea-ci.ts:103
+- Baixa | sha entra no prompt sem cleanLine ou neutralize | src/ci/ask.ts:24
+- Baixa | Download que falha deixa a pasta .parcial no disco até nova tentativa | src/ci/actions.ts:428
+- Baixa | Comentários de issues leem só a primeira página no Gitea e no GitLab | src/forge/gitea.ts:105
+- Baixa | invalidValue não valida input number nem choice sem opções | src/ci/inputs.ts:224

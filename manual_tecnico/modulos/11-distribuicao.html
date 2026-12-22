@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11 · Distribuição e scripts — Manual Técnico</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="../assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>Módulo 11</small></div>
+  <nav><a href="../index.html">← Índice</a><a href="../index.html#consolidado">Consolidado</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Nesta página</h4>
+    <ol>
+      <li><a href="#visao-geral">1. Visão geral</a></li>
+      <li><a href="#componentes">2. Componentes</a></li>
+      <li><a href="#fluxos">3. Fluxos</a></li>
+      <li><a href="#regras">4. Regras de negócio</a></li>
+      <li><a href="#exemplos">5. Exemplos práticos</a></li>
+      <li><a href="#decisoes">6. Por que está assim</a></li>
+      <li><a href="#analise">7. Análise crítica</a></li>
+      <li><a href="#resumo">8. Resumo e urgências</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <h1>Distribuição e scripts</h1>
+    <p class="lead">Instala e atualiza o ec-studio no OpenCode por links simbólicos, publica versões com tag e página de release no provedor do <code>origin</code>, e mantém a documentação e as specs conferidas contra o código.</p>
+    <p class="meta">Escopo: <code>scripts/*</code>, <code>package.json</code>, <code>tsconfig.json</code></p>
+
+    <h2 id="visao-geral">1. Visão geral</h2>
+    <p>O ec-studio no OpenCode não é distribuído por marketplace nem por pacote npm: o OpenCode carrega o plugin, as skills e o agente direto de um clone do repositório, por links simbólicos em <code>~/.config/opencode</code> (ou em <code>&lt;pasta&gt;/.opencode</code>). Este módulo é a camada que torna essa distribuição manual e previsível: um instalador idempotente, um atualizador que só avança por fast-forward, um publicador que confere antes de mudar e um criador de página de release que nunca derruba uma tag já enviada.</p>
+    <p>Além da distribuição, o módulo abriga as conferências de repositório que rodam por linha de comando: <code>npm run check</code> compara o mapa de teclas do painel com a seção <em>Teclado</em> do README; <code>scripts/check-parity.ts</code> lista teclas e requisitos da referência <code>ec-studio-claude</code> que faltam aqui; e <code>scripts/check-scenarios.mjs</code> cobra que cada cenário novo ou modificado de uma change tenha teste ou passo manual no roteiro.</p>
+    <p><strong>Usuários:</strong> quem instala o plugin numa máquina, quem atualiza outra máquina, quem publica uma versão e quem mantém o projeto (as conferências e o script de capturas).</p>
+
+    <h3>Submódulos</h3>
+    <div class="grid">
+      <div class="card"><strong>Instalador por links</strong><br><code>scripts/install.sh</code> — liga plugin, skills e agentes; troca links quebrados; aposenta nomes <code>ec-spec-*</code>; nunca sobrescreve arquivo real.</div>
+      <div class="card"><strong>Atualizador</strong><br><code>scripts/update.sh</code> — busca o upstream, avança só por fast-forward com a árvore limpa e reexecuta o instalador.</div>
+      <div class="card"><strong>Publicação</strong><br><code>scripts/release.sh</code> — confere tipos, docs e testes em paralelo, sobe a versão, commita, marca a tag, envia atomicamente e retoma envios pendentes.</div>
+      <div class="card"><strong>Página de release</strong><br><code>scripts/forge-release.sh</code> — detecta o provedor do <code>origin</code> e cria a release pelo <code>gh</code>, <code>glab</code> ou <code>tea</code>, com falha rebaixada a aviso.</div>
+      <div class="card"><strong>Conferência de documentação</strong><br><code>scripts/check-docs.ts</code> — compara <code>src/tabs.ts</code> com as tabelas da seção <code>## Teclado</code> do README nos dois sentidos.</div>
+      <div class="card"><strong>Paridade e cenários</strong><br><code>scripts/check-parity.ts</code> e <code>scripts/check-scenarios.mjs</code> — lacunas contra a referência e cenários de change sem teste ou passo manual.</div>
+    </div>
+
+    <div class="callout warn"><strong>Fronteira com outros módulos.</strong> O mapa de teclas em si é do módulo 01 (Núcleo do plugin, host e painel); a detecção de provedor e os CLIs <code>gh</code>/<code>glab</code>/<code>tea</code> no painel são dos módulos 04 (CI e provedores) e 05/07; a geração do manual técnico e a skill que o produz são dos módulos 08 e 10. Aqui só se descreve como os scripts de distribuição e de conferência consomem esses artefatos. O script do plugin não cria nem altera páginas do manual: apenas consulta o estado pelo <code>manual.py</code>.</div>
+
+    <h2 id="componentes">2. Componentes</h2>
+
+    <h3>Scripts executáveis (Bash)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Script</th><th>Papel</th><th>Entradas / opções</th><th>Efeitos e códigos de saída</th></tr></thead>
+      <tbody>
+        <tr><td><code>scripts/install.sh</code></td><td>Liga plugin, skills e agentes por symlink em <code>~/.config/opencode</code> ou <code>&lt;pasta&gt;/.opencode</code>; troca links quebrados; remove <code>ec-spec-*</code> antigos quando o substituto existe; avisa sobre <code>ec-ide</code>/<code>ec-spec</code> legados.</td><td><code>--project &lt;pasta&gt;</code>, <code>--replace-legacy</code>, <code>-h|--help</code></td><td>Cria diretórios e symlinks; nunca apaga arquivo/pasta real; sai 0 mesmo sem mudanças e imprime “Nada a fazer” ou a lista de mudanças.</td></tr>
+        <tr><td><code>scripts/update.sh</code></td><td>Faz <code>git fetch</code>, avança o branch atual por <code>--ff-only</code> até o upstream e chama o <code>install.sh</code> da versão nova.</td><td><code>--project &lt;pasta&gt;</code>, <code>-h|--help</code></td><td>Recusa (código 1) com árvore rastreada suja, sem upstream, sem rede ou histórico divergente; não toca em arquivos não rastreados.</td></tr>
+        <tr><td><code>scripts/release.sh</code></td><td>Publica uma versão: confere <code>npm run check</code> e <code>npm test</code> em paralelo, sobe a versão em <code>package.json</code>, <code>package-lock.json</code> e <code>docs/index.html</code>, commita, marca a tag, envia com <code>--atomic</code> e cria a página via <code>forge-release.sh</code>.</td><td><code>patch|minor|major</code> (padrão <code>patch</code>), <code>--yes</code>, <code>--dry-run</code>, <code>-h|--help</code></td><td>Só no branch <code>main</code>, limpo e com <code>origin/main</code> ancestral; exige <code>--yes</code> sem terminal; retoma envio pendente; credenciais da URL do <code>origin</code> são apagadas da saída.</td></tr>
+        <tr><td><code>scripts/forge-release.sh</code></td><td>Detecta host, caminho e provedor do <code>origin</code> e cria a página de release de uma tag já publicada usando <code>gh</code>, <code>glab</code> ou <code>tea</code>.</td><td><code>&lt;tag&gt; [&lt;tag-anterior&gt;]</code>; <code>--where &lt;url&gt;</code>; <code>-h|--help</code>; variável <code>EC_FORGE=gitlab|gitea</code></td><td>Valida tags <code>ec-studio-v&lt;x.y.z&gt;</code> locais; falha de provedor/CLI/release existente vira <code>página: pendente (&lt;causa&gt;)</code> com comando manual e saída 0.</td></tr>
+        <tr><td><code>scripts/prints.sh</code></td><td>Refaz as imagens de <code>docs/assets</code> a partir das telas do plugin.</td><td>nenhuma</td><td>Executa <code>node --import ./tests/setup.mjs tests/prints.tsx</code>; depende de <code>chromium</code> e da fonte JetBrainsMono Nerd Font.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Scripts de conferência (Node / TypeScript)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Script</th><th>Função</th><th>Fonte da verdade</th><th>Quando roda</th></tr></thead>
+      <tbody>
+        <tr><td><code>scripts/check-docs.ts</code></td><td>Exporta <code>AREAS</code> e <code>docsProblems()</code>; compara as teclas do painel com as tabelas da seção <code>## Teclado</code> do README.</td><td>Importa <code>TABS</code>, <code>TAB_KEYS</code>, <code>CI_KEYS</code>, <code>SECURITY_KEYS</code>, <code>MANUAL_KEYS</code>, <code>PROBLEM_KEYS</code>, <code>COMMON_KEYS</code> e <code>ENTER_BIND</code> de <code>src/tabs.ts</code>.</td><td>Entra em <code>npm run check</code> (<code>tsc --noEmit &amp;&amp; node scripts/check-docs.ts</code>) e no <code>release.sh</code>.</td></tr>
+        <tr><td><code>scripts/check-parity.ts</code></td><td>Lê o mapa de teclas e os requisitos da referência <code>ec-studio-claude</code> e lista o que falta aqui e não está em <code>docs/diferencas.md</code>.</td><td>Referência: <code>mods/ec-studio/hooks/tabs.ts</code> e <code>openspec/specs</code>. Aqui: <code>src/tabs.ts</code>, <code>openspec/specs</code> e as changes ativas.</td><td>Sob demanda: <code>node scripts/check-parity.ts [&lt;pasta-da-referência&gt;]</code> (padrão <code>../ec-studio-claude</code>); fora do <code>npm run check</code>.</td></tr>
+        <tr><td><code>scripts/check-scenarios.mjs</code></td><td>Exige que cada cenário <code>ADDED</code>/<code>MODIFIED</code> de uma change apareça no título de um teste (<code>&lt;capability&gt; · &lt;cenário&gt;</code>) ou em um passo de <code>docs/roteiro-manual.md</code>.</td><td><code>openspec/changes/&lt;change&gt;/specs</code>, <code>tests/**/*.test.ts(x)</code> e <code>docs/roteiro-manual.md</code>; <code>EC_STUDIO_ROOT</code> troca a raiz.</td><td>Sob demanda, com o nome da change como argumento; sai 1 se faltar e 2 em uso errado/change sem specs.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3><code>package.json</code></h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Campo</th><th>Valor</th><th>Propósito</th></tr></thead>
+      <tbody>
+        <tr><td><code>name</code> / <code>version</code></td><td><code>ec-studio</code> / <code>2.0.0</code></td><td>Identidade do pacote; a versão é o ponto de partida do <code>release.sh</code> e do <code>update.sh</code>.</td></tr>
+        <tr><td><code>type</code> / <code>license</code></td><td><code>module</code> / <code>Apache-2.0</code></td><td>ESM nativo e licença.</td></tr>
+        <tr><td><code>exports</code></td><td><code>.</code> → <code>./src/index.ts</code>; <code>./tui</code> → <code>./src/tui.tsx</code></td><td>Pontos de entrada apontando para TypeScript, resolvidos pelo runtime do OpenCode via <code>index.ts</code>/<code>tui.tsx</code> na raiz.</td></tr>
+        <tr><td><code>files</code></td><td><code>index.ts</code>, <code>tui.tsx</code>, <code>src</code>, <code>skills</code>, <code>agents</code>, <code>scripts</code>, <code>docs</code>, <code>README.md</code></td><td>Layout do repositório; não há publicação npm nesta versão (fora de escopo da change de publicação).</td></tr>
+        <tr><td><code>scripts.check</code></td><td><code>tsc --noEmit &amp;&amp; node scripts/check-docs.ts</code></td><td>Tipos de <code>src</code>, <code>scripts</code> e <code>tests</code> mais a conferência do README.</td></tr>
+        <tr><td><code>scripts.test</code></td><td><code>node --import ./tests/setup.mjs --test 'tests/**/*.test.ts' 'tests/**/*.test.tsx'</code></td><td>Suíte com <code>node:test</code> e harness próprio (OpenCode simulado).</td></tr>
+        <tr><td><code>peerDependencies</code></td><td><code>@opencode/plugin &gt;=2.5.1</code>, <code>@opentui/core</code>, <code>@opentui/solid</code>, <code>solid-js</code></td><td>Dependências fornecidas pelo OpenCode em execução.</td></tr>
+        <tr><td><code>devDependencies</code></td><td>TypeScript 7.1.2, <code>@types/node</code> 26.6.12, pacotes OpenCode/OpenTUI 2.5.1/0.9.19, <code>solid-js</code> 1.9.21</td><td>Desenvolvimento e testes; não há <code>engines</code> declarado.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3><code>tsconfig.json</code></h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Opção</th><th>Valor</th><th>Efeito para este módulo</th></tr></thead>
+      <tbody>
+        <tr><td><code>target</code> / <code>module</code> / <code>moduleResolution</code></td><td><code>ES2022</code> / <code>ESNext</code> / <code>Bundler</code></td><td>Permite importar caminhos com extensão <code>.ts</code> em <code>scripts/check-docs.ts</code> e <code>scripts/check-parity.ts</code>.</td></tr>
+        <tr><td><code>allowImportingTsExtensions</code> / <code>noEmit</code></td><td><code>true</code> / <code>true</code></td><td>Os scripts rodam direto pelo Node com <em>type stripping</em>, sem build.</td></tr>
+        <tr><td><code>strict</code></td><td><code>true</code></td><td>Os tipos dos scripts de conferência entram na checagem.</td></tr>
+        <tr><td><code>include</code></td><td><code>index.ts</code>, <code>tui.tsx</code>, <code>src/**/*</code>, <code>scripts/**/*</code>, <code>tests/**/*</code></td><td>Inclui os scripts TypeScript; o <code>check-scenarios.mjs</code> fica fora por ser JavaScript.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Testes e fixtures ligados ao módulo</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Arquivo</th><th>O que cobre</th></tr></thead>
+      <tbody>
+        <tr><td><code>tests/scenarios/distribution.test.tsx</code></td><td>Instalação por links (nova, idempotente, pasta própria, repositório movido, link de outra origem, <code>ec-spec-*</code> com e sem substituta, <code>--project</code>, <code>--replace-legacy</code>) e o <code>check-scenarios.mjs</code> com raiz de mentira.</td></tr>
+        <tr><td><code>tests/scenarios/release.test.ts</code></td><td>Publicação, recusas sem alterar estado, retomada após envio falho, commits depois da tag pendente, <code>--dry-run</code>, terminal interativo e <code>--yes</code>, segredo redigido, aviso do manual, página em GitHub/GitLab/Gitea e host próprio, atualização com fast-forward, <code>--project</code>, divergência, sem rede e sem upstream.</td></tr>
+        <tr><td><code>tests/docs.test.ts</code></td><td><code>docsProblems()</code> nos dois sentidos, tabela de CI, coerência da página <code>docs/index.html</code> com o mapa de teclas e a versão.</td></tr>
+        <tr><td><code>tests/parity.test.ts</code></td><td><code>reference()</code>, <code>compare()</code>, <code>acceptedIn()</code>, <code>requirementsIn()</code> e o recorte das teclas de Issues.</td></tr>
+        <tr><td><code>tests/fixtures/forge/hosts.tsv</code></td><td>Tabela compartilhada de URLs de remoto usada por <code>tests/forge.test.ts</code> e pelo <code>release.test.ts</code> para manter o <code>--where</code> em paridade com <code>src/forge/detect.ts</code>.</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="callout"><strong>Endpoints, controllers, models, tabelas, jobs, agendamentos e páginas de frontend:</strong> não se aplicam. Este módulo é composto por scripts de linha de comando, configuração de pacote/tipos e testes; não expõe rotas HTTP nem renderiza componente do painel. Os únicos artefatos de saída são symlinks no diretório de configuração do OpenCode, commits e tags no git, um release no provedor e as imagens de <code>docs/assets</code>.</div>
+
+    <h2 id="fluxos">3. Fluxos</h2>
+
+    <h3>3.1 Instalação por links (<code>scripts/install.sh</code>)</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Executar install.sh] --> B{Veio opcao project}
+  B -->|sim| C[Destino pasta .opencode]
+  B -->|nao| D[Destino config opencode]
+  C --> E[Criar pastas plugins skills agents]
+  D --> E
+  E --> F{Links legados ec-ide ou ec-spec}
+  F -->|com --replace-legacy| G[Remover symlinks legados]
+  F -->|sem a opcao| H[Avisar e manter]
+  G --> I[Ligar plugins/ec-studio ao repositorio]
+  H --> I
+  I --> J[Percorrer skills e agents]
+  J --> K{Ja existe no destino}
+  K -->|symlink igual| L[Manter sem mudar]
+  K -->|symlink quebrado ou antigo| M{Trocar destino seguro}
+  M -->|sim| N[Criar ou trocar symlink e listar]
+  M -->|nao| O[Avisar e deixar como esta]
+  K -->|arquivo ou pasta real| O
+  K -->|nao existe| N
+  L --> P[Aposentar ec-spec antigos com substituto]
+  N --> P
+  O --> P
+  P --> Q{Houve mudanca}
+  Q -->|sim| R[Pronto reinicie o OpenCode]
+  Q -->|nao| S[Nada a fazer]
+    </pre>
+    <p>Passo a passo: o script descobre a raiz física do clone (<code>pwd -P</code>, <code>scripts/install.sh:7</code>), monta o destino (<code>scripts/install.sh:8</code> e <code>:29</code>) e cria as três pastas. Links <code>ec-ide</code>/<code>ec-spec</code> em <code>plugins</code> só são removidos com <code>--replace-legacy</code> (<code>:88-97</code>). O plugin é ligado ao próprio repositório (<code>:99</code>); skills (só pastas; arquivos como <code>ORIGEM.md</code> são ignorados, <code>:101-106</code>) e agentes são ligados um a um por <code>link()</code>. Cada link existente é preservado se já aponta para o mesmo lugar, avisado se é arquivo real ou aponta para outro projeto existente, e trocado se está quebrado ou é um nome antigo <code>ec-spec-*</code> desta origem (<code>:49-71</code>). Por fim, <code>retire()</code> apaga <code>skills/ec-spec-intent</code>, <code>skills/ec-spec-review</code> e <code>agents/ec-spec-goldfish.md</code> somente quando o nome <code>ec-studio-*</code> equivalente já existe no repositório e o antigo não existe mais nele (<code>:74-84</code> e <code>:108-110</code>).</p>
+
+    <h3>3.2 Atualização (<code>scripts/update.sh</code>)</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Rodar update.sh] --> B[Verificar git status de arquivos rastreados]
+  B -->|sujo| X[Recusar sem alterar nada]
+  B -->|limpo| C[Ler upstream do branch atual]
+  C -->|sem upstream| X
+  C --> D[git fetch silencioso]
+  D -->|falha de rede| X
+  D --> E[Contar commits que faltam chegar]
+  E -->|zero| F[Executar install.sh]
+  E -->|positivo| G{HEAD e ancestral do upstream}
+  G -->|nao divergiu| X
+  G -->|sim| H[git merge ff-only]
+  H --> I[Executar install.sh da versao nova]
+  F --> J[Comparar HEAD antes e depois]
+  I --> J
+  J --> K[Mensagem de ja atualizado ou atualizado]
+    </pre>
+    <p>O atualizador nunca descarta, guarda ou mescla mudanças locais: arquivos rastreados modificados ou em stage barram tudo (<code>scripts/update.sh:27-28</code>); arquivos não rastreados são ignorados por desenho (<code>:27</code>) e, se a mesclagem fast-forward precisar sobrescrever algum, o próprio <code>git merge</code> aborta com segurança antes de qualquer alteração. O <code>install.sh</code> é lido do disco depois do avanço, então a versão nova é que religa as skills e os agentes (<code>:38</code>); <code>--project</code> é repassado (<code>:19</code>).</p>
+
+    <h3>3.3 Publicação (<code>scripts/release.sh</code>)</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[Rodar release.sh com bump] --> B[git fetch tags do origin]
+  B --> C{Branch main limpo e origin main ancestral}
+  C -->|nao| X[Recusar sem alterar nada]
+  C -->|sim| D[Calcular nova versao e tags locais pendentes]
+  D --> E{Pendencia unica igual a versao atual no HEAD}
+  E -->|sim| F[Modo retomada da mesma versao]
+  E -->|nao| G{Tag nova ou pendencia estranha ja existe}
+  G -->|sim| X
+  G -->|nao| H[Rodar npm run check e npm test em paralelo]
+  F --> H
+  H --> I{Ambas passaram e repositorio intacto}
+  I -->|nao| X
+  I -->|sim| J[Mostrar versao origin commits e estado do manual]
+  J --> K{Simulacao}
+  K -->|sim| Y[Encerrar sem alterar]
+  K -->|nao| L{Confirmacao interativa ou opcao yes}
+  L -->|nao| X
+  L -->|sim| M[Se nao retomada subir versao nos tres arquivos]
+  M --> N[Commit chore versao e criar tag]
+  N --> O[git push atomic origin main e tag]
+  O -->|falha| Z[Commit e tag ficam locais retomar depois]
+  O -->|sucesso| P[Chamar forge-release.sh]
+  P --> Q[Pagina criada ou pendente]
+    </pre>
+    <p>As conferências são pré-condição dura: rodam antes de qualquer escrita e, se falharem, o <code>package.json</code> fica intocado (<code>scripts/release.sh:74-88</code>). Depois delas, o script confere de novo que a árvore e o <code>HEAD</code> não mudaram durante os testes (<code>:89</code>). O bump é feito por um trecho Node embutido que altera <code>version</code> e <code>packages[""].version</code> nos JSONs e troca <code>v&lt;antiga&gt;</code> por <code>v&lt;nova&gt;</code> em <code>docs/index.html</code> (<code>:121-133</code>); se o commit ou a tag falharem, há <code>undo()</code> ou <code>git reset --hard</code> para o <code>HEAD</code> anterior (<code>:118</code>, <code>:134-136</code>). O envio é <code>git push --atomic origin HEAD:refs/heads/main refs/tags/&lt;tag&gt;</code> (<code>:139</code>), de modo que branch e tag chegam juntos ou nenhum chega. Se o envio falhar, o commit e a tag permanecem locais e a próxima execução reconhece a retomada (<code>:55-56</code>). A página é criada por último e sua falha vira apenas aviso (<code>:141</code>).</p>
+
+    <h3>3.4 Página de release (<code>scripts/forge-release.sh</code>)</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[forge-release.sh recebe tag e tag anterior] --> B[Validar prefixo ec-studio-v e tags locais]
+  B -->|invalido| X[Sair 1 sem chamar provedor]
+  B -->|ok| C[Ler remote origin e normalizar URL]
+  C --> D[Escolher provedor github gitlab gitea ou EC_FORGE]
+  D -->|desconhecido| P[Pendente com comando manual e sair 0]
+  D -->|ok| E[Escolher CLI gh glab ou tea]
+  E -->|falta CLI| P
+  E -->|ok| F[Montar notas com assuntos dos commits desde a tag anterior]
+  F --> G{Release ja existe}
+  G -->|sim| P
+  G -->|nao| H[Criar release com timeout de 60s]
+  H -->|falhou| P
+  H -->|ok| I[Imprimir pagina criada e sair 0]
+    </pre>
+    <p>O modo <code>--where &lt;url&gt;</code> isola a detecção e imprime <code>host&lt;TAB&gt;caminho&lt;TAB&gt;provedor</code>, sendo <code>?</code> quando não sabe ou quando a URL é um caminho local (<code>scripts/forge-release.sh:18-33</code> e <code>:77-83</code>). Para tags, <code>notes</code> recebe uma linha <code>- assunto</code> por commit entre a tag anterior e a atual (<code>:103</code>). A saída termina sempre em <code>página: criada</code> ou <code>página: pendente (&lt;causa&gt;)</code>; nos casos pendentes, a mensagem de erro traz o comando pronto para criar a página à mão, escapado com <code>printf '%q'</code> (<code>:136</code>).</p>
+
+    <h3>3.5 Conferência de documentação e paridade</h3>
+    <pre class="mermaid">
+flowchart TD
+  A[src/tabs.ts mapa de teclas] --> C[AREAS por titulo de tabela do README]
+  B[README secao Teclado] --> D[Extrair crases da primeira coluna das tabelas]
+  C --> E[Comparar chaves por titulo]
+  D --> E
+  E -->|falta ou sobra| X[Falhar com tecla e area]
+  E -->|igual| OK[README em dia]
+    </pre>
+    <pre class="mermaid">
+flowchart TD
+  A[check-parity.ts com caminho da referencia] --> B[Ler tabs.ts da referencia via import data URL]
+  B --> C[Ler requisitos das specs da referencia]
+  D[Ler tabs.ts e specs locais mais changes ativas] --> E[Montar lacunas de teclas e requisitos]
+  C --> E
+  E --> F[Filtrar lacunas pelas linhas de docs diferencas.md]
+  F --> G{Linha aceita tem motivo e ainda e lacuna}
+  G -->|nao| X[Erro com pendencias]
+  G -->|sim| H{Alguma fonte veio vazia}
+  H -->|sim| X
+  H -->|nao| OK[Sem pendencias com contagens das fontes]
+    </pre>
+    <p><code>check-docs.ts</code> lê apenas o que está entre crases na primeira coluna de tabelas cujo cabeçalho começa em <code>Tecla</code> ou <code>Atalho</code>, dentro da seção <code>## Teclado</code>; cada título <code>###</code> dessa seção vira uma área e a área <em>Projeto</em> soma as teclas de <code>TAB_KEYS.project</code> e <code>MANUAL_KEYS</code> (<code>scripts/check-docs.ts:15-37</code>). <code>check-parity.ts</code> inclui também as requirements de changes ativas (<code>ADDED</code>/<code>MODIFIED</code>) e trata uma fonte vazia como erro para não dar “sem pendências” falso (<code>scripts/check-parity.ts:40-52</code>, <code>:96-100</code>).</p>
+
+    <h2 id="regras">4. Regras de negócio</h2>
+    <ul>
+      <li><strong>Instalação idempotente:</strong> rodar <code>install.sh</code> de novo sem mudanças não cria, troca nem remove nada e imprime “Nada a fazer: tudo já está ligado.” (<code>scripts/install.sh:53</code>, <code>:112-117</code>).</li>
+      <li><strong>Nunca sobrescrever arquivo ou pasta real:</strong> se o destino existe e não é symlink, o script avisa e segue com código 0 (<code>scripts/install.sh:65-66</code>); se é symlink para um destino existente diferente, também avisa e mantém (<code>:54-56</code>).</li>
+      <li><strong>Troca de link quebrado:</strong> link quebrado de <code>ec-studio-*</code> ou do plugin é trocado para a raiz atual; um nome antigo <code>ec-spec-*</code> quebrado só é trocado ou removido quando o destino antigo termina em <code>ec-studio/skills/&lt;nome&gt;</code> ou <code>ec-studio/agents/&lt;nome&gt;</code>, ou seja, quando veio deste projeto (<code>scripts/install.sh:42-47</code>, <code>:58-62</code>).</li>
+      <li><strong>Substituto antes de aposentar:</strong> <code>ec-spec-&lt;nome&gt;</code> só sai se <code>skills/ec-studio-&lt;nome&gt;</code> (ou <code>agents/ec-studio-&lt;nome&gt;</code>) existir na raiz atual e o nome antigo não existir mais; caso contrário, ele é ligado à pasta atual como qualquer skill (<code>scripts/install.sh:74-84</code>, <code>:100-107</code>).</li>
+      <li><strong>Legado explícito:</strong> <code>plugins/ec-ide</code> e <code>plugins/ec-spec</code> nunca são removidos sem <code>--replace-legacy</code>; com a opção, só symlinks são removidos, nunca pastas reais (<code>scripts/install.sh:88-97</code>).</li>
+      <li><strong>Escopo do destino:</strong> sem <code>--project</code>, o destino é <code>${XDG_CONFIG_HOME:-$HOME/.config}/opencode</code>; com <code>--project &lt;pasta&gt;</code>, é <code>&lt;pasta&gt;/.opencode</code> e a configuração global não é tocada (<code>scripts/install.sh:8</code>, <code>:27-31</code>).</li>
+      <li><strong>Atualização só fast-forward:</strong> com arquivos rastreados sujos, sem upstream, sem rede, ou com commits locais e remotos divergentes, <code>update.sh</code> para com código 1 sem alterar o repositório (<code>scripts/update.sh:27-36</code>). Arquivos não rastreados não bloqueiam.</li>
+      <li><strong>Religar sempre:</strong> mesmo sem commits novos, <code>update.sh</code> reexecuta <code>install.sh</code>, o que conserta links apagados ou movidos, e informa a versão atual lida do <code>package.json</code> (<code>scripts/update.sh:38-43</code>).</li>
+      <li><strong>Publicação só no <code>main</code>, limpa e em dia:</strong> o branch atual precisa ser <code>main</code>, <code>git status --porcelain --untracked-files=all</code> precisa estar vazio (ignorados não contam) e <code>origin/main</code> precisa ser ancestral de <code>HEAD</code>; caso contrário nada é alterado e a mensagem sugere <code>scripts/update.sh</code> (<code>scripts/release.sh:33-38</code>).</li>
+      <li><strong>Conferir antes de mudar:</strong> <code>npm run check</code> e <code>npm test</code> rodam em paralelo antes do bump; também é verificado que a árvore e o <code>HEAD</code> não mudaram durante as conferências (<code>scripts/release.sh:69-89</code>).</li>
+      <li><strong>Semântica da versão:</strong> a versão atual precisa casar com <code>x.y.z</code>; <code>patch</code> é o padrão; <code>minor</code> zera patch e <code>major</code> zera minor e patch. A tag tem o formato <code>ec-studio-v&lt;versão&gt;</code> e o commit é <code>chore: versão &lt;versão&gt;</code> (<code>scripts/release.sh:19</code>, <code>:42-48</code>, <code>:62</code>, <code>:135</code>).</li>
+      <li><strong>Tag existente barra:</strong> tag nova já existente localmente (ou já buscada do <code>origin</code> pelo <code>git fetch --tags</code>) faz o script parar dizendo qual é a tag; tag pendente local que não está no <code>HEAD</code> também barra, mostrando como enviá-la com <code>git push --atomic</code> ou apagá-la com <code>git tag -d</code> (<code>scripts/release.sh:49-66</code>).</li>
+      <li><strong>Retomada de publicação:</strong> se existe exatamente uma tag local fora do <code>origin</code>, ela é <code>ec-studio-v&lt;versão atual do package.json&gt;</code> e aponta para o <code>HEAD</code>, o script entra em modo retomada: repete as conferências e envia a mesma versão, sem subir outra (<code>scripts/release.sh:52-56</code>, <code>:93</code>).</li>
+      <li><strong>Confirmação e simulação:</strong> sem terminal interativo é obrigatório <code>--yes</code>; com terminal, pergunta <code>[s/N]</code> e só aceita <code>s</code> ou <code>sim</code>; <code>--dry-run</code> roda as conferências, mostra o resumo (versão, <code>origin</code>, commits, estado do manual) e não altera nem envia nada (<code>scripts/release.sh:39</code>, <code>:91-114</code>).</li>
+      <li><strong>Credenciais nunca na saída:</strong> a URL do <code>origin</code> é exibida com o trecho <code>://usuário:senha@</code> removido (<code>scripts/release.sh:94</code>).</li>
+      <li><strong>Manual técnico é só aviso:</strong> se <code>manual_tecnico/</code> existe, o script roda <code>manual.py status</code> e mostra os módulos marcados <code>[DESATUALIZADO]</code>, mas uma falha nessa consulta ou módulo desatualizado não impede a publicação (<code>scripts/release.sh:97-107</code>).</li>
+      <li><strong>Envio atômico:</strong> branch e tag sobem juntos em <code>git push --atomic</code>; se falhar, o commit e a tag ficam só na máquina e a mensagem manda rodar o script de novo para retomar (<code>scripts/release.sh:139</code>).</li>
+      <li><strong>Página de release não invalida a tag:</strong> o <code>forge-release.sh</code> só aceita tags <code>ec-studio-v&lt;x.y.z&gt;</code> presentes no repositório local; provedor desconhecido, CLI ausente, release já existente ou falha do CLI geram aviso com causa e comando manual, e saída 0, com última linha <code>página: pendente (&lt;causa&gt;)</code> (<code>scripts/forge-release.sh:8-10</code>, <code>:96-101</code>, <code>:88-93</code>).</li>
+      <li><strong>Regra de provedor:</strong> <code>github.com</code> → GitHub; <code>gitlab.com</code> → GitLab; outro host usa <code>EC_FORGE</code> (<code>gitlab</code> ou <code>gitea</code>) e, sem ele, só decide se o login existir em exatamente um dos CLIs; login nos dois mantém a dúvida e pede <code>EC_FORGE</code> (<code>scripts/forge-release.sh:55-69</code>).</li>
+      <li><strong>Limite de tempo:</strong> todas as chamadas aos CLIs e ao <code>git log</code> do <code>forge-release.sh</code> passam por <code>timeout 60</code> e recebem <code>/dev/null</code> em stdin, para não travar em prompt (<code>scripts/forge-release.sh:14</code>, <code>:39</code>).</li>
+      <li><strong>Documentação nos dois sentidos:</strong> uma tecla que existe no painel e falta no README falha, e uma tecla citada no README que o painel não tem também falha; só contam as tabelas de teclas/atalhos da seção <code>## Teclado</code> (<code>scripts/check-docs.ts:26-49</code>).</li>
+      <li><strong>Diferenças aceitas só com motivo:</strong> em <code>docs/diferencas.md</code>, cada linha <code>| tecla ou requisito | nome | motivo |</code> aceita uma lacuna; linha sem motivo vira problema, e uma diferença aceita que deixou de existir também (<code>scripts/check-parity.ts:76-88</code>, <code>:107-108</code>).</li>
+      <li><strong>Cenário sem teste, sem cobertura:</strong> todo <code>#### Scenario:</code> dentro de bloco <code>ADDED</code>/<code>MODIFIED</code> da change precisa aparecer como <code>&lt;capability&gt; · &lt;cenário&gt;</code> em algum <code>tests/**/*.test.ts(x)</code> ou em <code>docs/roteiro-manual.md</code>; cenários <code>REMOVED</code>/<code>RENAMED</code> não são cobrados (<code>scripts/check-scenarios.mjs:25-41</code>).</li>
+    </ul>
+
+    <h2 id="exemplos">5. Exemplos práticos</h2>
+
+    <h3>Instalar, reinstalar e instalar num projeto</h3>
+<pre><code># instalação global em ~/.config/opencode
+./ec-studio/scripts/install.sh
+
+# segunda execução: nada muda
+./ec-studio/scripts/install.sh
+# Nada a fazer: tudo já está ligado.
+
+# só neste projeto, em /tmp/app/.opencode
+./ec-studio/scripts/install.sh --project /tmp/app
+
+# trocar também os plugins antigos ec-ide e ec-spec
+./ec-studio/scripts/install.sh --replace-legacy</code></pre>
+    <p>Saída típica quando o repositório foi movido de pasta:</p>
+<pre><code>trocado: /home/eu/.config/opencode/plugins/ec-studio -&gt; /home/eu/Projects/claude-mods/ec-studio-opencode (antes: /home/eu/claude-mods/opencode/ec-studio)
+removido: /home/eu/.config/opencode/skills/ec-spec-review (agora é ec-studio-review)
+
+Pronto. Reinicie o OpenCode e tecle &lt;leader&gt;j (ctrl+x j) para abrir o ec-studio.</code></pre>
+
+    <h3>Atualizar outra máquina</h3>
+<pre><code># na cópia do repositório
+./scripts/update.sh
+# ✔ ec-studio atualizado para a 2.1.0. Reinicie o OpenCode para usar.
+
+# instalado com --project na primeira vez? repita a opção
+./scripts/update.sh --project ~/meu-projeto
+
+# com mudança local, para antes de alterar e lista o arquivo:
+./scripts/update.sh
+# ✘ há mudanças locais, e nada foi atualizado:
+#   M src/tabs.ts</code></pre>
+
+    <h3>Publicar uma versão</h3>
+<pre><code># simulação: roda check e testes, mostra o resumo e não muda nada
+scripts/release.sh minor --dry-run
+
+# publicação de patch, confirmando no terminal
+scripts/release.sh
+
+# publicação de patch sem terminal (agente só depois da autorização da versão)
+scripts/release.sh --yes
+
+# retomada depois de um envio que falhou
+scripts/release.sh
+# Enviar a 2.1.0, que ficou só nesta máquina</code></pre>
+    <p>Resumo mostrado antes da confirmação:</p>
+<pre><code>Publicar a 2.1.0 (hoje: 2.0.0)
+origin: git@github.com:eusener/ec-studio.git
+commits desde ec-studio-v2.0.0:
+  - fix: segunda
+manual técnico:
+  em dia
+
+Publicar a 2.1.0? [s/N]</code></pre>
+    <p>O que o bump faz nos três arquivos, conferido pelos testes: <code>package.json</code> e o campo raiz de <code>package-lock.json</code> vão para <code>2.1.0</code>; <code>packages[""].version</code> também; dependências ficam na versão delas; em <code>docs/index.html</code>, <code>v2.0.0</code> vira <code>v2.1.0</code> (<code>tests/scenarios/release.test.ts:123-126</code>).</p>
+
+    <h3>Criar a página de release de uma tag já publicada</h3>
+<pre><code># depois de um push que publicou a tag sem página
+scripts/forge-release.sh ec-studio-v2.1.0 ec-studio-v2.0.0
+
+# só a detecção de host, caminho e provedor
+scripts/forge-release.sh --where 'git@gitlab.com:acme/web/app.git'
+# gitlab.com	acme/web/app	gitlab
+
+scripts/forge-release.sh --where 'https://git.empresa.com/acme/app.git'
+# git.empresa.com	acme/app	?
+
+# host próprio com os dois CLIs logados: diga qual é
+EC_FORGE=gitlab scripts/forge-release.sh ec-studio-v2.1.0 ec-studio-v2.0.0
+
+# ajuda
+scripts/forge-release.sh --help</code></pre>
+    <p>Saída de falha sem o CLI do provedor (a tag já está no origin, o script sai com 0):</p>
+<pre><code>⚠ a página de release não foi criada: falta o tea para o git.empresa.com
+  para criar à mão: instale o tea e rode: EC_FORGE=gitea scripts/forge-release.sh ec-studio-v2.0.1 ec-studio-v2.0.0
+página: pendente (falta o tea para o git.empresa.com)</code></pre>
+
+    <h3>Conferências do repositório</h3>
+<pre><code># tipos + README em dia com o mapa de teclas
+npm run check
+
+# suíte completa (inclui docs.test.ts, parity.test.ts e release.test.ts)
+npm test
+
+# cenários de uma change sem teste nem passo manual
+node scripts/check-scenarios.mjs release-and-own-manual
+
+# paridade com a referência do Claude Code, só por demanda
+node scripts/check-parity.ts ../ec-studio-claude
+
+# refazer as imagens da documentação
+./scripts/prints.sh</code></pre>
+    <div class="callout why"><strong>Cenário do dia a dia — o teste falha durante o release:</strong> o script imprime as últimas 40 linhas da saída (ou tudo a partir de <code>failing tests</code>), sai com erro e nem <code>package.json</code>, nem commit, nem tag são alterados (<code>scripts/release.sh:79-88</code>; cenário testado em <code>tests/scenarios/release.test.ts:134-139</code>).</div>
+
+    <h2 id="decisoes">6. Por que está implementado assim</h2>
+    <div class="callout why"><strong>Distribuição por symlink, sem marketplace nem npm.</strong> A referência no Claude Code publica por marketplace; no OpenCode o plugin é carregado de um diretório do usuário, então o instalador cria links para o clone e o atualizador avança esse clone (<code>openspec/changes/release-and-own-manual/design.md:5</code>, <code>INTENT.md:20-21</code>). Trade-off: não há versionamento de pacote nem migração automática de máquina; cada máquina precisa do clone e de rodar <code>update.sh</code>. Publicar no npm ficou explicitamente fora de escopo (<code>INTENT.md:35</code>).</div>
+    <div class="callout why"><strong>Conferir tudo antes de mudar e só então publicar.</strong> O <code>release.sh</code> roda <code>check</code> e <code>test</code> em paralelo, valida árvore/branch/base antes e repete a verificação de árvore e <code>HEAD</code> depois (<code>design.md:20-22</code>, <code>scripts/release.sh:74-89</code>). Trade-off: o release é mais lento e exige estar literalmente no <code>main</code> atualizado, mas qualquer falha para antes de sujar o repositório.</div>
+    <div class="callout why"><strong>Envio atômico e retomada pela tag pendente.</strong> Usar <code>git push --atomic</code> e reconhecer como retomada o caso “tag <code>ec-studio-v&lt;versão atual&gt;</code> no <code>HEAD</code> e ausente no <code>origin</code>” evita duas versões diferentes para o mesmo envio (<code>design.md:22</code>, <code>scripts/release.sh:52-56</code>, <code>:139</code>). Trade-off: exige recusar quando há mais de uma tag pendente ou commits depois da tag, pedindo ação manual em vez de adivinhar (<code>scripts/release.sh:57-61</code>).</div>
+    <div class="callout why"><strong>Página de release best-effort.</strong> A tag já foi publicada quando <code>forge-release.sh</code> roda; derrubar a saída por causa de um CLI ausente ou de uma release já existente esconderia que a versão está no <code>origin</code>. Por isso toda falha vira <code>página: pendente</code> com causa e comando manual, e a saída é 0 (<code>scripts/forge-release.sh:8-10</code>; spec <em>studio-distribution · Página de release no provedor</em>). Por outro lado, o script continua rígido com o que valida: tags fora do padrão e tags inexistentes saem com 1 sem chamar o provedor (<code>scripts/forge-release.sh:96-101</code>).</div>
+    <div class="callout why"><strong>Detecção de provedor em Bash espelhando o painel.</strong> O <code>forge-release.sh</code> foi portado da referência com regra de provedor igual à da capability <code>github-issues</code> e testado com CLIs simulados (<code>design.md:24-26</code>, <code>tests/scenarios/release.test.ts:273-334</code>). Trade-off: duplica a lógica de <code>src/forge/detect.ts</code> em Bash; a defesa é a tabela <code>tests/fixtures/forge/hosts.tsv</code> lida pelos dois lados.</div>
+    <div class="callout why"><strong>Atualizar só por avanço simples.</strong> Nunca descartar nem guardar mudanças locais evita perda de trabalho; com divergência, o usuário resolve no git (<code>design.md:28-30</code>, <code>scripts/update.sh:27-36</code>). Trade-off: quem está num branch local sem upstream não consegue usar o script e precisa configurar o upstream ou trocar para <code>main</code>.</div>
+    <div class="callout why"><strong>Conferência do README dentro do <code>npm run check</code>, paridade fora.</strong> A conferência de teclas só precisa do repositório local e toda mudança de <code>src/tabs.ts</code> tem de atualizar o README, então entra no <code>check</code> (<code>package.json</code>, <code>scripts/check-docs.ts:1-2</code>). Já a paridade depende do clone vizinho <code>../ec-studio-claude</code>; por isso roda sob demanda, com caminho no argumento e erro explicativo quando o vizinho falta (<code>design.md:36-38</code>, <code>scripts/check-parity.ts:54-59</code>). Trade-off: a paridade pode ficar esquecida até alguém rodá-la.</div>
+    <div class="callout why"><strong>Fontes vazias são erro na paridade.</strong> Um leitor quebrado que devolvesse zero teclas ou zero requisitos faria o script dizer “sem pendências”; o <code>compare()</code> exige pelo menos uma tecla em <code>prompt</code> e <code>comum</code>, três áreas de teclas e algum requisito em cada lado (<code>scripts/check-parity.ts:96-100</code>; revisão em <code>REVIEW.md:36-37</code>).</div>
+    <div class="callout why"><strong>Manual só como aviso e gerado pela própria skill.</strong> O manual do ec-studio foi produzido rodando a skill nova num projeto real para também testá-la (<code>design.md:32-34</code>); como a documentação pode ficar atrasada sem quebrar a release, o <code>release.sh</code> avisa os módulos desatualizados em vez de bloquear (<code>design.md:42</code>, spec <em>Manual técnico do projeto</em>, <code>scripts/release.sh:97-107</code>).</div>
+    <div class="callout why"><strong>Sem CI no GitHub para o projeto.</strong> É non-goal da change (<code>design.md:14-16</code>): as conferências rodam em <code>scripts/release.sh</code>, no <code>npm run check</code> e sob demanda; o <code>release.sh</code> exige terminal ou <code>--yes</code> justamente para o agente não publicar sem autorização explícita da versão (<code>INTENT.md:36</code>, <code>design.md:42</code>, <code>REVIEW.md:34-35</code>).</div>
+
+    <h2 id="analise">7. Análise crítica</h2>
+
+    <h3>Segurança</h3>
+    <ul>
+      <li><strong>Acerto — credenciais redigidas:</strong> a URL do <code>origin</code> passa por <code>sed -E 's#://[^/@]*@#://#'</code> antes de ser impressa (<code>scripts/release.sh:94</code>) e há teste com senha na URL (<code>tests/scenarios/release.test.ts:209-216</code>).</li>
+      <li><strong>Acerto — sem <code>eval</code> de argumentos:</strong> o <code>forge-release.sh</code> monta os comandos em arrays Bash, chama os CLIs por <code>cli()</code> com <code>timeout</code> (<code>scripts/forge-release.sh:39</code>, <code>:116-134</code>) e imprime o comando manual com <code>printf '%q '</code> (<code>:136</code>), evitando injeção pelos assuntos de commit.</li>
+      <li><strong>Risco — código da referência executado:</strong> <code>reference()</code> usa <code>stripTypeScriptTypes</code> e faz <code>import('data:text/javascript;base64,...')</code> do <code>tabs.ts</code> da referência (<code>scripts/check-parity.ts:58-63</code>). Apesar do comentário “sem importar o arquivo de lá”, o código de outro repositório roda com os privilégios do usuário; além disso, qualquer import de runtime na referência quebra o <code>import</code> de <code>data:</code> URL. É uma ferramenta sob demanda sobre um repositório vizinho confiável, mas a superfície existe.</li>
+      <li><strong>Risco baixo — rede e prompts:</strong> CLIs recebem <code>&lt; /dev/null</code>, <code>GH_PROMPT_DISABLED=1</code> e limite de 60 s (<code>scripts/forge-release.sh:13-14</code>, <code>:39</code>); o <code>release.sh</code> usa <code>&lt; /dev/null</code> nos <code>npm run</code> (<code>scripts/release.sh:76</code>). O instalador nunca apaga conteúdo real, só symlinks qualificados (<code>scripts/install.sh:49-84</code>).</li>
+    </ul>
+
+    <h3>Desempenho</h3>
+    <ul>
+      <li>As duas conferências mais pesadas do release (tipos/docs e suíte) rodam em paralelo e só então o script espera as duas (<code>scripts/release.sh:74-87</code>); o custo real é o da suíte, que não tem timeout próprio.</li>
+      <li>Os scripts de conferência percorrem diretórios pequenos (<code>scripts</code>, <code>tests</code>, <code>openspec/specs</code>) e leem todos os testes numa string em <code>check-scenarios.mjs</code> (<code>scripts/check-scenarios.mjs:39</code>); sem impacto perceptível neste tamanho de repositório.</li>
+      <li>O <code>forge-release.sh</code> faz no máximo algumas chamadas de CLI por execução, e todas limitadas a 60 s; o <code>update.sh</code> faz um <code>fetch</code> e um <code>merge --ff-only</code>.</li>
+    </ul>
+
+    <h3>Consistência e testes</h3>
+    <ul>
+      <li>Cobertura forte dos caminhos felizes e de recusa do release: o teste compara o estado inteiro (HEAD, tags, status, versão, refs do origin) antes e depois de cada recusa e garante que nenhuma página foi criada (<code>tests/scenarios/release.test.ts:102-111</code>); cobre inclusive commit recusado por hook (<code>:204-208</code>) e aviso do manual (<code>:217-229</code>).</li>
+      <li>O instalador e o <code>check-scenarios.mjs</code> têm cenários próprios ligados aos nomes da spec (<code>tests/scenarios/distribution.test.tsx:37-176</code>); <code>check-docs</code> e <code>check-parity</code> são testados por importação de função e por execução do CLI (<code>tests/docs.test.ts</code>, <code>tests/parity.test.ts:51-60</code>).</li>
+      <li><strong>Lacunas:</strong> não há teste para <code>--help</code> de <code>release.sh</code> (por isso o defeito abaixo passou), para <code>scripts/prints.sh</code>, nem para o ramo “manual.py falhou” do <code>release.sh</code>; o <code>forge-release.sh</code> é testado com CLIs simulados, não contra GitHub/GitLab/Gitea reais (decisão registrada em <code>INTENT.md:23</code>).</li>
+      <li>O teste dos módulos desatualizados do manual copia a skill e usa <code>modulos.json</code> de mentira (<code>tests/scenarios/release.test.ts:217-228</code>), então depende do formato textual exato de <code>manual.py status</code>.</li>
+    </ul>
+
+    <h3>Acoplamento</h3>
+    <ul>
+      <li><strong>Bom acoplamento:</strong> <code>check-docs.ts</code> e <code>check-parity.ts</code> importam o mapa real de <code>src/tabs.ts</code>, então o mapa e a documentação não podem divergir sem barulho (<code>scripts/check-docs.ts:6</code>, <code>scripts/check-parity.ts:9</code>).</li>
+      <li><strong>Duplicação com risco de deriva:</strong> <code>where()</code>/<code>kind_of()</code> do Bash replicam <code>whereOf()</code>/<code>kindOf()</code> de <code>src/forge/detect.ts</code> (<code>scripts/forge-release.sh:18-69</code> versus <code>src/forge/detect.ts:14-61</code>). Há divergências reais: o TS limpa <code>.git</code> com <code>/i</code> (<code>src/forge/detect.ts:16</code>), enquanto o Bash só remove <code>.git</code> e <code>.GIT</code> (<code>scripts/forge-release.sh:31</code>); o TS exige host com 2+ caracteres no formato SCP (<code>src/forge/detect.ts:27</code>) e o Bash aceita qualquer tamanho (<code>scripts/forge-release.sh:26</code>); o TS faz <code>trim()</code> na URL (<code>src/forge/detect.ts:15</code>) e o Bash não. O fixture <code>tests/fixtures/forge/hosts.tsv</code> não cobre nenhum desses extremos.</li>
+      <li><strong>Acoplamento ao formato textual:</strong> <code>release.sh</code> chama <code>python3 skills/ec-studio-manual-tecnico/scripts/manual.py status</code> e interpreta a saída humana com <code>grep '\[DESATUALIZADO\]'</code> e <code>sed -E</code> em colunas (<code>scripts/release.sh:100-104</code>). Se o <code>manual.py</code> mudar o texto, o script imprime “em dia” ou um aviso vazio sem falhar; a skill já expõe <code>--json</code> (<code>skills/ec-studio-manual-tecnico/scripts/manual.py:1115</code>).</li>
+      <li><strong>Acoplamento ao formato do repositório:</strong> <code>release.sh</code> assume que <code>docs/index.html</code> contém <code>v&lt;versão&gt;</code> e troca todas as ocorrências (<code>scripts/release.sh:131</code>); hoje só aparecem as duas do plugin (<code>docs/index.html:501</code>, <code>:675</code>), mas a regra é mais larga do que o necessário. O <code>update.sh</code> lê a versão por <code>sed</code> preso à indentação de dois espaços (<code>scripts/update.sh:46</code>).</li>
+    </ul>
+
+    <h3>Código morto, duplicação e higiene</h3>
+    <ul>
+      <li><code>package.json</code> lista <code>files</code> e <code>exports</code> para um pacote que não é publicado no npm nesta versão (<code>INTENT.md:35</code>); não é código morto perigoso, mas é um contrato mantido à mão que o <code>release.sh</code> nem valida (o bump só mexe em <code>package.json</code>, <code>package-lock.json</code> e <code>docs/index.html</code>, <code>scripts/release.sh:15</code>).</li>
+      <li>Não há <code>engines</code> em <code>package.json</code>, embora os scripts exijam Node moderno: <code>stripTypeScriptTypes</code> (<code>scripts/check-parity.ts:59</code>), <code>readdirSync</code> recursivo com <code>withFileTypes</code> e <code>parentPath</code> (<code>scripts/check-scenarios.mjs:22</code>, <code>scripts/check-parity.ts:36</code>), e o README lista requisitos sem citar Node (<code>README.md:17-23</code>).</li>
+      <li><strong>Bug cosmético confirmado:</strong> <code>scripts/release.sh --help</code> imprime <code>set -euo pipefail</code> no fim da ajuda, porque o <code>sed -n '2,12p'</code> inclui a linha 12 do script (<code>scripts/release.sh:25</code>, <code>:12</code>). <code>forge-release.sh</code> e <code>update.sh</code> usam intervalos corretos (<code>scripts/forge-release.sh:75</code>, <code>scripts/update.sh:20</code>).</li>
+      <li><strong>Portabilidade:</strong> <code>scripts/forge-release.sh</code> chama <code>timeout</code> diretamente (<code>scripts/forge-release.sh:39</code>); em sistemas sem coreutils GNU (macOS), todas as chamadas falhariam e virariam <code>página: pendente</code>. O alvo declarado é Linux (<code>INTENT.md:50</code>), então é dívida de documentação/fallback, não bug no alvo.</li>
+      <li><strong>Script de capturas sem defesa:</strong> <code>scripts/prints.sh</code> só faz <code>cd</code> e <code>exec node ... tests/prints.tsx</code> (<code>scripts/prints.sh:6-7</code>); o <code>chromium</code> é chamado com <code>stdio: 'ignore'</code> (<code>tests/prints.tsx:27</code>), então a ausência do binário ou da fonte gera um erro genérico, sem mensagem útil.</li>
+    </ul>
+
+    <h2 id="resumo">8. Resumo e urgências</h2>
+    <h3>Acertos</h3>
+    <ul class="ok-list">
+      <li>Instalador idempotente que nunca sobrescreve arquivo ou pasta real e só aposenta nomes antigos quando o substituto existe no repositório (<code>scripts/install.sh:49-84</code>).</li>
+      <li>Publicação confere tipos, docs e testes antes de qualquer escrita, exige confirmação ou <code>--yes</code>, usa <code>git push --atomic</code> e retoma a mesma versão quando o envio falha (<code>scripts/release.sh:74-89</code>, <code>:139</code>, <code>:55-56</code>).</li>
+      <li>Página de release é best-effort: falha vira <code>página: pendente</code> com causa e comando manual, saída 0, e comandos com array e <code>timeout</code> de 60 s (<code>scripts/forge-release.sh:39</code>, <code>:88-93</code>).</li>
+      <li>Credenciais da URL do <code>origin</code> são redigidas e há teste específico para isso (<code>scripts/release.sh:94</code>, <code>tests/scenarios/release.test.ts:209-216</code>).</li>
+      <li>Conferências ligadas ao código real (<code>src/tabs.ts</code>) e bem cobertas por testes de cenário, com recusas verificando que nada foi alterado (<code>tests/scenarios/release.test.ts:102-111</code>).</li>
+    </ul>
+    <h3>Erros / fragilidades</h3>
+    <ul class="bad-list">
+      <li><code>check-parity.ts</code> executa o <code>tabs.ts</code> da referência via <code>data:</code> URL; quebra se a referência tiver import de runtime e contraria a ideia de “só leitura”.</li>
+      <li><code>check-scenarios.mjs</code> valida cobertura por busca textual em todo o fonte dos testes com heurística de 3 caracteres, não apenas nos títulos de teste.</li>
+      <li>Regras de URL/provedor duplicadas em Bash e TypeScript, já com diferenças de normalização não cobertas pelo fixture compartilhado.</li>
+      <li><code>release.sh</code> interpreta a saída humana do <code>manual.py status</code> por <code>grep</code>/<code>sed</code>, podendo dizer “em dia” em falso se o formato mudar.</li>
+      <li>Higiene: <code>--help</code> do <code>release.sh</code> imprime <code>set -euo pipefail</code>; <code>update.sh</code> depende da indentação do JSON; <code>package.json</code> sem <code>engines</code>; <code>forge-release.sh</code> assume <code>timeout</code> GNU.</li>
+    </ul>
+    <h3>Problemas a corrigir</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Problema</th><th>Evidência</th><th>Impacto</th><th>Correção sugerida</th><th>Urgência</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>check-parity.ts</code> executa o código da referência via <code>import</code> de <code>data:</code> URL em vez de só ler o arquivo, e quebra se a referência deixar de ser autocontida</td><td><code>scripts/check-parity.ts:59</code></td><td>Roda código de outro repositório local com privilégios do usuário; erro obscuro quando a referência ganha import de runtime</td><td>Extrair as constantes sem executar o arquivo (parser/AST ou <code>vm</code> restrito) ou isolar a importação com erro explicativo e deixar claro que a referência é confiável</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>2</td><td><code>check-scenarios.mjs</code> procura o nome do cenário em todo o texto dos arquivos de teste, com heurística de 3 caracteres, não só em títulos de teste</td><td><code>scripts/check-scenarios.mjs:38</code></td><td>Uma menção em comentário, fixture ou dado de teste conta como cenário coberto, enfraquecendo a conferência das specs</td><td>Extrair títulos de <code>it</code>/<code>test</code> (regex mais estrita ou AST) e comparar exatamente com <code>&lt;capability&gt; · &lt;cenário&gt;</code>, mantendo a exceção para <code>docs/roteiro-manual.md</code></td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>3</td><td>Detecção de URL e provedor duplicada entre <code>forge-release.sh</code> e <code>src/forge/detect.ts</code>, com divergências de normalização (<code>.Git</code> misto, <code>trim</code>, host de 1 caractere no formato SCP)</td><td><code>scripts/forge-release.sh:31</code></td><td>Os dois caminhos podem reconhecer host, caminho ou provedor diferente para a mesma URL; o fixture compartilhado não cobre esses casos</td><td>Unificar a regra (gerar ou compartilhar a normalização) ou alinhar o Bash ao TS e acrescentar os casos extremos a <code>tests/fixtures/forge/hosts.tsv</code></td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>4</td><td><code>release.sh</code> lê o texto humano do <code>manual.py status</code> com <code>grep</code>/<code>sed</code> posicional; mudança de formato faz o aviso sumir e imprimir “em dia”</td><td><code>scripts/release.sh:100</code></td><td>Falso-negativo silencioso no aviso de manual desatualizado durante a publicação</td><td>Usar a saída JSON do <code>manual.py</code> (<code>painel --json</code> ou <code>status --json</code>) e ler campos estruturados</td><td><span class="sev sev-media">Média</span></td></tr>
+        <tr><td>5</td><td><code>scripts/release.sh --help</code> imprime a linha <code>set -euo pipefail</code> do próprio script</td><td><code>scripts/release.sh:25</code></td><td>Saída de ajuda suja; cosmético, sem efeito funcional</td><td>Ajustar o intervalo para <code>2,11p</code>, já que o comentário termina na linha 11</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>6</td><td><code>update.sh</code> extrai a versão por <code>sed</code> preso a exatamente dois espaços de indentação no <code>package.json</code></td><td><code>scripts/update.sh:46</code></td><td>Se o JSON for reformatado, a mensagem de atualização mostra versão vazia</td><td>Ler com <code>node -p 'require("./package.json").version'</code>, como o <code>release.sh:42</code> já faz</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>7</td><td><code>package.json</code> não declara <code>engines</code> e o README não cita Node, embora os scripts usem APIs recentes (<code>stripTypeScriptTypes</code>, <code>readdirSync</code> recursivo com <code>withFileTypes</code>/<code>parentPath</code>)</td><td><code>package.json:1</code></td><td>Contribuidor em Node antigo falha com erro pouco claro; não há contrato de versão mínima</td><td>Declarar <code>engines.node</code> compatível e citar o requisito na seção de desenvolvimento do README</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>8</td><td><code>forge-release.sh</code> chama <code>timeout</code> sem verificar se existe; fora de sistemas GNU toda chamada aos CLIs falha e vira <code>página: pendente</code></td><td><code>scripts/forge-release.sh:39</code></td><td>Portabilidade: em macOS sem coreutils o script nunca cria a página</td><td>Usar <code>timeout</code> ou <code>gtimeout</code> quando presentes e cair para execução direta com aviso; documentar o requisito</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>9</td><td>O bump de <code>release.sh</code> troca qualquer ocorrência de <code>v&lt;versão antiga&gt;</code> em <code>docs/index.html</code> com <code>replaceAll</code></td><td><code>scripts/release.sh:131</code></td><td>Hoje só atinge as duas versões do plugin (<code>docs/index.html:501</code>, <code>:675</code>); se a página citar versão de outra dependência, ela seria alterada junto</td><td>Substituir apenas nos elementos marcados (versão no cabeçalho e rodapé) ou introduzir marcadores explícitos para o bump</td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+        <tr><td>10</td><td><code>scripts/prints.sh</code> não confere <code>chromium</code> nem fonte antes de executar, e o teste de captura roda o binário com <code>stdio: 'ignore'</code></td><td><code>scripts/prints.sh:7</code></td><td>Sem as ferramentas, o desenvolvedor recebe erro genérico do Node em vez de saber o que falta</td><td>Validar <code>command -v chromium</code> e a fonte no script com mensagem clara, ou capturar o erro em <code>tests/prints.tsx</code></td><td><span class="sev sev-baixa">Baixa</span></td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · gerado em 21/12/2026 por análise estática do código</div>
+</body>
+</html>

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual Técnico · ec-studio-opencode</title>
+<link rel="stylesheet" href="assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+
+    var botoes = document.querySelectorAll('[data-filtro]');
+    botoes.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var alvo = b.getAttribute('data-filtro');
+        botoes.forEach(function (x) { x.classList.toggle('ativo', x === b); });
+        document.querySelectorAll('#tabela-problemas tbody tr').forEach(function (tr) {
+          tr.style.display = (alvo === 'todos' || tr.getAttribute('data-sev') === alvo) ? '' : 'none';
+        });
+      });
+    });
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>ec-studio-opencode</small></div>
+  <nav><a href="#modulos">Módulos</a><a href="#benchmarks">Benchmarks</a><a href="#consolidado">Consolidado</a><a href="#problemas">Problemas</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Navegação</h4>
+    <ol>
+      <li><a href="#apresentacao">Apresentação</a></li>
+      <li><a href="#modulos">Módulos</a></li>
+      <li><a href="#benchmarks">Benchmarks</a></li>
+      <li><a href="#consolidado">Consolidado</a>
+        <ul>
+          <li><a href="#por-modulo">Por módulo</a></li>
+          <li><a href="#corrigidos">Corrigidos</a></li>
+          <li><a href="#problemas">Todos os problemas</a></li>
+        </ul>
+      </li>
+    </ol>
+    <h4>Páginas de módulo</h4>
+    <ol><li><a href="modulos/01-nucleo-painel.html">01 · Núcleo do plugin, host e painel</a></li><li><a href="modulos/02-arquivos-diffs.html">02 · Arquivos e Diffs</a></li><li><a href="modulos/03-git-worktrees.html">03 · Git, branches e worktrees</a></li><li><a href="modulos/04-ci-forges.html">04 · CI e provedores</a></li><li><a href="modulos/05-seguranca.html">05 · Alertas de segurança</a></li><li><a href="modulos/06-openspec.html">06 · OpenSpec e Specs</a></li><li><a href="modulos/07-issues-problemas.html">07 · Issues e problemas do manual</a></li><li><a href="modulos/08-projeto-manual.html">08 · Projeto e Manual Técnico</a></li><li><a href="modulos/09-testes.html">09 · Aba Testes</a></li><li><a href="modulos/10-skills-agentes.html">10 · Skills e agentes instalados</a></li><li><a href="modulos/11-distribuicao.html">11 · Distribuição e scripts</a></li></ol>
+    <h4>Benchmarks</h4>
+    <ol></ol>
+  </aside>
+
+  <main>
+    <h1>Manual Técnico Funcional</h1>
+    <p class="lead">Descritivo funcional de cada módulo de ec-studio-opencode: o que faz, como funciona, exemplos práticos, fluxos e por que foi construído assim. Fecha com uma análise crítica e um consolidado de acertos, erros e problemas classificados por urgência.</p>
+    <p class="meta">Análise estática do código (módulos analisados em 2026-12-21). Índice gerado em 21/12/2026 no branch <code>feat/native-panel-foundation</code>, app <code>a53c6a0</code>. Nenhum comando foi executado contra o banco.</p>
+
+    <div class="stats">
+      <div class="stat"><b>11</b><span>módulos documentados</span></div>
+      <div class="stat"><b>110</b><span>problemas apontados</span></div>
+      <div class="stat"><b style="color:var(--bad)">1</b><span>críticos</span></div>
+      <div class="stat"><b>9</b><span>alta urgência</span></div>
+      <div class="stat"><b>42</b><span>média urgência</span></div>
+      <div class="stat"><b>58</b><span>baixa urgência</span></div>
+      <div class="stat"><b>0</b><span>benchmarks registrados</span></div>
+    </div>
+
+    <h2 id="apresentacao">Apresentação</h2>
+    <p>O código de ec-studio-opencode tem 89 módulos TypeScript em src/, 4 componentes TSX e 42 arquivos de teste.</p>
+    <div class="callout">
+      <strong>Como ler este manual</strong>
+      Cada página de módulo segue a mesma estrutura em 8 seções: visão geral, componentes, fluxos com diagramas, regras de negócio, exemplos práticos, por que está implementado assim, análise crítica e resumo com tabela de problemas. As evidências seguem o formato <code>arquivo:linha</code>. Quando uma conclusão é inferência, e não fato verificado, a página diz isso.
+    </div>
+    <div class="callout warn">
+      <strong>Limites da análise</strong>
+      A análise é estática: lê o código e não executa a aplicação. Linhas citadas podem ter mudado desde a análise de cada módulo. Antes de corrigir, confirme cada item no código atual.
+    </div>
+
+    <h2 id="modulos">Módulos</h2>
+    <div class="grid">
+      <div class="card module-card">
+        <span class="num">Módulo 01 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/01-nucleo-painel.html">Núcleo do plugin, host e painel</a>
+        <p>Monta o ec-studio como painel nativo do OpenCode v2, com contrato Host, estado reativo, teclado modal, tema, integrações com agente, Helix e servidor do plugin.</p>
+        <div><span class="tag">Contrato e execução</span><span class="tag">Montagem e estado</span><span class="tag">Renderização</span><span class="tag">Integrações</span></div>
+        <div class="counts"><span class="sev sev-alta">1 alta</span> <span class="sev sev-media">8 médias</span> <span class="sev sev-baixa">4 baixas</span></div>
+      </div>
+      <div class="card module-card">
+        <span class="num">Módulo 02 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/02-arquivos-diffs.html">Arquivos e Diffs</a>
+        <p>As abas Arquivos e Diffs do ec-studio: navegação de pastas com badges git, preview numerado limitado, lista de alterações e diff colorido, com abertura no Helix e envio de referência/revisão ao prompt do agente.</p>
+        <div><span class="tag">Aba Arquivos (estado e ações)</span><span class="tag">Badges git de arquivos e pastas</span><span class="tag">Renderização da lista e do preview</span><span class="tag">Aba Diffs (estado e ações)</span><span class="tag">Renderização da lista e do diff colorido</span></div>
+        <div class="counts"><span class="sev sev-alta">1 alta</span> <span class="sev sev-media">4 médias</span> <span class="sev sev-baixa">5 baixas</span></div>
+      </div>
+      <div class="card module-card">
+        <span class="num">Módulo 03 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/03-git-worktrees.html">Git, branches e worktrees</a>
+        <p>Aba Git do painel no OpenCode: stage, commit com mensagem gerada por IA, sincronização, branches, merge/rebase/cherry-pick, conflitos, stash, tags, worktrees, clone e histórico/blame.</p>
+        <div><span class="tag">Status e commits</span><span class="tag">Conflitos</span><span class="tag">Branches e limpeza</span><span class="tag">Stash</span><span class="tag">Tags</span><span class="tag">Worktrees</span><span class="tag">Clone</span><span class="tag">Histórico e blame</span><span class="tag">Detalhe no Workbench</span><span class="tag">Sub-abas CI e Segurança</span></div>
+        <div class="counts"><span class="sev sev-alta">2 altas</span> <span class="sev sev-media">2 médias</span> <span class="sev sev-baixa">6 baixas</span></div>
+      </div>
+      <div class="card module-card">
+        <span class="num">Módulo 04 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/04-ci-forges.html">CI e provedores (forges)</a>
+        <p>Integra o ec-studio aos provedores GitHub, GitLab, Gitea e Forgejo pelos CLIs locais e monta a sub-aba CI da aba Git com runs, jobs, log ao agente, disparo, artefatos, workflows e cache.</p>
+        <div><span class="tag">detecção de provedor e remoto</span><span class="tag">Issues por provedor</span><span class="tag">CI por provedor</span><span class="tag">estado e acompanhamento do CI</span><span class="tag">ações e telas do CI</span></div>
+        <div class="counts"><span class="sev sev-media">4 médias</span> <span class="sev sev-baixa">4 baixas</span></div>
+      </div>
+      <div class="card module-card">
+        <span class="num">Módulo 05 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/05-seguranca.html">Alertas de segurança</a>
+        <p>Sub-aba Segurança da aba Git que lê os alertas abertos do GitHub (Dependabot, code scanning e secret scanning), agrupa, mostra detalhe, abre no navegador e monta no prompt o pedido de correção via agente ec-studio-security e skill openspec-propose.</p>
+        <div><span class="tag">Leitura dos alertas (gh api)</span><span class="tag">Agrupamento e resumo</span><span class="tag">Detalhe e locais de segredo</span><span class="tag">Pedido de change</span><span class="tag">Agente ec-studio-security</span></div>
+        <div class="counts"><span class="sev sev-media">3 médias</span> <span class="sev sev-baixa">5 baixas</span></div>
+      </div>
+      <div class="card module-card">
+        <span class="num">Módulo 06 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/06-openspec.html">OpenSpec e Specs</a>
+        <p>Acompanha e conduz as changes do OpenSpec do projeto pela aba Specs, com lista, detalhe, dependências, documentos de planejamento e ações que enviam as skills do fluxo ao agente.</p>
+        <div><span class="tag">Leitura e parsing</span><span class="tag">Estado e ações</span><span class="tag">Telas e Markdown</span><span class="tag">Documentos e edição</span><span class="tag">Dependências e atividade</span></div>
+        <div class="counts"><span class="sev sev-media">4 médias</span> <span class="sev sev-baixa">8 baixas</span></div>
+      </div>
+      <div class="card module-card">
+        <span class="num">Módulo 07 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/07-issues-problemas.html">Issues e problemas do manual</a>
+        <p>Sub-aba Issues da aba Specs que lista issues do provedor com urgência e vínculos às changes OpenSpec, permite comentar, fechar, abrir no Helix e criar issues, e publica em lote os problemas do Manual Técnico sem duplicar.</p>
+        <div><span class="tag">urgência e ordenação</span><span class="tag">estado e ações de issues</span><span class="tag">identidade e rascunho de problemas do manual</span><span class="tag">criação individual e em lote de issues de problemas</span><span class="tag">views da lista e do detalhe</span></div>
+        <div class="counts"><span class="sev sev-media">3 médias</span> <span class="sev sev-baixa">5 baixas</span></div>
+      </div>
+      <div class="card module-card">
+        <span class="num">Módulo 08 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/08-projeto-manual.html">Projeto e Manual Técnico</a>
+        <p>Resume o projeto da sessão na aba Projeto e lê, lista e opera o Manual Técnico pelo manual.py, com ações que colocam pedidos no prompt do agente e abertura segura das páginas.</p>
+        <div><span class="tag">Resumo do projeto</span><span class="tag">Leitura e regras do manual</span><span class="tag">Estado e ações da aba</span><span class="tag">Telas do painel</span><span class="tag">Integração com /ec-projeto e Issues</span></div>
+        <div class="counts"><span class="sev sev-alta">1 alta</span> <span class="sev sev-media">2 médias</span> <span class="sev sev-baixa">6 baixas</span></div>
+      </div>
+      <div class="card module-card">
+        <span class="num">Módulo 09 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/09-testes.html">Aba Testes</a>
+        <p>Mostra o resultado da suíte do projeto no painel do OpenCode, com aprovação de config, histórico em qualidade/, cobertura, testes lentos e instáveis e cenários do OpenSpec com teste.</p>
+        <div><span class="tag">Execução</span><span class="tag">Cobertura</span><span class="tag">Lentos</span><span class="tag">Specs</span><span class="tag">config e aprovação de comando</span></div>
+        <div class="counts"><span class="sev sev-alta">2 altas</span> <span class="sev sev-media">3 médias</span> <span class="sev sev-baixa">4 baixas</span></div>
+      </div>
+      <div class="card module-card">
+        <span class="num">Módulo 10 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/10-skills-agentes.html">Skills e agentes instalados</a>
+        <p>Skills e agentes que levam ao OpenCode os fluxos OpenSpec com INTENT.md e revisão elephant-goldfish, o Manual Técnico, a leitura e execução da suíte de testes e a análise de alertas de segurança.</p>
+        <div><span class="tag">fluxo OpenSpec</span><span class="tag">manual técnico</span><span class="tag">qualidade de testes</span><span class="tag">agentes</span><span class="tag">origem e sincronização</span></div>
+        <div class="counts"><span class="sev sev-critica">1 crítica</span> <span class="sev sev-alta">2 altas</span> <span class="sev sev-media">5 médias</span> <span class="sev sev-baixa">5 baixas</span></div>
+      </div>
+      <div class="card module-card">
+        <span class="num">Módulo 11 · analisado em 2026-12-21</span>
+        <a class="title" href="modulos/11-distribuicao.html">Distribuição e scripts</a>
+        <p>Instala e atualiza o ec-studio no OpenCode por links simbólicos, publica versões com tag e página de release, e confere documentação, paridade e cenários contra o código.</p>
+        <div><span class="tag">instalação por links</span><span class="tag">atualização</span><span class="tag">publicação</span><span class="tag">página de release</span><span class="tag">conferência de documentação</span><span class="tag">paridade com a referência</span><span class="tag">conferência de cenários</span></div>
+        <div class="counts"><span class="sev sev-media">4 médias</span> <span class="sev sev-baixa">6 baixas</span></div>
+      </div>
+    </div>
+
+    <h2 id="benchmarks">Benchmarks</h2>
+    <p>Documentos de mudança com medição <strong>antes e depois</strong>: o problema, o que mudou no código, o método da medição, os números de base e finais e o que ficou pendente. Cada documento vive em <code>docs/</code>; a lista é montada a partir dos metadados <code>manual:*</code> de cada página.</p>
+    <p class="meta">Nenhum benchmark registrado em <code>docs/</code>.</p>
+
+    <h2 id="consolidado">Consolidado: análise geral</h2>
+    <p>O ec-studio é um plugin único e bem servido de fronteiras: contrato de host isolado, estado reativo separado de views puras, comandos externos via argv sem shell e boa cobertura de cenários em testes. As fragilidades se concentram em três frentes: trabalho periódico que roda sem olhar a visibilidade da aba, estado sessão-local perdido em restart e a skill <code>ec-studio-qualidade</code>, onde uma limpeza de saída pode sair do diretório do projeto.</p>
+
+<h3 id="acertos-gerais">Acertos gerais</h3>
+<ul class="ok-list">
+  <li>Contrato de host bem isolado (<code>src/host.ts</code>, <code>src/host-opencode.ts</code>) e simulação completa do OpenCode nos testes, com repositórios git reais nas suítes de Git e forges.</li>
+  <li>Estado em SolidJS separado de funções puras e views em <code>Line[]</code>, permitindo que teclado e clique usem as mesmas ações e que os cenários de tela sejam testados sem terminal.</li>
+  <li>Texto de terceiros tratado como dado: limpeza de caracteres de controle, delimitação de blocos (<code>issue-data</code>, <code>alert-data</code>) e agentes somente leitura negando o resto por padrão.</li>
+  <li>Escritas atômicas (arquivo temporário e <code>rename</code>), comandos com <code>--literal-pathspecs</code> e <code>--</code>, duas confirmações para ações destrutivas e revalidação de lista/hash antes de apagar.</li>
+  <li>Nenhum token próprio: integrações com GitHub, GitLab, Gitea e Forgejo pelos CLIs e logins já existentes, com falha, indisponibilidade e falta de login separadas.</li>
+  <li>Histórico e formatos compartilhados com o ec-studio do Claude Code (<code>manual_tecnico/</code>, <code>qualidade/</code>, id de problema FNV-1a), com testes de paridade.</li>
+  <li>Instalação e atualização idempotentes, que nunca sobrescrevem arquivo real, e publicação que confere tipos, docs e testes antes de escrever e retoma a mesma versão após falha de envio.</li>
+</ul>
+
+<h3 id="erros-gerais">Erros sistêmicos</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Padrão</th><th>Onde aparece</th><th>Consequência</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Polling e releitura periódica ignoram visibilidade ou fazem trabalho caro sem checar mudança</td>
+      <td>01, 02, 03, 06, 08</td>
+      <td>Processos e I/O contínuos com o painel fechado ou outra aba à mostra, e estado que envelhece sem aviso.</td>
+    </tr>
+    <tr>
+      <td>Limpeza de texto de terceiros incompleta ou inconsistente entre módulos</td>
+      <td>01, 02, 04, 07, 09</td>
+      <td>Caracteres bidirecionais e ANSI chegam à TUI ou ao prompt; alguns campos escapam de <code>plain</code>/<code>neutralize</code>.</td>
+    </tr>
+    <tr>
+      <td>Estado efêmero só em memória ou chaveado de forma frágil</td>
+      <td>05, 06, 07</td>
+      <td>Pendências e falhas parciais se perdem em restart/troca de projeto; caches crescem sem limite ou colidem por nome.</td>
+    </tr>
+    <tr>
+      <td>Regras e lógica duplicadas entre camadas ou linguagens, com divergências já visíveis</td>
+      <td>02, 05, 06, 07, 09, 10, 11</td>
+      <td>Classificação git, definição de agentes, mensagens de cobertura, URLs de remoto e regras de manual divergem com o tempo.</td>
+    </tr>
+    <tr>
+      <td>Erros de leitura, de CLI ou de script capturados e apresentados como vazio, truncamento ou sucesso</td>
+      <td>01, 02, 04, 06, 09, 11</td>
+      <td>Falha silenciosa (status do OpenSpec, diff só no stage, saída humana lida por grep) induz a decisão errada.</td>
+    </tr>
+    <tr>
+      <td>Resposta de script/JSON consumida sem validar a forma completa</td>
+      <td>08, 09, 10</td>
+      <td>JSON parcial, contagem divergente ou resposta malformada estoura o desenho ou prende a aba em execução.</td>
+    </tr>
+    <tr>
+      <td>Operação destrutiva ou limpeza fora do fluxo esperado sem contenção de caminho</td>
+      <td>03, 10</td>
+      <td>Stash apaga <code>MERGE_HEAD</code> durante operação parada; limpeza segue symlink e pode apagar arquivos fora do projeto.</td>
+    </tr>
+    <tr>
+      <td>Dependência de utilitário ou plataforma externa sem fallback nem verificação</td>
+      <td>01, 08, 11</td>
+      <td><code>xdg-open</code>, <code>timeout</code> GNU e comandos Linux falham em silêncio ou viram pendência genérica.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3 id="imediato">Ação imediata (1 crítico distinto)</h3>
+<ol>
+  <li><span class="sev sev-critica">Crítica</span> <code>limpar_saidas</code> segue symlink no topo de <code>qualidade/tmp</code> e apaga arquivos fora do projeto (10) — <code>skills/ec-studio-qualidade/scripts/qualidade.py:814-828</code>. Corrigir com resolução de caminho real e recusa de qualquer alvo fora do diretório temporário do projeto.</li>
+</ol>
+
+<h3 id="plano">Plano por urgência</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Urgência</th><th>Itens</th><th>Foco</th><th>Prazo sugerido</th></tr></thead>
+  <tbody>
+    <tr><td><span class="sev sev-critica">Crítica</span></td><td>1</td><td>Conter <code>limpar_saidas</code> ao diretório do projeto e cobrir com symlink em teste.</td><td>Antes de qualquer release com a skill <code>ec-studio-qualidade</code>.</td></tr>
+    <tr><td><span class="sev sev-alta">Alta</span></td><td>9</td><td>Comportamento errado do usuário: Esc no Workbench, diff só no stage, unstage sem commits, stash durante merge, filtro das Specs sem estado vazio, toast perdido, idioma de arquivos não ASCII, execução da skill sem aprovação e resumo com MODULO errado.</td><td>Próximo ciclo curto (1–2 semanas).</td></tr>
+    <tr><td><span class="sev sev-media">Média</span></td><td>42</td><td>Polling e desempenho, falhas engolidas, estado não persistido, duplicação TS/Python/Markdown e validação de respostas.</td><td>Também neste ciclo, em paralelo às Altas, priorizando 01, 03 e 06.</td></tr>
+    <tr><td><span class="sev sev-baixa">Baixa</span></td><td>58</td><td>Higiene: bordas de parser, comandos Linux-only, mensagens, testes de regressão e documentação divergente.</td><td>Backlog contínuo, aproveitando módulo já aberto.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout why">
+  <strong>Recomendação estrutural:</strong> A causa raiz dominante não é um bug isolado, e sim a falta de duas utilidades compartilhadas. A primeira é uma <strong>limpeza/containment de caminho</strong> (realpath + verificação de prefixo) reutilizada por <code>qualidade.py</code> e <code>manual.py</code>, fechando de vez a crítica e a escrita de manifestos. A segunda é um <strong>timer de aba visível</strong> no núcleo, que hoje cada módulo reimplementa com condições diferentes — centralizá-lo resolve a maior parte dos problemas de polling nos módulos 01, 02, 03, 06 e 08 e evita que a diferenciação de visibilidade volte a divergir.
+</div>
+
+
+    <h3 id="por-modulo">Acertos e erros por módulo</h3>
+    
+      <details class="card">
+        <summary><strong>01 · Núcleo do plugin, host e painel</strong> &nbsp; <span class="sev sev-alta">1 alta</span> <span class="sev sev-media">8 médias</span> <span class="sev sev-baixa">4 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Contrato Host e Screen bem isolado em host-opencode.ts, com OpenCode simulado nos testes.</li><li>Modelo único de Line e Cell mantém clique, teclado, rodapé e ajuda alinhados, com isolamento de erro por aba.</li><li>Escrita atômica de arquivos, processos sem shell, timeout e teto de saída em run, e shellQuote no Helix.</li><li>Agentes goldfish e security somente leitura, extensão de skills idempotente e reaplicada após plugin.updated.</li><li>Cores com contraste garantido e tema do Omarchy condicionado ao tema system e à opção omarchyTheme.</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>Esc em INSERT no Workbench não sai para o prompt nem fecha o Workbench sem um segundo esc.</li><li>O sanitizador plain não remove caracteres bidirecionais invisíveis nem sequências ANSI que o sanitizador de forges já remove.</li><li>O ciclo de vida de timers e processos vaza trabalho: detached acumula saída sem teto e polling do Helix não é cancelado no unload.</li><li>A atualização de 6 s roda mesmo com o painel fechado e lê até 200 arquivos não rastreados inteiros em paralelo.</li><li>submitField apaga o rascunho antes do submit sem tratamento de erro, spawnWait mascara morte por sinal e faltam testes de erro.</li></ul></div>
+        </div>
+        <p><a href="modulos/01-nucleo-painel.html">Abrir o módulo completo →</a></p>
+      </details>
+      <details class="card">
+        <summary><strong>02 · Arquivos e Diffs</strong> &nbsp; <span class="sev sev-alta">1 alta</span> <span class="sev sev-media">4 médias</span> <span class="sev sev-baixa">5 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Estado em SolidJS separado de views puras em Line[], com teclado e clique usando as mesmas ações</li><li>Abas somente leitura, sem envio automático ao agente e com texto externo sanitizado por plain()</li><li>Limites de proteção explícitos: preview de 1 MiB, detecção de binário em 8000 caracteres, 400 linhas de diff e 1000 entradas</li><li>Filtro e comparação compartilhados com rascunho e limpeza consistentes entre as abas</li><li>Integração com Helix, agente e aba Git resolvida por serviços reutilizados e sem duplicar o renderizador de diff</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>Aba Diffs compara só contra HEAD e mostra sem diferenças para mudanças que existem apenas no stage com working tree igual ao HEAD</li><li>Estado open da doca permanece ativo no Workbench e prevalece sobre o cursor em Arquivos e Diffs</li><li>Releitura de 6 s roda listagem/preview/diff sem checar aba ativa ou mudança de arquivo e leituras do mesmo caminho podem concluir fora de ordem</li><li>Classificação de estado duplicada e divergente entre badges.ts e diff/view.ts em estados compostos como AM e ??</li><li>Erros de leitura/diff e limites de 1000 entradas/200 contagens são apresentados como ausência de conteúdo ou truncamento silencioso</li></ul></div>
+        </div>
+        <p><a href="modulos/02-arquivos-diffs.html">Abrir o módulo completo →</a></p>
+      </details>
+      <details class="card">
+        <summary><strong>03 · Git, branches e worktrees</strong> &nbsp; <span class="sev sev-alta">2 altas</span> <span class="sev sev-media">2 médias</span> <span class="sev sev-baixa">6 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Comandos com --literal-pathspecs e -- antes de caminhos, com exceção única documentada para stash push -u.</li><li>Fila de escrita por repositório e leituras com GIT_OPTIONAL_LOCKS=0, sem disputar index.lock.</li><li>Confirmações em dois toques, recusas antes de ações destrutivas e revalidação de lista/hash ao apagar.</li><li>Previsão de conflitos sem tocar árvore, índice, HEAD ou refs, com degradação clara para git antigo.</li><li>Testes com repositórios git reais e ambiente isolado, cobrindo quase todos os cenários da spec.</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>unstage e unstageAll falham em repositório sem commits por usarem git restore --staged sem HEAD.</li><li>Tecla w de stash continua ativa durante operação parada e remove MERGE_HEAD, perdendo o estado de continuar.</li><li>Releitura periódica de 6 s dispara ~16 processos git, até 200 arquivos lidos, até 10 worktrees sondadas e git log repetido no Workbench.</li><li>mainBranchOf aceita branch remota sem equivalente local e a limpeza de mescladas falha em silêncio.</li><li>Casos de borda: menu de commit estático, forçar deleção além dos 12 branches exibidos, cliques em branch durante operação, parseNumstat com tab, operandos sem -- e branch -D cru na limpeza.</li></ul></div>
+        </div>
+        <p><a href="modulos/03-git-worktrees.html">Abrir o módulo completo →</a></p>
+      </details>
+      <details class="card">
+        <summary><strong>04 · CI e provedores (forges)</strong> &nbsp; <span class="sev sev-media">4 médias</span> <span class="sev sev-baixa">4 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Contrato de provedor único para Issues e CI, com falha, indisponibilidade e falta de login separadas.</li><li>Nenhum token próprio: usa os CLIs e logins já existentes e compartilha a detecção entre Issues e CI por projeto.</li><li>Fila única e relógio único respeitam o provedor; até 5 runs acompanhados com aviso mesmo fora da sub-aba.</li><li>Log e issue tratados como texto de terceiros, com limpeza de controles, marca neutralizada e limites de tamanho.</li><li>Artefatos fora do repositório, nome sanitizado, download por .parcial com rename e confirmação acima de 500 MB.</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>Falha da leitura prévia de histórico antes do disparo no Gitea pode fazer o waitFor adotar um run antigo do branch.</li><li>STALE_MS de 2 minutos pode encerrar o acompanhamento de um rerun e notificar o resultado antigo como final.</li><li>Workflow ausente no upstream local é omitido do disparo sem aviso nem fallback para campos livres.</li><li>No Forgejo, todas as operações derivam dos últimos 50 jobs lidos em /tasks?limit=50.</li><li>Pendências de higiene: sha sem neutralização no prompt, .parcial abandonada em falha, comentários sem paginação e validação de tipo number ausente.</li></ul></div>
+        </div>
+        <p><a href="modulos/04-ci-forges.html">Abrir o módulo completo →</a></p>
+      </details>
+      <details class="card">
+        <summary><strong>05 · Alertas de segurança</strong> &nbsp; <span class="sev sev-media">3 médias</span> <span class="sev sev-baixa">5 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Valor de segredo bloqueado por construção com jq fechado e parsing por campos conhecidos, coberto por teste de vazamento.</li><li>Texto de terceiros limpo e bloco alert-data neutralizado, com agente subagent só leitura negando o resto por padrão.</li><li>Falha isolada por tipo, com alertas anteriores preservados como desatualizados e causas acionáveis.</li><li>Domínio puro em group.ts e ask.ts, separado do estado Solid e da view, com testes de cenário e de tela.</li><li>Vínculo com o OpenSpec pelo campo alerts do INTENT.md, mostrando change ativa ou arquivada e cobertura do grupo.</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>gh api --paginate baixa todas as páginas antes de cortar em 1000 alertas, podendo estourar o limite de saída de 16 MB.</li><li>faultOf pode classificar falha pelo message de um alerta de code scanning que ficou no stdout.</li><li>Token inválido (HTTP 401) não é tratado como falta de login e readLocations não classifica bloqueio.</li><li>CVSS 0.0 é descartado, created_at é pedido e ignorado e a releitura r durante o n não invalida o pedido.</li><li>Definição do agente duplicada em TypeScript e Markdown e locais cortados em 20 sem aviso de que pode haver mais.</li></ul></div>
+        </div>
+        <p><a href="modulos/05-seguranca.html">Abrir o módulo completo →</a></p>
+      </details>
+      <details class="card">
+        <summary><strong>06 · OpenSpec e Specs</strong> &nbsp; <span class="sev sev-media">4 médias</span> <span class="sev sev-baixa">8 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Separação limpa entre parsing puro, leitura de disco e CLI, estado reativo, tela e Markdown, com fixtures compartilhadas.</li><li>Proteção de escrita consistente com whitelist, recusa de symlinks, caminho real conferido, escrita atômica e detecção de conflito.</li><li>Atualização guiada por atividade por sessão e polling com oneAtATime, sem leituras concorrentes e só com a aba visível.</li><li>Ações do fluxo delegadas ao agente por skills, com dois toques para arquivar e para executar com dependência pendente.</li><li>Edição segura com limite de 90 000 caracteres, fallback para Helix, bloqueio de navegação, preservação de CRLF e reconciliação explícita.</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>Falha do openspec status --all --json é silenciosa e esvazia artefatos, schema e capabilities sem aviso.</li><li>Comentários YAML no frontmatter fazem issues, alerts e depends_on serem lidos como lista vazia.</li><li>Pendências de reconciliação não são limpas na troca de projeto e podem aparecer numa change homônima.</li><li>Dois processos do CLI openspec a cada 8 s com a aba visível, e mais uma rodada por mudança de atividade.</li><li>O branch atual feat/&lt;change&gt; não aparece no Detalhe por condição que ignora repo.branch.</li></ul></div>
+        </div>
+        <p><a href="modulos/06-openspec.html">Abrir o módulo completo →</a></p>
+      </details>
+      <details class="card">
+        <summary><strong>07 · Issues e problemas do manual</strong> &nbsp; <span class="sev sev-media">3 médias</span> <span class="sev sev-baixa">5 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Identidade do problema determinística (FNV-1a 64, NFC, espaços colapsados, evidência fora) com teste de paridade com o ec-studio do Claude Code.</li><li>Proteção contra duplicação em camadas: dois toques, releitura das issues com rótulo, marca HTML oculta, releitura em timeout ambíguo e cache de rótulos invalidado em falha.</li><li>Leitura resiliente: oneAtATime, lista anterior preservada em falha do mesmo repositório, timer apenas com a sub-aba visível e estados de falha com causa e dica.</li><li>Separação clara entre funções puras, efeitos de estado e renderização, com 180 declarações de cenário de teste (181 execuções) nas suítes de issues e problemas do manual.</li><li>Texto de issue tratado como dado de terceiros: títulos/rótulos limpos em forge/common.ts e delimitador issue-data neutralizado no pedido de change.</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>Texto, evidência e título do manual chegam à TUI e ao rascunho sem limpeza de caracteres de controle ou ANSI.</li><li>MAX_LINKED_READS igual a 10 corta silenciosamente a leitura de issues ligadas fora da lista aberta e o aviso de prontas para fechar.</li><li>Falha parcial ao fechar (comentário gravado, close falhou) se perde com restart, recarga ou virada de dia, pois closeErrors e commented só existem em memória.</li><li>Mapa made nunca é limpo em restart nem podado quando o provedor deixa de listar a issue, mantendo vínculos obsoletos.</li><li>MARK_ROOM fixo em 2 dígitos, ordem de identidade dependente das chaves de urgência do JSON, validação duplicada e lacunas de teste nos bordas.</li></ul></div>
+        </div>
+        <p><a href="modulos/07-issues-problemas.html">Abrir o módulo completo →</a></p>
+      </details>
+      <details class="card">
+        <summary><strong>08 · Projeto e Manual Técnico</strong> &nbsp; <span class="sev sev-alta">1 alta</span> <span class="sev sev-media">2 médias</span> <span class="sev sev-baixa">6 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Leitura do manual em uma chamada JSON com prazo, fila, cache por sessão e isStale preservando o último resultado.</li><li>Abertura de páginas confinada ao manual_tecnico por nome simples e realpath, bloqueando traversal e link simbólico para fora.</li><li>Pedidos ao agente vão ao prompt sem envio, com custo estimado por módulo e validação da change do benchmark.</li><li>Serialização das leituras com descarte quando o diretório da sessão muda durante a coleta.</li><li>Degradação graciosa sem git, sem python3, com script falhando ou lento, sem derrubar o Resumo.</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>git ls-files sem -z ou core.quotePath=false descarta das linguagens os arquivos com caminho não ASCII.</li><li>Cabeçalho da sub-aba Manual mistura críticos distintos com contagem por ocorrência das demais urgências.</li><li>Polling de 20 s roda comandos git e ls-files mesmo com o painel recolhido ou noutra aba.</li><li>/ec-projeto possivelmente usa o diretório do contexto do plugin em vez do diretório da sessão ativa (inferência).</li><li>Falha do xdg-open é silenciosa e readOf não valida a forma completa do JSON do script.</li></ul></div>
+        </div>
+        <p><a href="modulos/08-projeto-manual.html">Abrir o módulo completo →</a></p>
+      </details>
+      <details class="card">
+        <summary><strong>09 · Aba Testes</strong> &nbsp; <span class="sev sev-alta">2 altas</span> <span class="sev sev-media">3 médias</span> <span class="sev sev-baixa">4 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Aprovação de config por hash do conteúdo, por projeto no caminho real, com dois toques de 5 s, argv escapado e reconferência no script.</li><li>Execução destacada em sessão própria sobrevive ao fechamento do painel/OpenCode e grava histórico atômico compartilhado com o Claude Code.</li><li>Leitura só com a aba visível, refresh periódico sem disparar o script, serialização por oneAtATime e polling apenas para execução de outra sessão.</li><li>Tratamento cuidadoso de dados hostis: chaves para nomes duplicados, estado desconhecido como pulado e store de aprovação fail-closed.</li><li>Boa suíte do módulo (18 unitários e cerca de 57 cenários de tela), com validação real para Vitest e pytest registrada.</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>Filtro atua em Specs mas não mostra indicador nem botão de limpar, e lista vazia fica sem explicação.</li><li>Erro, estouro ou falha do script não vira toast quando o painel está fechado ou outra aba está à mostra.</li><li>Resposta do script sem validação de forma e limpeza de runs fora de finally podem prender a aba em rodando.</li><li>Uma leitura que falha durante o polling de execução externa interrompe as releituras até um r.</li><li>Mensagens e regras duplicadas entre TypeScript e qualidade.py; contrato JSON não formalizado e caminho do arquivo não neutralizado no pedido ao agente.</li></ul></div>
+        </div>
+        <p><a href="modulos/09-testes.html">Abrir o módulo completo →</a></p>
+      </details>
+      <details class="card">
+        <summary><strong>10 · Skills e agentes instalados</strong> &nbsp; <span class="sev sev-critica">1 crítica</span> <span class="sev sev-alta">2 altas</span> <span class="sev sev-media">5 médias</span> <span class="sev sev-baixa">5 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Scripts Python stdlib isolados por skill, com 35 e 62 testes próprios e wrappers node:test que conferem a contagem.</li><li>Separação entre parte mecânica nos scripts e julgamento nas skills/subagentes, com prompts genéricos e configuráveis por projeto.</li><li>Manual valida estrutura, links, hashes/globs, resumos e segredos, preservando manuais legados sem config.json byte a byte.</li><li>Agentes somente leitura com permissões negativas explícitas, blocos de terceiros delimitados e regra de nunca reproduzir segredo.</li><li>Histórico de testes compartilhado com o ec-studio do Claude Code, com gravação atômica, poda limitada, timeout e hashes de origem verificados.</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>limpar_saidas segue symlink no topo de qualidade/tmp e pode apagar arquivos fora do projeto.</li><li>O caminho da skill executa o comando de qualidade/config.json sem a aprovação por hash da aba Testes.</li><li>O número em MODULO: do resumo não é conferido e derruba indice com StopIteration.</li><li>A trava rodando.lock tem corrida entre criação e escrita, e a saída do runner é acumulada sem limite em memória.</li><li>O painel pode cair em encoding inválido, e a documentação promete tema sem recursos externos apesar do Mermaid via CDN.</li></ul></div>
+        </div>
+        <p><a href="modulos/10-skills-agentes.html">Abrir o módulo completo →</a></p>
+      </details>
+      <details class="card">
+        <summary><strong>11 · Distribuição e scripts</strong> &nbsp; <span class="sev sev-media">4 médias</span> <span class="sev sev-baixa">6 baixas</span></summary>
+        <div class="grid" style="margin-top:10px">
+          <div><h4>Acertos</h4><ul class="ok-list"><li>Instalador idempotente que nunca sobrescreve arquivo ou pasta real e só aposenta nomes ec-spec-* quando o substituto existe no repositório.</li><li>Publicação confere tipos, docs e testes antes de qualquer escrita, exige confirmação ou --yes, usa git push --atomic e retoma a mesma versão quando o envio falha.</li><li>Página de release é best-effort: falha vira página: pendente com causa e comando manual, com saída 0 e timeout de 60 s nos CLIs.</li><li>Credenciais da URL do origin são redigidas na saída do release.sh e há teste cobrindo o caso.</li><li>Conferências importam o mapa real de src/tabs.ts e os testes de recusa verificam que nada foi alterado no repositório nem no origin.</li></ul></div>
+          <div><h4>Erros / fragilidades</h4><ul class="bad-list"><li>check-parity.ts executa o tabs.ts da referência via import de data: URL, contrariando o &quot;só lendo&quot; e quebrando com import de runtime.</li><li>check-scenarios.mjs valida cobertura por busca textual em todo o fonte dos testes, com heurística de 3 caracteres, não só em títulos de teste.</li><li>Regras de URL e provedor duplicadas em Bash e TypeScript, já com divergências de normalização não cobertas pelo fixture compartilhado.</li><li>release.sh interpreta a saída humana do manual.py status por grep/sed, podendo imprimir &quot;em dia&quot; em falso se o formato mudar.</li><li>Higiene: --help do release.sh imprime set -euo pipefail; update.sh depende da indentação do package.json; package.json sem engines; forge-release.sh assume timeout GNU.</li></ul></div>
+        </div>
+        <p><a href="modulos/11-distribuicao.html">Abrir o módulo completo →</a></p>
+      </details>
+
+    <h3 id="corrigidos">Corrigidos desde a análise anterior</h3>
+    <p class="meta">Nenhum problema marcado como corrigido nas atualizações registradas.</p>
+
+    <h3 id="problemas">Todos os problemas (110)</h3>
+    <p class="meta">Ordenados por urgência e módulo. O número do módulo leva à seção de resumo da página correspondente, onde estão o impacto e a correção sugerida.</p>
+    <div class="filtros">
+      <button type="button" class="ativo" data-filtro="todos">Todos</button>
+      <button type="button" data-filtro="critica">Crítica (1)</button>
+      <button type="button" data-filtro="alta">Alta (9)</button>
+      <button type="button" data-filtro="media">Média (42)</button>
+      <button type="button" data-filtro="baixa">Baixa (58)</button>
+    </div>
+    <div class="table-wrap"><table id="tabela-problemas">
+      <thead><tr><th>#</th><th>Urgência</th><th>Mód.</th><th>Problema</th><th>Evidência</th></tr></thead>
+      <tbody>
+<tr data-sev="critica"><td>1</td><td><span class="sev sev-critica">Crítica</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>limpar_saidas segue symlink e apaga arquivos fora do projeto em qualidade/tmp</td><td><code>skills/ec-studio-qualidade/scripts/qualidade.py:814-828</code></td></tr>
+<tr data-sev="alta"><td>2</td><td><span class="sev sev-alta">Alta</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>Esc em INSERT no Workbench não sai para o prompt nem fecha o Workbench</td><td><code>src/tui.tsx:121-125, src/pane/window.ts:54, src/studio.ts:248-253</code></td></tr>
+<tr data-sev="alta"><td>3</td><td><span class="sev sev-alta">Alta</span></td><td><a href="modulos/02-arquivos-diffs.html#resumo">02</a></td><td>Aba Diffs mostra sem diferenças para mostrar em arquivo cujo diff está só no stage e cujo working tree voltou ao HEAD (MM/AD)</td><td><code>src/diff/state.ts:31-34</code></td></tr>
+<tr data-sev="alta"><td>4</td><td><span class="sev sev-alta">Alta</span></td><td><a href="modulos/03-git-worktrees.html#resumo">03</a></td><td>unstage e unstageAll usam git restore --staged e falham em repositório sem commits</td><td><code>src/git/commands.ts:232</code></td></tr>
+<tr data-sev="alta"><td>5</td><td><span class="sev sev-alta">Alta</span></td><td><a href="modulos/03-git-worktrees.html#resumo">03</a></td><td>Atalho w de stash continua habilitado durante operação parada e apaga MERGE_HEAD</td><td><code>src/git/tab.ts:100</code></td></tr>
+<tr data-sev="alta"><td>6</td><td><span class="sev sev-alta">Alta</span></td><td><a href="modulos/08-projeto-manual.html#resumo">08</a></td><td>languages ignora arquivos rastreados com caminho não ASCII porque git ls-files os imprime entre aspas e escapes e a extensão termina com aspas</td><td><code>src/project/collect.ts:235</code></td></tr>
+<tr data-sev="alta"><td>7</td><td><span class="sev sev-alta">Alta</span></td><td><a href="modulos/09-testes.html#resumo">09</a></td><td>Filtro da sub-aba Specs age sem indicador, sem botão de limpar e sem estado vazio</td><td><code>src/tests-tab/view.ts:180</code></td></tr>
+<tr data-sev="alta"><td>8</td><td><span class="sev sev-alta">Alta</span></td><td><a href="modulos/09-testes.html#resumo">09</a></td><td>Erro, estouro ou falha do script não gera toast com o painel fechado ou em outra aba</td><td><code>src/tests-tab/state.ts:98</code></td></tr>
+<tr data-sev="alta"><td>9</td><td><span class="sev sev-alta">Alta</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>rodar da skill executa comando do config.json sem a aprovação de dois toques da aba</td><td><code>skills/ec-studio-qualidade/scripts/qualidade.py:830-861; skills/ec-studio-qualidade/SKILL.md:37-43</code></td></tr>
+<tr data-sev="alta"><td>10</td><td><span class="sev sev-alta">Alta</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>Número MODULO divergente no resumo derruba indice com StopIteration e não é validado</td><td><code>skills/ec-studio-manual-tecnico/scripts/manual.py:485-487, 512-515, 633, 854-860</code></td></tr>
+<tr data-sev="media"><td>11</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>plain não remove caracteres bidirecionais invisíveis nem sequências ANSI</td><td><code>src/ui-kit.ts:156-157, src/pane/lines.ts:33-35, src/forge/common.ts:36-38</code></td></tr>
+<tr data-sev="media"><td>12</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>detached acumula saída sem limite e mantém listeners após o timeout</td><td><code>src/exec.ts:67-80</code></td></tr>
+<tr data-sev="media"><td>13</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>Timer de 6 s relê arquivos, prévias e git mesmo com painel fechado ou em outra aba</td><td><code>src/studio.ts:337-340, src/core.ts:70-75, src/files/state.ts:56-58, src/repo.ts:52-67</code></td></tr>
+<tr data-sev="media"><td>14</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>Leitura-base lê até 200 arquivos não rastreados inteiros em paralelo a cada rodada</td><td><code>src/repo.ts:15, src/repo.ts:30-39, src/repo.ts:73-81</code></td></tr>
+<tr data-sev="media"><td>15</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>Timer de polling do Helix não é cancelado no unload e pode sobrepor chamadas</td><td><code>src/helix.ts:66-72, src/studio.ts:49, src/studio.ts:347-353</code></td></tr>
+<tr data-sev="media"><td>16</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>submitField apaga rascunho antes do submit e não trata rejeição</td><td><code>src/pane/ui.ts:166-178, src/pane/draw.tsx:97-100</code></td></tr>
+<tr data-sev="media"><td>17</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>Faltam testes para caminhos de erro do núcleo e para o limite do resumo</td><td><code>tests/server.test.ts:24-26, tests/scenarios/layout.test.tsx:61-83, tests/ec-studio.test.ts:180-195</code></td></tr>
+<tr data-sev="media"><td>18</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>Prompt depende de detalhe interno do renderer sem verificação de versão</td><td><code>src/host-opencode.ts:38-47, docs/opencode-api.md:27</code></td></tr>
+<tr data-sev="media"><td>19</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/02-arquivos-diffs.html#resumo">02</a></td><td>open da doca permanece ativo no Workbench e tem precedência sobre o cursor em Arquivos e Diffs</td><td><code>src/files/state.ts:43-44</code></td></tr>
+<tr data-sev="media"><td>20</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/02-arquivos-diffs.html#resumo">02</a></td><td>Releitura periódica de 6 s executa listEntries mesmo com outra aba visível e relê preview/git diff inteiros sem checar alteração</td><td><code>src/files/state.ts:46-58</code></td></tr>
+<tr data-sev="media"><td>21</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/02-arquivos-diffs.html#resumo">02</a></td><td>Classificação do estado git duplicada e divergente entre Arquivos (badgeOf) e Diffs/Git (markOf)</td><td><code>src/files/badges.ts:17-24</code></td></tr>
+<tr data-sev="media"><td>22</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/02-arquivos-diffs.html#resumo">02</a></td><td>Leituras assíncronas do mesmo caminho podem terminar fora de ordem e sobrescrever o resultado mais novo</td><td><code>src/files/state.ts:46-54</code></td></tr>
+<tr data-sev="media"><td>23</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/03-git-worktrees.html#resumo">03</a></td><td>Releitura periódica pesada: readLook a cada tick, até 200 arquivos não rastreados lidos e até 10 worktrees sondadas</td><td><code>src/git/tab.ts:250</code></td></tr>
+<tr data-sev="media"><td>24</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/03-git-worktrees.html#resumo">03</a></td><td>mainBranchOf devolve branch do remoto sem equivalente local e quebra readCleanup e isContainedIn</td><td><code>src/git/commands.ts:579</code></td></tr>
+<tr data-sev="media"><td>25</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/04-ci-forges.html#resumo">04</a></td><td>Fallback do waitFor no Gitea pode adotar run workflow_dispatch antigo quando a leitura prévia do histórico falha</td><td><code>src/ci/actions.ts:397</code></td></tr>
+<tr data-sev="media"><td>26</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/04-ci-forges.html#resumo">04</a></td><td>STALE_MS de 2 minutos solta o rerun e notifica o resultado antigo como final</td><td><code>src/ci/state.ts:206</code></td></tr>
+<tr data-sev="media"><td>27</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/04-ci-forges.html#resumo">04</a></td><td>Workflow ausente no upstream local é filtrado fora da lista de disparo sem aviso</td><td><code>src/ci/actions.ts:302</code></td></tr>
+<tr data-sev="media"><td>28</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/04-ci-forges.html#resumo">04</a></td><td>Forgejo lê só os últimos 50 jobs e perde runs e histórico antigos</td><td><code>src/forge/gitea-ci.ts:103</code></td></tr>
+<tr data-sev="media"><td>29</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/05-seguranca.html#resumo">05</a></td><td>gh api --paginate baixa todas as páginas de alertas antes de cortar em 1000</td><td><code>src/forge/github-security.ts:26</code></td></tr>
+<tr data-sev="media"><td>30</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/05-seguranca.html#resumo">05</a></td><td>faultOf usa o message do último objeto do stdout, que pode ser um alerta de code scanning, para classificar a falha</td><td><code>src/forge/github-security.ts:34-35</code></td></tr>
+<tr data-sev="media"><td>31</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/05-seguranca.html#resumo">05</a></td><td>Token inválido ou expirado (HTTP 401) não é reconhecido como falta de login</td><td><code>src/forge/github-security.ts:51</code></td></tr>
+<tr data-sev="media"><td>32</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>Falha do openspec status --all --json é engolida e deixa artefatos, schema, status e capabilities vazios sem aviso</td><td><code>src/spec/read.ts:151</code></td></tr>
+<tr data-sev="media"><td>33</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>O parser de frontmatter não aceita comentário YAML em linha e issues, alerts e depends_on viram lista vazia em silêncio</td><td><code>src/spec/parse.ts:36</code></td></tr>
+<tr data-sev="media"><td>34</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>Pendências de reconciliação são indexadas só pelo nome da change e não são limpas em restart</td><td><code>src/spec/state.ts:141</code></td></tr>
+<tr data-sev="media"><td>35</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>Polling abre openspec list e openspec status a cada 8 s com a aba visível e a cada mudança de atividade</td><td><code>src/spec/state.ts:160</code></td></tr>
+<tr data-sev="media"><td>36</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/07-issues-problemas.html#resumo">07</a></td><td>Texto do manual (problema, evidência e título) chega à TUI e ao rascunho sem limpeza de caracteres de controle/ANSI</td><td><code>src/issues/manual-problems.ts:35 · src/issues/problems-view.ts:25</code></td></tr>
+<tr data-sev="media"><td>37</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/07-issues-problemas.html#resumo">07</a></td><td>MAX_LINKED_READS=10 corta silenciosamente a leitura de issues ligadas fora da lista e o aviso de prontas para fechar</td><td><code>src/issues/state.ts:35 · src/issues/state.ts:140 · src/issues/state.ts:221</code></td></tr>
+<tr data-sev="media"><td>38</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/07-issues-problemas.html#resumo">07</a></td><td>Falha parcial ao fechar (comentário gravado, close falhou) deixa de ser recuperável após restart/recarga ou virada de dia</td><td><code>src/issues/state.ts:129 · src/issues/state.ts:377 · src/issues/state.ts:597</code></td></tr>
+<tr data-sev="media"><td>39</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/08-projeto-manual.html#resumo">08</a></td><td>Polling do Resumo a cada 20 s não verifica visibilidade e executa git status log stash e ls-files completos mesmo com o painel oculto</td><td><code>src/project/state.ts:162</code></td></tr>
+<tr data-sev="media"><td>40</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/08-projeto-manual.html#resumo">08</a></td><td>Possível divergência de diretório no /ec-projeto (inferência): usa ctx.location.directory em vez da localização da sessão ativa</td><td><code>src/index.ts:17</code></td></tr>
+<tr data-sev="media"><td>41</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/09-testes.html#resumo">09</a></td><td>Resposta malformada do script pode prender a aba em rodando para sempre</td><td><code>src/tests-tab/state.ts:81</code></td></tr>
+<tr data-sev="media"><td>42</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/09-testes.html#resumo">09</a></td><td>Falha em uma leitura do painel interrompe o polling de execução de outra sessão</td><td><code>src/tests-tab/state.ts:68</code></td></tr>
+<tr data-sev="media"><td>43</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/09-testes.html#resumo">09</a></td><td>Mensagens e regras de cobertura duplicadas entre TypeScript e qualidade.py</td><td><code>src/tests-tab/words.ts:59</code></td></tr>
+<tr data-sev="media"><td>44</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>Corrida na trava rodando.lock e checagem apenas por PID permitem execuções simultâneas ou bloqueio</td><td><code>skills/ec-studio-qualidade/scripts/qualidade.py:669-716</code></td></tr>
+<tr data-sev="media"><td>45</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>painel --json pode sair com traceback ao ler página ou documento com UTF-8 inválido</td><td><code>skills/ec-studio-manual-tecnico/scripts/manual.py:828, 864, 928, 991</code></td></tr>
+<tr data-sev="media"><td>46</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>Saída do runner é entregue em memória sem limite, apesar do timeout de 585 s</td><td><code>skills/ec-studio-qualidade/scripts/qualidade.py:722-745</code></td></tr>
+<tr data-sev="media"><td>47</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>Validação de segredos reporta só a primeira ocorrência de cada padrão por arquivo</td><td><code>skills/ec-studio-manual-tecnico/scripts/manual.py:786-795</code></td></tr>
+<tr data-sev="media"><td>48</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>salvar_manifesto grava modulos.json sem escrita atômica</td><td><code>skills/ec-studio-manual-tecnico/scripts/manual.py:195-196</code></td></tr>
+<tr data-sev="media"><td>49</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/11-distribuicao.html#resumo">11</a></td><td>check-parity.ts executa o código da referência via import de data: URL em vez de só ler o arquivo, e quebra se a referência deixar de ser autocontida</td><td><code>scripts/check-parity.ts:59</code></td></tr>
+<tr data-sev="media"><td>50</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/11-distribuicao.html#resumo">11</a></td><td>check-scenarios.mjs procura o nome do cenário em todo o texto dos arquivos de teste, com heurística de 3 caracteres, não só em títulos de teste</td><td><code>scripts/check-scenarios.mjs:38</code></td></tr>
+<tr data-sev="media"><td>51</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/11-distribuicao.html#resumo">11</a></td><td>Detecção de URL e provedor duplicada entre forge-release.sh e src/forge/detect.ts, com divergências de normalização em .Git, trim e host curto no formato SCP</td><td><code>scripts/forge-release.sh:31</code></td></tr>
+<tr data-sev="media"><td>52</td><td><span class="sev sev-media">Média</span></td><td><a href="modulos/11-distribuicao.html#resumo">11</a></td><td>release.sh lê o texto humano do manual.py status com grep/sed posicional; mudança de formato faz o aviso sumir e imprimir em dia</td><td><code>scripts/release.sh:100</code></td></tr>
+<tr data-sev="baixa"><td>53</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>spawnWait trata processo morto por sinal como código 0</td><td><code>src/exec.ts:60</code></td></tr>
+<tr data-sev="baixa"><td>54</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>Resumo da sidebar pode ter 9 linhas, acima do máximo de 8</td><td><code>src/pane/summary.tsx:31-40, src/pane/summary.tsx:48-63, openspec/specs/studio-pane-layout/spec.md:36</code></td></tr>
+<tr data-sev="baixa"><td>55</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>Abertura de URL e terminal depende de comandos Linux e falha de URL é silenciosa</td><td><code>src/host-opencode.ts:110, src/helix.ts:40-47</code></td></tr>
+<tr data-sev="baixa"><td>56</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/01-nucleo-painel.html#resumo">01</a></td><td>Fallback em /tmp sem pasta privada por usuário e com colisão de nomes de sessão</td><td><code>src/activity.ts:8-12</code></td></tr>
+<tr data-sev="baixa"><td>57</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/02-arquivos-diffs.html#resumo">02</a></td><td>Falhas de leitura/diff viram mensagens enganosas pois readPreview captura qualquer erro e readDiff ignora exitCode/stderr</td><td><code>src/repo.ts:147-149</code></td></tr>
+<tr data-sev="baixa"><td>58</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/02-arquivos-diffs.html#resumo">02</a></td><td>Truncamento silencioso em diretório limitado a 1000 entradas e contagem de não rastreados limitada aos 200 primeiros</td><td><code>src/repo.ts:12,14-15,77-79,121</code></td></tr>
+<tr data-sev="baixa"><td>59</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/02-arquivos-diffs.html#resumo">02</a></td><td>Symlink para diretório é tratado como arquivo comum e o preview falha como inexistente</td><td><code>src/repo.ts:118-120</code></td></tr>
+<tr data-sev="baixa"><td>60</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/02-arquivos-diffs.html#resumo">02</a></td><td>Arquivo vazio exibe uma linha numerada 1 em vez de indicar arquivo vazio</td><td><code>src/repo.ts:146</code></td></tr>
+<tr data-sev="baixa"><td>61</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/02-arquivos-diffs.html#resumo">02</a></td><td>Colorização do diff não reconhece diff combinado de conflito nem metadados como No newline; marcadores viram linhas verdes/vermelhas</td><td><code>src/diff/view.ts:25-28</code></td></tr>
+<tr data-sev="baixa"><td>62</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/03-git-worktrees.html#resumo">03</a></td><td>Menu de commit estático e amend não confere se o hash ainda é HEAD</td><td><code>src/git/commits.ts:45</code></td></tr>
+<tr data-sev="baixa"><td>63</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/03-git-worktrees.html#resumo">03</a></td><td>parseNumstat trunca caminho de arquivo com tabulação no nome</td><td><code>src/git/commands.ts:80</code></td></tr>
+<tr data-sev="baixa"><td>64</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/03-git-worktrees.html#resumo">03</a></td><td>Forçar deleção de branch além dos 12 exibidos arma force sem linha visível</td><td><code>src/git/branches.ts:134</code></td></tr>
+<tr data-sev="baixa"><td>65</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/03-git-worktrees.html#resumo">03</a></td><td>Clique na linha da branch e botões renomear/upstream ignoram isFree durante operação parada</td><td><code>src/git/branches.ts:318</code></td></tr>
+<tr data-sev="baixa"><td>66</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/03-git-worktrees.html#resumo">03</a></td><td>Refs/branches lidos do repositório são passados como operando sem -- nem prefixo refs/heads/</td><td><code>src/git/commands.ts:334</code></td></tr>
+<tr data-sev="baixa"><td>67</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/03-git-worktrees.html#resumo">03</a></td><td>Limpeza executa git branch -D direto, duplicando operations.deleteBranch</td><td><code>src/git/cleanup.ts:32</code></td></tr>
+<tr data-sev="baixa"><td>68</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/04-ci-forges.html#resumo">04</a></td><td>sha entra no prompt sem cleanLine ou neutralize</td><td><code>src/ci/ask.ts:24</code></td></tr>
+<tr data-sev="baixa"><td>69</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/04-ci-forges.html#resumo">04</a></td><td>Download que falha deixa a pasta .parcial no disco até nova tentativa</td><td><code>src/ci/actions.ts:428</code></td></tr>
+<tr data-sev="baixa"><td>70</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/04-ci-forges.html#resumo">04</a></td><td>Comentários de issues leem só a primeira página no Gitea e no GitLab</td><td><code>src/forge/gitea.ts:105</code></td></tr>
+<tr data-sev="baixa"><td>71</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/04-ci-forges.html#resumo">04</a></td><td>invalidValue não valida input number nem choice sem opções</td><td><code>src/ci/inputs.ts:224</code></td></tr>
+<tr data-sev="baixa"><td>72</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/05-seguranca.html#resumo">05</a></td><td>CVSS 0.0 é descartado porque numberOf só aceita valores maiores que zero</td><td><code>src/security/group.ts:54</code></td></tr>
+<tr data-sev="baixa"><td>73</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/05-seguranca.html#resumo">05</a></td><td>readLocations não classifica no-cli e no-login como readAlerts faz</td><td><code>src/forge/github-security.ts:66-70</code></td></tr>
+<tr data-sev="baixa"><td>74</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/05-seguranca.html#resumo">05</a></td><td>O campo created_at é pedido no --jq de secret scanning e nunca lido</td><td><code>src/forge/github-security.ts:15</code></td></tr>
+<tr data-sev="baixa"><td>75</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/05-seguranca.html#resumo">05</a></td><td>Releitura r durante a leitura de locais do n não invalida o pedido em andamento</td><td><code>src/security/state.ts:64</code></td></tr>
+<tr data-sev="baixa"><td>76</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/05-seguranca.html#resumo">05</a></td><td>A definição do agente ec-studio-security está duplicada em TypeScript e Markdown</td><td><code>src/security/agent.ts:1-51</code></td></tr>
+<tr data-sev="baixa"><td>77</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>O branch atual feat/&lt;change&gt; desaparece do Detalhe porque repo.branches exclui o branch atual</td><td><code>src/spec/view.ts:188</code></td></tr>
+<tr data-sev="baixa"><td>78</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>readGoal lê INTENT.md e proposal.md direto do disco, sem planningPath, seguindo links simbólicos</td><td><code>src/spec/read.ts:24</code></td></tr>
+<tr data-sev="baixa"><td>79</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>Cache global archivedLinks cresce sem limite e nunca é invalidado</td><td><code>src/spec/read.ts:88</code></td></tr>
+<tr data-sev="baixa"><td>80</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>parseReview só reconhece caixas de revisão na coluna zero e ignora caixas indentadas</td><td><code>src/spec/parse.ts:133</code></td></tr>
+<tr data-sev="baixa"><td>81</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>toSave normaliza arquivos com quebras de linha mistas para LF quando o texto muda</td><td><code>src/spec/parse.ts:245</code></td></tr>
+<tr data-sev="baixa"><td>82</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>changeOfCall registra só o primeiro arquivo de um apply_patch que toca várias changes</td><td><code>src/spec/parse.ts:336</code></td></tr>
+<tr data-sev="baixa"><td>83</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>reconcileEdits apaga as pendências antes de agent.send e uma falha de envio perde a lista de arquivos</td><td><code>src/spec/state.ts:234</code></td></tr>
+<tr data-sev="baixa"><td>84</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/06-openspec.html#resumo">06</a></td><td>Regra de capability e de tarefa concluída duplicadas em locais diferentes</td><td><code>src/spec/parse.ts:216</code></td></tr>
+<tr data-sev="baixa"><td>85</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/07-issues-problemas.html#resumo">07</a></td><td>Mapa made de issues criadas na sessão não é limpo em restart nem podado quando o provedor deixa de listar a issue</td><td><code>src/issues/problems.ts:65 · src/issues/problems.ts:115 · src/issues/problems.ts:309</code></td></tr>
+<tr data-sev="baixa"><td>86</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/07-issues-problemas.html#resumo">07</a></td><td>MARK_ROOM presume módulo de 2 dígitos e desconta espaço fixo que fica curto para módulos de 3+ dígitos</td><td><code>src/issues/manual-problems.ts:49 · src/issues/manual-problems.ts:53 · src/issues/state.ts:417</code></td></tr>
+<tr data-sev="baixa"><td>87</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/07-issues-problemas.html#resumo">07</a></td><td>Ordem usada no id de problemas duplicados no mesmo módulo depende da ordem das chaves de urgência no objeto JSON</td><td><code>src/issues/manual-problems.ts:75</code></td></tr>
+<tr data-sev="baixa"><td>88</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/07-issues-problemas.html#resumo">07</a></td><td>Validação de rascunho/limite com marca e split título/corpo duplicados entre fluxo individual e lote, além de tons de urgência repetidos</td><td><code>src/issues/state.ts:415 · src/issues/problems.ts:224</code></td></tr>
+<tr data-sev="baixa"><td>89</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/07-issues-problemas.html#resumo">07</a></td><td>Faltam testes de regressão para escapes ANSI no manual, mais de 10 vínculos, falha parcial de fechamento com restart/virada de dia e fronteiras de isResolved</td><td><code>tests/scenarios/issues-list.test.tsx:47 · tests/scenarios/manual-problems.test.ts:163</code></td></tr>
+<tr data-sev="baixa"><td>90</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/08-projeto-manual.html#resumo">08</a></td><td>Cabeçalho mostra criticos.length distintos para Crítica e contagem por ocorrência para Alta Média e Baixa</td><td><code>src/project/manual-view.ts:86</code></td></tr>
+<tr data-sev="baixa"><td>91</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/08-projeto-manual.html#resumo">08</a></td><td>Falha do xdg-open não é conferida nem avisada ao usuário na abertura de página</td><td><code>src/project/state.ts:112</code></td></tr>
+<tr data-sev="baixa"><td>92</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/08-projeto-manual.html#resumo">08</a></td><td>shortRemote transforma remoto de caminho local em aparente slug dono/repo</td><td><code>src/project/collect.ts:76</code></td></tr>
+<tr data-sev="baixa"><td>93</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/08-projeto-manual.html#resumo">08</a></td><td>readOf valida só modulos como array e JSON parcial estoura no desenho como falha genérica da aba</td><td><code>src/project/manual.ts:76</code></td></tr>
+<tr data-sev="baixa"><td>94</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/08-projeto-manual.html#resumo">08</a></td><td>pagePath tem condição morta real === undefined e confunde raiz manual_tecnico ausente com página ausente</td><td><code>src/project/manual.ts:190</code></td></tr>
+<tr data-sev="baixa"><td>95</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/08-projeto-manual.html#resumo">08</a></td><td>Testes não cobrem nomes não ASCII em languages crítico repetido no cabeçalho /ec-projeto noutra pasta falha do xdg-open e JSON parcial</td><td><code>tests/scenarios/project-summary.test.tsx:79</code></td></tr>
+<tr data-sev="baixa"><td>96</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/09-testes.html#resumo">09</a></td><td>Falha no detectar --gravar aparece como nenhum runner reconhecido</td><td><code>src/tests-tab/state.ts:64</code></td></tr>
+<tr data-sev="baixa"><td>97</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/09-testes.html#resumo">09</a></td><td>Chaves de cursor de Lentos e Instáveis usam índice da lista</td><td><code>src/tests-tab/items.ts:68</code></td></tr>
+<tr data-sev="baixa"><td>98</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/09-testes.html#resumo">09</a></td><td>Store de aprovações corrompido descarta as aprovações de todos os projetos</td><td><code>src/tests-tab/approval.ts:38</code></td></tr>
+<tr data-sev="baixa"><td>99</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/09-testes.html#resumo">09</a></td><td>Caminho do arquivo não é neutralizado no pedido ao agente</td><td><code>src/tests-tab/words.ts:69</code></td></tr>
+<tr data-sev="baixa"><td>100</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>Substituição sequencial de placeholders reprocessa valores inseridos no índice e no prompt</td><td><code>skills/ec-studio-manual-tecnico/scripts/manual.py:736-746, 1085-1096</code></td></tr>
+<tr data-sev="baixa"><td>101</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>.gitignore de qualidade/ só é criado se ausente e tmp/ pode ficar sem ignorar</td><td><code>skills/ec-studio-qualidade/scripts/qualidade.py:190-194</code></td></tr>
+<tr data-sev="baixa"><td>102</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>Documentação promete manual sem recursos externos, mas templates usam Mermaid do CDN</td><td><code>skills/ec-studio-manual-tecnico/SKILL.md:127; skills/ec-studio-manual-tecnico/assets/novo/style.css:2-3; skills/ec-studio-manual-tecnico/assets/novo/_template_modulo.html:8</code></td></tr>
+<tr data-sev="baixa"><td>103</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>Cobertura de arquivo sem statements é reportada como 100%</td><td><code>skills/ec-studio-qualidade/scripts/qualidade.py:572-573</code></td></tr>
+<tr data-sev="baixa"><td>104</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/10-skills-agentes.html#resumo">10</a></td><td>Definições dos dois agentes duplicadas em Markdown e TypeScript, sincronizadas só por teste</td><td><code>agents/ec-studio-goldfish.md:1-42; src/extensions.ts:73-105; agents/ec-studio-security.md:1-60; src/security/agent.ts:6-51; tests/server.test.ts:100-123</code></td></tr>
+<tr data-sev="baixa"><td>105</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/11-distribuicao.html#resumo">11</a></td><td>scripts/release.sh --help imprime a linha set -euo pipefail do próprio script</td><td><code>scripts/release.sh:25</code></td></tr>
+<tr data-sev="baixa"><td>106</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/11-distribuicao.html#resumo">11</a></td><td>update.sh extrai a versão por sed preso a exatamente dois espaços de indentação no package.json</td><td><code>scripts/update.sh:46</code></td></tr>
+<tr data-sev="baixa"><td>107</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/11-distribuicao.html#resumo">11</a></td><td>package.json não declara engines e o README não cita Node, embora os scripts usem APIs recentes como stripTypeScriptTypes e readdirSync recursivo com withFileTypes/parentPath</td><td><code>package.json:1</code></td></tr>
+<tr data-sev="baixa"><td>108</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/11-distribuicao.html#resumo">11</a></td><td>forge-release.sh chama timeout sem verificar se existe; fora de sistemas GNU toda chamada aos CLIs falha e vira página pendente</td><td><code>scripts/forge-release.sh:39</code></td></tr>
+<tr data-sev="baixa"><td>109</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/11-distribuicao.html#resumo">11</a></td><td>O bump de release.sh troca qualquer ocorrência de v&lt;versão antiga&gt; em docs/index.html com replaceAll</td><td><code>scripts/release.sh:131</code></td></tr>
+<tr data-sev="baixa"><td>110</td><td><span class="sev sev-baixa">Baixa</span></td><td><a href="modulos/11-distribuicao.html#resumo">11</a></td><td>scripts/prints.sh não confere chromium nem fonte antes de executar, e o teste de captura roda o binário com stdio ignore</td><td><code>scripts/prints.sh:7</code></td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · ec-studio-opencode · índice gerado em 21/12/2026 · <code>manual.py indice</code></div>
+</body>
+</html>

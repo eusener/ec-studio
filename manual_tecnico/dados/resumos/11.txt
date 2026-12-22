@@ -1,0 +1,27 @@
+MODULO: 11 · Distribuição e scripts
+ARQUIVO: 11-distribuicao.html
+DESCRICAO: Instala e atualiza o ec-studio no OpenCode por links simbólicos, publica versões com tag e página de release, e confere documentação, paridade e cenários contra o código.
+SUBMODULOS: instalação por links, atualização, publicação, página de release, conferência de documentação, paridade com a referência, conferência de cenários
+ACERTOS:
+- Instalador idempotente que nunca sobrescreve arquivo ou pasta real e só aposenta nomes ec-spec-* quando o substituto existe no repositório.
+- Publicação confere tipos, docs e testes antes de qualquer escrita, exige confirmação ou --yes, usa git push --atomic e retoma a mesma versão quando o envio falha.
+- Página de release é best-effort: falha vira página: pendente com causa e comando manual, com saída 0 e timeout de 60 s nos CLIs.
+- Credenciais da URL do origin são redigidas na saída do release.sh e há teste cobrindo o caso.
+- Conferências importam o mapa real de src/tabs.ts e os testes de recusa verificam que nada foi alterado no repositório nem no origin.
+ERROS:
+- check-parity.ts executa o tabs.ts da referência via import de data: URL, contrariando o "só lendo" e quebrando com import de runtime.
+- check-scenarios.mjs valida cobertura por busca textual em todo o fonte dos testes, com heurística de 3 caracteres, não só em títulos de teste.
+- Regras de URL e provedor duplicadas em Bash e TypeScript, já com divergências de normalização não cobertas pelo fixture compartilhado.
+- release.sh interpreta a saída humana do manual.py status por grep/sed, podendo imprimir "em dia" em falso se o formato mudar.
+- Higiene: --help do release.sh imprime set -euo pipefail; update.sh depende da indentação do package.json; package.json sem engines; forge-release.sh assume timeout GNU.
+PROBLEMAS:
+- Média | check-parity.ts executa o código da referência via import de data: URL em vez de só ler o arquivo, e quebra se a referência deixar de ser autocontida | scripts/check-parity.ts:59
+- Média | check-scenarios.mjs procura o nome do cenário em todo o texto dos arquivos de teste, com heurística de 3 caracteres, não só em títulos de teste | scripts/check-scenarios.mjs:38
+- Média | Detecção de URL e provedor duplicada entre forge-release.sh e src/forge/detect.ts, com divergências de normalização em .Git, trim e host curto no formato SCP | scripts/forge-release.sh:31
+- Média | release.sh lê o texto humano do manual.py status com grep/sed posicional; mudança de formato faz o aviso sumir e imprimir em dia | scripts/release.sh:100
+- Baixa | scripts/release.sh --help imprime a linha set -euo pipefail do próprio script | scripts/release.sh:25
+- Baixa | update.sh extrai a versão por sed preso a exatamente dois espaços de indentação no package.json | scripts/update.sh:46
+- Baixa | package.json não declara engines e o README não cita Node, embora os scripts usem APIs recentes como stripTypeScriptTypes e readdirSync recursivo com withFileTypes/parentPath | package.json:1
+- Baixa | forge-release.sh chama timeout sem verificar se existe; fora de sistemas GNU toda chamada aos CLIs falha e vira página pendente | scripts/forge-release.sh:39
+- Baixa | O bump de release.sh troca qualquer ocorrência de v<versão antiga> em docs/index.html com replaceAll | scripts/release.sh:131
+- Baixa | scripts/prints.sh não confere chromium nem fonte antes de executar, e o teste de captura roda o binário com stdio ignore | scripts/prints.sh:7

@@ -1,0 +1,20 @@
+{
+  "repositorios": { "app": "." },
+  "raizes_dominio": ["src/", "scripts/", "skills/", "agents/"],
+  "stack": "TypeScript 7 (ESM, plugin OpenCode v2 com @opentui/solid e solid-js; testes com node:test e harness próprio); skills em Python 3.9+ (stdlib) e Markdown; scripts Bash de instalação e release",
+  "proibidos": [
+    "scripts/install.sh",
+    "scripts/update.sh",
+    "scripts/release.sh",
+    "scripts/forge-release.sh",
+    "scripts/prints.sh",
+    "npm test",
+    "npm run check"
+  ],
+  "metricas": [
+    { "glob": "src/**/*.ts", "rotulo": "módulos TypeScript em src/" },
+    { "glob": "src/**/*.tsx", "rotulo": "componentes TSX" },
+    { "glob": "tests/**/*.test.ts*", "rotulo": "arquivos de teste" }
+  ],
+  "limiar": 3
+}

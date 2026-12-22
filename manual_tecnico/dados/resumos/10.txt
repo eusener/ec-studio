@@ -1,0 +1,30 @@
+MODULO: 10 · Skills e agentes instalados
+ARQUIVO: 10-skills-agentes.html
+DESCRICAO: Skills e agentes que levam ao OpenCode os fluxos OpenSpec com INTENT.md e revisão elephant-goldfish, o Manual Técnico, a leitura e execução da suíte de testes e a análise de alertas de segurança.
+SUBMODULOS: fluxo OpenSpec, manual técnico, qualidade de testes, agentes, origem e sincronização
+ACERTOS:
+- Scripts Python stdlib isolados por skill, com 35 e 62 testes próprios e wrappers node:test que conferem a contagem.
+- Separação entre parte mecânica nos scripts e julgamento nas skills/subagentes, com prompts genéricos e configuráveis por projeto.
+- Manual valida estrutura, links, hashes/globs, resumos e segredos, preservando manuais legados sem config.json byte a byte.
+- Agentes somente leitura com permissões negativas explícitas, blocos de terceiros delimitados e regra de nunca reproduzir segredo.
+- Histórico de testes compartilhado com o ec-studio do Claude Code, com gravação atômica, poda limitada, timeout e hashes de origem verificados.
+ERROS:
+- limpar_saidas segue symlink no topo de qualidade/tmp e pode apagar arquivos fora do projeto.
+- O caminho da skill executa o comando de qualidade/config.json sem a aprovação por hash da aba Testes.
+- O número em MODULO: do resumo não é conferido e derruba indice com StopIteration.
+- A trava rodando.lock tem corrida entre criação e escrita, e a saída do runner é acumulada sem limite em memória.
+- O painel pode cair em encoding inválido, e a documentação promete tema sem recursos externos apesar do Mermaid via CDN.
+PROBLEMAS:
+- Crítica | limpar_saidas segue symlink e apaga arquivos fora do projeto em qualidade/tmp | skills/ec-studio-qualidade/scripts/qualidade.py:814-828
+- Alta | rodar da skill executa comando do config.json sem a aprovação de dois toques da aba | skills/ec-studio-qualidade/scripts/qualidade.py:830-861; skills/ec-studio-qualidade/SKILL.md:37-43
+- Alta | Número MODULO divergente no resumo derruba indice com StopIteration e não é validado | skills/ec-studio-manual-tecnico/scripts/manual.py:485-487, 512-515, 633, 854-860
+- Média | Corrida na trava rodando.lock e checagem apenas por PID permitem execuções simultâneas ou bloqueio | skills/ec-studio-qualidade/scripts/qualidade.py:669-716
+- Média | painel --json pode sair com traceback ao ler página ou documento com UTF-8 inválido | skills/ec-studio-manual-tecnico/scripts/manual.py:828, 864, 928, 991
+- Média | Saída do runner é entregue em memória sem limite, apesar do timeout de 585 s | skills/ec-studio-qualidade/scripts/qualidade.py:722-745
+- Média | Validação de segredos reporta só a primeira ocorrência de cada padrão por arquivo | skills/ec-studio-manual-tecnico/scripts/manual.py:786-795
+- Média | salvar_manifesto grava modulos.json sem escrita atômica | skills/ec-studio-manual-tecnico/scripts/manual.py:195-196
+- Baixa | Substituição sequencial de placeholders reprocessa valores inseridos no índice e no prompt | skills/ec-studio-manual-tecnico/scripts/manual.py:736-746, 1085-1096
+- Baixa | .gitignore de qualidade/ só é criado se ausente e tmp/ pode ficar sem ignorar | skills/ec-studio-qualidade/scripts/qualidade.py:190-194
+- Baixa | Documentação promete manual sem recursos externos, mas templates usam Mermaid do CDN | skills/ec-studio-manual-tecnico/SKILL.md:127; skills/ec-studio-manual-tecnico/assets/novo/style.css:2-3; skills/ec-studio-manual-tecnico/assets/novo/_template_modulo.html:8
+- Baixa | Cobertura de arquivo sem statements é reportada como 100% | skills/ec-studio-qualidade/scripts/qualidade.py:572-573
+- Baixa | Definições dos dois agentes duplicadas em Markdown e TypeScript, sincronizadas só por teste | agents/ec-studio-goldfish.md:1-42; src/extensions.ts:73-105; agents/ec-studio-security.md:1-60; src/security/agent.ts:6-51; tests/server.test.ts:100-123

@@ -1,0 +1,26 @@
+MODULO: 09 · Aba Testes
+ARQUIVO: 09-testes.html
+DESCRICAO: Mostra o resultado da suíte do projeto no painel do OpenCode, com aprovação de config, histórico em qualidade/, cobertura, testes lentos e instáveis e cenários do OpenSpec com teste.
+SUBMODULOS: Execução, Cobertura, Lentos, Specs, config e aprovação de comando
+ACERTOS:
+- Aprovação de config por hash do conteúdo, por projeto no caminho real, com dois toques de 5 s, argv escapado e reconferência no script.
+- Execução destacada em sessão própria sobrevive ao fechamento do painel/OpenCode e grava histórico atômico compartilhado com o Claude Code.
+- Leitura só com a aba visível, refresh periódico sem disparar o script, serialização por oneAtATime e polling apenas para execução de outra sessão.
+- Tratamento cuidadoso de dados hostis: chaves para nomes duplicados, estado desconhecido como pulado e store de aprovação fail-closed.
+- Boa suíte do módulo (18 unitários e cerca de 57 cenários de tela), com validação real para Vitest e pytest registrada.
+ERROS:
+- Filtro atua em Specs mas não mostra indicador nem botão de limpar, e lista vazia fica sem explicação.
+- Erro, estouro ou falha do script não vira toast quando o painel está fechado ou outra aba está à mostra.
+- Resposta do script sem validação de forma e limpeza de runs fora de finally podem prender a aba em rodando.
+- Uma leitura que falha durante o polling de execução externa interrompe as releituras até um r.
+- Mensagens e regras duplicadas entre TypeScript e qualidade.py; contrato JSON não formalizado e caminho do arquivo não neutralizado no pedido ao agente.
+PROBLEMAS:
+- Alta | Filtro da sub-aba Specs age sem indicador, sem botão de limpar e sem estado vazio | src/tests-tab/view.ts:180
+- Alta | Erro, estouro ou falha do script não gera toast com o painel fechado ou em outra aba | src/tests-tab/state.ts:98
+- Média | Resposta malformada do script pode prender a aba em rodando para sempre | src/tests-tab/state.ts:81
+- Média | Falha em uma leitura do painel interrompe o polling de execução de outra sessão | src/tests-tab/state.ts:68
+- Média | Mensagens e regras de cobertura duplicadas entre TypeScript e qualidade.py | src/tests-tab/words.ts:59
+- Baixa | Falha no detectar --gravar aparece como nenhum runner reconhecido | src/tests-tab/state.ts:64
+- Baixa | Chaves de cursor de Lentos e Instáveis usam índice da lista | src/tests-tab/items.ts:68
+- Baixa | Store de aprovações corrompido descarta as aprovações de todos os projetos | src/tests-tab/approval.ts:38
+- Baixa | Caminho do arquivo não é neutralizado no pedido ao agente | src/tests-tab/words.ts:69

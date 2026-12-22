@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NN · Nome do Módulo — Manual Técnico</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script src="../assets/diagramas.js?v=1" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) { mermaid.initialize(window.manualMermaidConfig ? window.manualMermaidConfig(dark) : { startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); }
+  });
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Manual Técnico <small>Módulo NN</small></div>
+  <nav><a href="../index.html">← Índice</a><a href="../index.html#consolidado">Consolidado</a></nav>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <h4>Nesta página</h4>
+    <ol>
+      <li><a href="#visao-geral">1. Visão geral</a></li>
+      <li><a href="#componentes">2. Componentes</a></li>
+      <li><a href="#fluxos">3. Fluxos</a></li>
+      <li><a href="#regras">4. Regras de negócio</a></li>
+      <li><a href="#exemplos">5. Exemplos práticos</a></li>
+      <li><a href="#decisoes">6. Por que está assim</a></li>
+      <li><a href="#analise">7. Análise crítica</a></li>
+      <li><a href="#resumo">8. Resumo e urgências</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <h1>Nome do Módulo</h1>
+    <p class="lead">Uma ou duas frases sobre o propósito de negócio.</p>
+    <p class="meta">Escopo: <code>…</code></p>
+
+    <h2 id="visao-geral">1. Visão geral</h2>
+    <!-- Propósito, usuários, problema de negócio resolvido, sub-módulos -->
+
+    <h2 id="componentes">2. Componentes</h2>
+    <!-- Tabelas: rotas/endpoints, controllers, services, models/tabelas, jobs, commands, agendamentos, páginas frontend -->
+
+    <h2 id="fluxos">3. Fluxos</h2>
+    <!-- Diagramas Mermaid (<pre class="mermaid">…</pre>) + explicação passo a passo -->
+
+    <h2 id="regras">4. Regras de negócio</h2>
+
+    <h2 id="exemplos">5. Exemplos práticos</h2>
+    <!-- Chamadas, requests e comandos plausíveis, cenários de uso -->
+
+    <h2 id="decisoes">6. Por que está implementado assim</h2>
+    <!-- <div class="callout why"><strong>Decisão</strong> motivo, trade-off</div> -->
+
+    <h2 id="analise">7. Análise crítica</h2>
+    <!-- Pontos fortes, pontos fracos, riscos, débitos, sugestões concretas com arquivo:linha -->
+
+    <h2 id="resumo">8. Resumo e urgências</h2>
+    <h3>Acertos</h3>
+    <ul class="ok-list"><li>…</li></ul>
+    <h3>Erros / fragilidades</h3>
+    <ul class="bad-list"><li>…</li></ul>
+    <h3>Problemas a corrigir</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Problema</th><th>Evidência</th><th>Impacto</th><th>Correção sugerida</th><th>Urgência</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>…</td><td><code>arquivo:123</code></td><td>…</td><td>…</td><td><span class="sev sev-alta">Alta</span></td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<div class="footer">Manual Técnico · gerado em DD/MM/AAAA por análise estática do código</div>
+</body>
+</html>

@@ -102,6 +102,11 @@ describe('forge: leituras', () => {
     assert.equal((await ops.view(5)).state, 'unknown')
     const body = await ops.body(3)
     assert.ok('text' in body && body.text.startsWith('-começa com hífen'))
+    const lab = on('gitlab', [[`glab issue view 3 ${LAB} -F json --comments --per-page 100`, answerOf('gitlab-issue-view-comments')]])
+    const read = await lab.ops.read(3)
+    assert.ok('text' in read)
+    assert.match(read.text, /^# #3 Problema do manual\n\nhttps:\S+\npor @pessoa em 2026-12-20 · manual-tecnico · urgência: alta\n\n-começa/)
+    assert.match(read.text, /\n---\n\n## @pessoa em 2026-12-20\n\nResolvida pela change OpenSpec `x` \(arquivada\)\.\n$/)
   })
   it('Gitea: repositório, lista, uma issue e o corpo', async () => {
     const { ops } = on('gitea', [
@@ -120,6 +125,13 @@ describe('forge: leituras', () => {
     assert.equal((await ops.view(999)).state, 'missing')
     const body = await ops.body(1)
     assert.ok('text' in body && body.text.includes('hífen'))
+    const read = async (rule: Parameters<typeof on>[1][number]) => {
+      const told = await on('gitea', [asRecorded('gitea-issue-view'), rule]).ops.read(1)
+
+      return 'text' in told ? told.text : told.error
+    }
+    assert.match(await read(asRecorded('gitea-issue-comments')), /^# #1 Problema do manual\n[^]*por @ecadmin em [^]*hífen[^]*-->\n$/)
+    assert.match(await read([`${TEA_API}/issues/1/comments`, { exitCode: 1, stderr: 'HTTP/1.1 500 Internal Server Error' }]), /não deu para ler os comentários/)
   })
   it('Forgejo responde como o Gitea', async () => {
     const { argv } = recorded('forgejo-issue-list')

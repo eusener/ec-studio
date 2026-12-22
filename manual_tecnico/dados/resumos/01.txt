@@ -1,0 +1,30 @@
+MODULO: 01 · Núcleo do plugin, host e painel
+ARQUIVO: 01-nucleo-painel.html
+DESCRICAO: Monta o ec-studio como painel nativo do OpenCode v2, com contrato Host, estado reativo, teclado modal, tema, integrações com agente, Helix e servidor do plugin.
+SUBMODULOS: Contrato e execução, Montagem e estado, Renderização, Integrações
+ACERTOS:
+- Contrato Host e Screen bem isolado em host-opencode.ts, com OpenCode simulado nos testes.
+- Modelo único de Line e Cell mantém clique, teclado, rodapé e ajuda alinhados, com isolamento de erro por aba.
+- Escrita atômica de arquivos, processos sem shell, timeout e teto de saída em run, e shellQuote no Helix.
+- Agentes goldfish e security somente leitura, extensão de skills idempotente e reaplicada após plugin.updated.
+- Cores com contraste garantido e tema do Omarchy condicionado ao tema system e à opção omarchyTheme.
+ERROS:
+- Esc em INSERT no Workbench não sai para o prompt nem fecha o Workbench sem um segundo esc.
+- O sanitizador plain não remove caracteres bidirecionais invisíveis nem sequências ANSI que o sanitizador de forges já remove.
+- O ciclo de vida de timers e processos vaza trabalho: detached acumula saída sem teto e polling do Helix não é cancelado no unload.
+- A atualização de 6 s roda mesmo com o painel fechado e lê até 200 arquivos não rastreados inteiros em paralelo.
+- submitField apaga o rascunho antes do submit sem tratamento de erro, spawnWait mascara morte por sinal e faltam testes de erro.
+PROBLEMAS:
+- Alta | Esc em INSERT no Workbench não sai para o prompt nem fecha o Workbench | src/tui.tsx:121-125, src/pane/window.ts:54, src/studio.ts:248-253
+- Média | plain não remove caracteres bidirecionais invisíveis nem sequências ANSI | src/ui-kit.ts:156-157, src/pane/lines.ts:33-35, src/forge/common.ts:36-38
+- Média | detached acumula saída sem limite e mantém listeners após o timeout | src/exec.ts:67-80
+- Baixa | spawnWait trata processo morto por sinal como código 0 | src/exec.ts:60
+- Baixa | Resumo da sidebar pode ter 9 linhas, acima do máximo de 8 | src/pane/summary.tsx:31-40, src/pane/summary.tsx:48-63, openspec/specs/studio-pane-layout/spec.md:36
+- Média | Timer de 6 s relê arquivos, prévias e git mesmo com painel fechado ou em outra aba | src/studio.ts:337-340, src/core.ts:70-75, src/files/state.ts:56-58, src/repo.ts:52-67
+- Média | Leitura-base lê até 200 arquivos não rastreados inteiros em paralelo a cada rodada | src/repo.ts:15, src/repo.ts:30-39, src/repo.ts:73-81
+- Média | Timer de polling do Helix não é cancelado no unload e pode sobrepor chamadas | src/helix.ts:66-72, src/studio.ts:49, src/studio.ts:347-353
+- Média | submitField apaga rascunho antes do submit e não trata rejeição | src/pane/ui.ts:166-178, src/pane/draw.tsx:97-100
+- Baixa | Abertura de URL e terminal depende de comandos Linux e falha de URL é silenciosa | src/host-opencode.ts:110, src/helix.ts:40-47
+- Baixa | Fallback em /tmp sem pasta privada por usuário e com colisão de nomes de sessão | src/activity.ts:8-12
+- Média | Faltam testes para caminhos de erro do núcleo e para o limite do resumo | tests/server.test.ts:24-26, tests/scenarios/layout.test.tsx:61-83, tests/ec-studio.test.ts:180-195
+- Média | Prompt depende de detalhe interno do renderer sem verificação de versão | src/host-opencode.ts:38-47, docs/opencode-api.md:27

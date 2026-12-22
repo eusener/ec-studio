@@ -20,7 +20,7 @@
     "README.md"
   ],
   "scripts": {
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit && node scripts/check-docs.ts",
     "test": "node --import ./tests/setup.mjs --test 'tests/**/*.test.ts' 'tests/**/*.test.tsx'"
   },
   "peerDependencies": {

@@ -65,7 +65,7 @@ describe('spec-workflow-skills', () => {
     assert.deepEqual([told.answered, told.open], [1, 1])
   })
   it('o nome antigo só aparece onde se explica ou se desfaz a troca', () => {
-    const allowed = new Set(['README.md', 'src/extensions.ts', 'scripts/install.sh'])
+    const allowed = new Set(['README.md', 'src/extensions.ts', 'scripts/install.sh', 'docs/diferencas.md'])
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap(one => (one.isDirectory() ? walk(join(dir, one.name)) : [join(dir, one.name)]))
     const files = ['README.md', 'package.json', ...['src', 'scripts', 'skills', 'agents', 'docs'].filter(dir => existsSync(dir)).flatMap(walk)]

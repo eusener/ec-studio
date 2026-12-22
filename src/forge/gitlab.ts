@@ -2,12 +2,13 @@
 // `-R <host>/<caminho>`, que já escolhe o host; o número é o `iid`.
 import type { Ran } from '../exec.ts'
 import type { Host } from '../host.ts'
-import { MAX_ISSUES, MAX_LABELLED, afterCreate, caller, cleanLine, errorOf, labelledOf, listIn, listedOf, objectIn, repoFailure, sameLabel } from './common.ts'
+import { MAX_ISSUES, MAX_LABELLED, afterCreate, caller, cleanLine, errorOf, labelledOf, listIn, listedOf, markdownOf, objectIn, repoFailure, sameLabel } from './common.ts'
 import type { Failed, Forge, IssueOps } from './types.ts'
 
 /** O máximo que uma página do GitLab traz. */
 export const GITLAB_PAGE = 100
 
+type Note = { author?: { username?: string }; created_at?: string; body?: string; system?: boolean }
 type Got = { iid?: number; title?: string; description?: string | null; labels?: string[]; updated_at?: string; created_at?: string; web_url?: string; state?: string }
 
 export const gitlabIssues = (host: Host, cwd: string, forge: Forge): IssueOps => {
@@ -75,6 +76,20 @@ export const gitlabIssues = (host: Host, cwd: string, forge: Forge): IssueOps =>
       const told = objectIn<Got>(ran)
 
       return told?.iid === undefined ? { error: fail(ran) } : { text: told.description ?? '' }
+    },
+    read: async number => {
+      const ran = await call('glab', 'issue', 'view', String(number), ...at, '-F', 'json', '--comments', '--per-page', String(GITLAB_PAGE))
+      const told = objectIn<Got & Pick<Note, 'author'> & { Notes?: Note[] | null }>(ran)
+      if (told?.iid === undefined) return { error: fail(ran) }
+      const by = (one: Pick<Note, 'author' | 'created_at'>) => ({ author: one.author?.username ?? '', createdAt: one.created_at ?? '' })
+
+      return {
+        text: markdownOf(number, {
+          ...by(told), title: told.title ?? '', body: told.description ?? '', url: told.web_url ?? '', labels: (told.labels ?? []).filter(label => typeof label === 'string'),
+          // As notas que o próprio GitLab escreve (rótulo posto, issue fechada) não são comentários.
+          comments: (told.Notes ?? []).filter(note => note.system !== true).map(note => ({ ...by(note), body: note.body ?? '' })).sort((one, other) => one.createdAt.localeCompare(other.createdAt)),
+        }),
+      }
     },
     // O glab não abre a lista de issues: sem número, abre o projeto.
     browse: number => (number === undefined ? call('glab', 'repo', 'view', ...at, '--web') : call('glab', 'issue', 'view', String(number), ...at, '--web')),
