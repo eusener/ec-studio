@@ -26,6 +26,8 @@ git clone https://github.com/eusener/ec-studio.git
 ./ec-studio/scripts/install.sh
 ```
 
+Para ficar numa versão publicada, troque para a tag dela depois do clone: `git -C ec-studio checkout ec-studio-v2.0.1`. As versões e o que entrou em cada uma estão nas [releases](https://github.com/eusener/ec-studio/releases).
+
 O script liga, por links, o plugin, as skills e o agente em `~/.config/opencode`. Rodar de novo não muda nada, links quebrados de uma pasta antiga são trocados, e nenhum arquivo ou pasta real é sobrescrito.
 
 | Opção | Faz |
@@ -369,13 +371,18 @@ O modo atual fica em `$XDG_RUNTIME_DIR/opencode-ec-studio/<sessão>/ec-studio.mo
 
 ```bash
 npm install
-npm run check                                            # tipos
+npm run check                                            # tipos e a seção Teclado
 npm test                                                 # testes, com o OpenCode simulado
 node scripts/check-scenarios.mjs <change>                # cenários do OpenSpec sem teste
+node scripts/check-parity.ts [<pasta>]                   # paridade com o ec-studio do Claude Code
 ./scripts/prints.sh                                      # refaz as imagens de docs/assets
 ```
 
 `npm run check` também confere a seção [Teclado](#teclado) contra o mapa de teclas do painel: uma tecla que falta, ou uma que o painel não tem, faz ele falhar.
+
+`scripts/check-parity.ts` compara as teclas e os requisitos com os do ec-studio do Claude Code, por padrão em `../ec-studio-claude`, só lendo a pasta dele. O que existe lá e não aqui precisa estar em [docs/diferencas.md](docs/diferencas.md), com o motivo; o que faltar faz ele falhar.
+
+O próprio ec-studio tem um manual técnico, em `manual_tecnico/`: abra-o na sub-aba Manual da aba Projeto, neste repositório. Depois de mudar um domínio, `use a skill ec-studio-manual-tecnico: atualizar alterados` o põe em dia, e a publicação avisa quais módulos ficaram para trás.
 
 ### Publicação
 
