@@ -1,6 +1,6 @@
 {
   "name": "ec-studio",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "IDE agêntica unificada para OpenCode v2: painel nativo ao lado da conversa com 6 abas (Arquivos, Diffs, Git e worktrees, OpenSpec, Projeto e Testes), Workbench em 2 colunas, commits com IA, revisão elephant-goldfish e abertura no Helix.",
   "type": "module",
   "license": "Apache-2.0",
